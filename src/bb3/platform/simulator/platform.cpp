@@ -42,6 +42,7 @@
 #include <bb3/push/push_protocol.h>
 #include <bb3/platform/simulator/simulator.h>
 #include <bb3/platform/simulator/board.h>
+#include <bb3/platform/simulator/loads_file.h>
 #include <bb3/platform/simulator/front_panel.h>
 
 // last: Windows.h defines macros (e.g. interface) that break the other headers
@@ -144,6 +145,8 @@ void init() {
     for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
         simulator::g_temperature[i] = 25.0f;
     }
+
+    simulator::readLoadsFile();
 
     loadDynamicModuleLibraries();
     gui::initModuleTypes();

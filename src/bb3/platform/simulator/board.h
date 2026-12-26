@@ -25,6 +25,7 @@
 #include <eez-bb3plus-sysmcu-firmware/src/ac_power.h>
 #include <eez-bb3plus-sysmcu-firmware/src/buzzer.h>
 
+#include <bb3/module/module.h>
 #include <bb3/platform/simulator/load.h>
 
 // The simulated mainboard: the power outputs of the slots with the coupling
@@ -47,8 +48,10 @@ const bb3_sim_board_t *get();
 // A new module instance in the slot: it has no power stage until it sets one.
 void resetSlot(int slotIndex);
 
-// The loads on the terminals of the slots, a resistor of 10 ohm at the start. A
-// load stays when another module is put in the slot.
+// The loads on the terminals of the slots. A load stays when another module is put in
+// the slot. The selected type, the parameters of all the types and whether the load is
+// connected are kept for the next start (loads_file.h); a slot has a resistor of 10 ohm
+// until its load is changed.
 
 // The module in the slot has a power stage.
 bool hasPowerOutput(int slotIndex);
@@ -75,6 +78,11 @@ bool setLoadParam(int slotIndex, int type, int index, float value);
 void setLoadConnected(int slotIndex, bool isConnected);
 // Back to the initial state: a capacitor at its initial voltage, a motor stopped, ...
 void resetLoad(int slotIndex);
+
+// For loads_file.cpp: puts the load in the slot, and copies the loads if they are changed
+// (the state doesn't count) since the last call.
+void setLoad(int slotIndex, const Load &load);
+bool takeChangedLoads(Load loads[NUM_SLOTS]);
 
 // The coupling relays (COUPLING_RELAY_* bits). The switching takes
 // COUPLING_RELAYS_DEAD_TIME_MS + COUPLING_RELAYS_SETTLE_MS (coupling_relays.c).

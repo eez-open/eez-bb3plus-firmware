@@ -21,6 +21,8 @@
 // their own unit tests (tests/unit/load_test.cpp).
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
@@ -179,6 +181,101 @@ test("loads: a load stays when the module is changed", options, async bb3 => {
     await bb3.write("SIMU:SLOT:MOD 2,#H999A");
     assert.equal(await bb3.query("SIMU:SLOT:LOAD? 2"), "LAMP");
     assert.equal(await bb3.queryFloat("SIMU:SLOT:LOAD:PAR? 2,POW"), 5);
+});
+
+const loadsFile = stateDir => path.join(stateDir, "storage", "simulated_loads.txt");
+
+// The loads that every slot has: the type, whether it is connected, all the parameters of all
+// the types. Changes the selected loads.
+async function getAllLoads(bb3) {
+    const loads = {};
+    for (const slot of [1, 2, 5]) {
+        const selected = await bb3.query(`SIMU:SLOT:LOAD? ${slot}`);
+        const params = {};
+        for (const type of TYPES) {
+            await bb3.write(`SIMU:SLOT:LOAD ${slot},${type}`);
+            for (const name of (await bb3.query(`SIMU:SLOT:LOAD:PAR:CAT? ${slot}`)).split(",")) {
+                params[`${type} ${name}`] = await bb3.query(`SIMU:SLOT:LOAD:PAR? ${slot},${name}`);
+            }
+        }
+        await bb3.write(`SIMU:SLOT:LOAD ${slot},${selected}`);
+        loads[slot] = { selected, connected: await bb3.query(`SIMU:SLOT:LOAD:STAT? ${slot}`), params };
+    }
+    return loads;
+}
+
+test("loads: the loads and their parameters are kept for the next start", options, async bb3 => {
+    const sim = bb3.sim;
+    // every parameter of slot 1 differs from its default value
+    for (const type of TYPES) {
+        await setLoad(bb3, 1, type);
+        for (const name of (await bb3.query("SIMU:SLOT:LOAD:PAR:CAT? 1")).split(",")) {
+            const def = await bb3.query(`SIMU:SLOT:LOAD:PAR? 1,${name},DEF`);
+            const min = await bb3.query(`SIMU:SLOT:LOAD:PAR? 1,${name},MIN`);
+            const max = await bb3.query(`SIMU:SLOT:LOAD:PAR? 1,${name},MAX`);
+            await bb3.write(`SIMU:SLOT:LOAD:PAR 1,${name},${max === def ? min : max}`);
+        }
+    }
+    // numbers with many digits, the state of the load, no module in the slot 2
+    await setLoad(bb3, 1, "RES", { RES: "INF" });
+    await setLoad(bb3, 1, "MOTor", { RES: 1.234567, LEAD: 0.0123456 });
+    await setLoad(bb3, 1, "BATTery", { SOC: 37.5 });
+    // disconnected, no current changes the charge
+    await bb3.write("SIMU:SLOT:LOAD:STAT 1,OFF");
+    await setLoad(bb3, 2, "WAVeform", { SHAPe: "SQUare" });
+    await bb3.write("SIMU:SLOT:LOAD:STAT 2,OFF");
+    const loads = await getAllLoads(bb3);
+    assert.equal(loads[1].selected, "BATT");
+    assert.equal(loads[2].connected, "0");
+
+    await sim.stop(bb3);
+    bb3.close();
+    let again = await sim.startAgain();
+    try {
+        assertNear((await measureLoad(again, 1))[2], 37.5, { abs: 0.01 });
+        assert.deepEqual(await getAllLoads(again), loads);
+
+        // also when the simulator doesn't shut down
+        await setLoad(again, 5, "CAPacitor", { CAPacitance: "470UF" });
+        await sleep(500);
+        await sim.kill();
+        again.close();
+        again = await sim.startAgain();
+        assert.equal(await again.query("SIMU:SLOT:LOAD? 5"), "CAP");
+        assertNear(await again.queryFloat("SIMU:SLOT:LOAD:PAR? 5,CAP"), 470e-6, { rel: 1e-6 });
+        assert.equal(await again.query("SIMU:SLOT:LOAD? 1"), "BATT");
+        assert.deepEqual(await again.errors(), []);
+    } finally {
+        await sim.kill();
+        again.close();
+    }
+});
+
+const BROKEN_LOADS_FILE = `[slot1]
+	load="CAPacitor"
+	connected=1
+	CAPacitor.CAPacitance="1e9"
+	CAPacitor.ESR="0.5"
+	CAPacitor.FOO="1"
+	WAVeform.SHAPe="ROUND"
+	LED.COUNt=
+[slot2]
+	load="FOO"
+	MOTor.EMF="abc"
+	connected=0
+[slot9]
+	load="LED"
+`;
+
+test("loads: values of the stored loads that are not valid are the default ones", { ...options, beforeStart: stateDir => fs.writeFileSync(loadsFile(stateDir), BROKEN_LOADS_FILE) }, async bb3 => {
+    assert.equal(await bb3.query("SIMU:SLOT:LOAD? 1"), "CAP");
+    assert.equal(await bb3.query("SIMU:SLOT:LOAD:PAR? 1,CAP"), await bb3.query("SIMU:SLOT:LOAD:PAR? 1,CAP,DEF"));
+    assert.equal(await bb3.queryFloat("SIMU:SLOT:LOAD:PAR? 1,ESR"), 0.5);
+    await setLoad(bb3, 1, "WAVeform");
+    assert.equal(await bb3.query("SIMU:SLOT:LOAD:PAR? 1,SHAP"), await bb3.query("SIMU:SLOT:LOAD:PAR? 1,SHAP,DEF"));
+    assert.equal(await bb3.query("SIMU:SLOT:LOAD? 2"), "RES");
+    assert.equal(await bb3.query("SIMU:SLOT:LOAD:STAT? 2"), "0");
+    assert.equal(await bb3.query("SIMU:SLOT:LOAD? 5"), "RES");
 });
 
 test("loads: two modules in parallel charge a capacitor", { slots: { 1: "dcp405plus", 2: "dcp405plus" }, simOnly: true }, async bb3 => {

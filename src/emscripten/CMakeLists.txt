@@ -29,8 +29,8 @@ include(modules.cmake)
 
 # Threads are real threads (web workers), as in the other simulator builds.
 # FreeType uses setjmp.
-set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -pthread -sSUPPORT_LONGJMP=wasm")
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread -sSUPPORT_LONGJMP=wasm -fwasm-exceptions -Wno-nested-anon-types -Wno-dollar-in-identifier-extension")
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -pthread -sSUPPORT_LONGJMP=wasm -O2")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread -sSUPPORT_LONGJMP=wasm -fwasm-exceptions -Wno-nested-anon-types -Wno-dollar-in-identifier-extension -O2")
 
 ################################################################################
 # Sources: BB3+ (src/bb3), the EEZ Framework and the files of this folder

@@ -130,6 +130,31 @@ TEST(load_types_and_parameters) {
     }
 }
 
+// A parameter of a type that is not selected doesn't change the state of the load.
+TEST(load_parameters_of_another_type) {
+    Load load;
+    load.setType(LOAD_TYPE_CAPACITOR);
+    int voltageIndex = findParam(load, "IVOLtage");
+    load.setType(LOAD_TYPE_BATTERY);
+    int chargeIndex = findParam(load, "SOC");
+    setParam(load, "SOC", 40);
+
+    CHECK(load.setParam(LOAD_TYPE_CAPACITOR, voltageIndex, 5));
+    CHECK(load.getParam(LOAD_TYPE_CAPACITOR, voltageIndex) == 5);
+    CHECK(load.getParam(chargeIndex) == 40);
+    CHECK_NEAR(getValue(load, "State of charge"), 40, 1e-6);
+
+    load.setType(LOAD_TYPE_CAPACITOR);
+    CHECK(load.getParam(voltageIndex) == 5);
+    CHECK(load.getParam(LOAD_TYPE_BATTERY, chargeIndex) == 40);
+
+    // one lead resistance for all the types
+    int leadIndex = getLoadTypeInfo(LOAD_TYPE_LED).numParams - 1;
+    CHECK(load.setParam(LOAD_TYPE_LED, leadIndex, 0.5f));
+    CHECK(load.getLeadResistance() == 0.5);
+    CHECK(load.getParam(getLoadTypeInfo(LOAD_TYPE_CAPACITOR).numParams - 1) == 0.5f);
+}
+
 // Every type with the smallest, the default and the largest parameters: the current never
 // falls when the voltage grows, g is its slope, and nothing gets infinite.
 TEST(load_current_grows_with_voltage) {

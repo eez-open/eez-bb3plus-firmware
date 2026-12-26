@@ -69,6 +69,9 @@
 #include <bb3/platform/ethernet.h>
 #include <bb3/platform/encoder.h>
 #include <bb3/slot_types.h>
+#ifdef EEZ_PLATFORM_SIMULATOR
+#include <bb3/platform/simulator/loads_file.h>
+#endif
 
 #include <bb3/flow/flow.h>
 
@@ -441,6 +444,11 @@ void shutdown() {
     }
 
     persist_conf::save();
+
+#ifdef EEZ_PLATFORM_SIMULATOR
+    // the background thread, which writes it, has ended
+    simulator::writeLoadsFileIfChanged();
+#endif
 
     debug_log::flush();
 

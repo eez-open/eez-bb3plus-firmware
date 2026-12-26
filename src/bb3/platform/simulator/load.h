@@ -111,6 +111,9 @@ public:
     // Returns false if the value is out of range. Only the resistance of the
     // resistor can be INFINITY (an open circuit).
     bool setParam(int index, float value);
+    // Parameters of any type, also of one that is not selected.
+    float getParam(int type, int index) const;
+    bool setParam(int type, int index, float value);
     bool isParamUsed(int index) const;
 
     bool isConnected() const { return m_connected; }

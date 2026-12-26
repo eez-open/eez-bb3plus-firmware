@@ -135,6 +135,8 @@ static Slot g_slots[NUM_POWER_SLOTS];
 static int g_nodes[NUM_TERMINAL_NODES];
 // the relays, or which slots have a power stage, are changed
 static bool g_topologyDirty = true;
+// what loads_file.cpp stores is changed (takeChangedLoads)
+static bool g_loadsChanged;
 static uint64_t g_coupledTime;
 // the last solution of the coupled slots, where the next one starts
 static double g_nodeVoltages[NUM_NODES];
@@ -660,6 +662,7 @@ static void setLoadResistance(int slotIndex, float ohm) {
     slot.load.setParam(0, ohm);
     slot.load.setConnected(true);
     slot.dirty = true;
+    g_loadsChanged = true;
 }
 
 static float getLoadResistance(int slotIndex) {
@@ -779,6 +782,7 @@ void setLoadType(int slotIndex, int type) {
     init();
     g_slots[slotIndex].load.setType(type);
     g_slots[slotIndex].dirty = true;
+    g_loadsChanged = true;
 }
 
 bool setLoadParam(int slotIndex, int type, int index, float value) {
@@ -789,6 +793,7 @@ bool setLoadParam(int slotIndex, int type, int index, float value) {
         return false;
     }
     slot.dirty = true;
+    g_loadsChanged = true;
     return true;
 }
 
@@ -797,6 +802,7 @@ void setLoadConnected(int slotIndex, bool isConnected) {
     init();
     g_slots[slotIndex].load.setConnected(isConnected);
     g_slots[slotIndex].dirty = true;
+    g_loadsChanged = true;
 }
 
 void resetLoad(int slotIndex) {
@@ -804,6 +810,25 @@ void resetLoad(int slotIndex) {
     init();
     g_slots[slotIndex].load.reset();
     g_slots[slotIndex].dirty = true;
+}
+
+void setLoad(int slotIndex, const Load &load) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    init();
+    g_slots[slotIndex].load = load;
+    g_slots[slotIndex].dirty = true;
+}
+
+bool takeChangedLoads(Load loads[NUM_SLOTS]) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    if (!g_loadsChanged) {
+        return false;
+    }
+    g_loadsChanged = false;
+    for (int i = 0; i < NUM_SLOTS; i++) {
+        loads[i] = g_slots[i].load;
+    }
+    return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

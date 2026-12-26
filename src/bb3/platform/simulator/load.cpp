@@ -340,13 +340,21 @@ void Load::setType(int type) {
 }
 
 float Load::getParam(int index) const {
-    return index == g_loadTypes[m_type].numParams - 1 ? m_leadResistance : m_params[m_type][index];
+    return getParam(m_type, index);
 }
 
 bool Load::setParam(int index, float value) {
-    const LoadTypeInfo &info = g_loadTypes[m_type];
+    return setParam(m_type, index, value);
+}
+
+float Load::getParam(int type, int index) const {
+    return index == g_loadTypes[type].numParams - 1 ? m_leadResistance : m_params[type][index];
+}
+
+bool Load::setParam(int type, int index, float value) {
+    const LoadTypeInfo &info = g_loadTypes[type];
     const LoadParam &param = info.params[index];
-    bool isOpenCircuit = m_type == LOAD_TYPE_RESISTOR && index == RESISTOR_RESISTANCE && isinf(value) && value > 0;
+    bool isOpenCircuit = type == LOAD_TYPE_RESISTOR && index == RESISTOR_RESISTANCE && isinf(value) && value > 0;
     if (!isOpenCircuit && !(value >= param.min && value <= param.max)) {
         return false;
     }
@@ -355,8 +363,12 @@ bool Load::setParam(int index, float value) {
         return true;
     }
 
-    bool isInteger = param.options || (m_type == LOAD_TYPE_LED && index == LED_COUNT) || (m_type == LOAD_TYPE_BATTERY && index == BATTERY_CELLS);
-    m_params[m_type][index] = isInteger ? roundf(value) : value;
+    bool isInteger = param.options || (type == LOAD_TYPE_LED && index == LED_COUNT) || (type == LOAD_TYPE_BATTERY && index == BATTERY_CELLS);
+    m_params[type][index] = isInteger ? roundf(value) : value;
+
+    if (type != m_type) {
+        return true;
+    }
 
     // these are the state
     if (m_type == LOAD_TYPE_CAPACITOR && index == CAPACITOR_INITIAL_VOLTAGE) {

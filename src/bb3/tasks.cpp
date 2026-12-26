@@ -63,6 +63,9 @@ static const int CONTROL_THREAD_NICE = -10;
 #include <bb3/scripting/plugin_script.h>
 #include <bb3/platform/battery.h>
 #include <bb3/system_update/software_update.h>
+#ifdef EEZ_PLATFORM_SIMULATOR
+#include <bb3/platform/simulator/loads_file.h>
+#endif
 
 #include <bb3/gui/file_manager.h>
 #include <bb3/gui/scripts_page.h>
@@ -342,6 +345,10 @@ static void backgroundThreadTick() {
     hmi::tick();
 
     uart::tick();
+
+#ifdef EEZ_PLATFORM_SIMULATOR
+    simulator::writeLoadsFileIfChanged();
+#endif
 }
 
 static void backgroundThreadOneIter() {
