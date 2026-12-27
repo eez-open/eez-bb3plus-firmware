@@ -22666,7 +22666,7 @@
     "moduleBrand": "Envox",
     "moduleType": "999E",
     "moduleRevision": "0001",
-    "firmwareVersion": "0008",
+    "firmwareVersion": "0009",
     "scpiMaxMessageSize": 1024,
     "ytRateField": "yt_view_rate",
     "historyRules": [
