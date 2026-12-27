@@ -321,17 +321,6 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
 // The module state in the fields, before the runtime compares them with the
 // values sent to BB3+
 
-static int32_t get_cal_bits(bool enabled) {
-    int32_t bits = 0;
-    for (uint8_t channel = CHANNEL_AIN1; channel < CHANNEL_AOUT1 + NUM_AOUT; channel++) {
-        const cal_conf_t *conf = cal_get_channel_conf(channel);
-        if (conf && (enabled ? conf->enabled : conf->valid)) {
-            bits |= 1 << channel;
-        }
-    }
-    return bits;
-}
-
 static void update_fields(void) {
     module_fields_t *f = &module_fields;
 
@@ -415,10 +404,6 @@ static void update_fields(void) {
 
     f->i2c_fast = i2c_is_fast();
 
-    f->cal_valid = get_cal_bits(false);
-    f->cal_enabled = get_cal_bits(true);
-    f->cal_channel = cal_is_active() ? cal_get_channel() + 1 : 0;
-
     diag_update_fields(&f->diag);
 }
 
@@ -471,9 +456,7 @@ static void on_all_outputs_off(void) {
 static void on_reset(void) {
     // the waveforms stop first, the outputs get their fixed settings
     funcgen_reset();
-    if (cal_is_active()) {
-        cal_stop();
-    }
+    cal_stop();
 
     ioexp_set_switches(0);
     for (uint8_t aout = 0; aout < NUM_AOUT; aout++) {

@@ -63,9 +63,6 @@ const MODULES = {
             /^acan\.(valid|voltage_rms|current_rms|active_power|reactive_power|apparent_power|power_factor|charge_ah|energy_wh|running_time|efficiency)$/,
             /^aout\[\d\]\.(u_min|u_max|i_min|i_max)$/,
             /^aout\[[23]\]\.(mode|voltage_range|current_range|current|output_enabled|output_range)$/,
-            "cal_valid",
-            "cal_enabled",
-            "cal_channel",
             /^diag\./
         ],
         // the offset of a function generator (DOUT1..8, then AOUT1..4): not

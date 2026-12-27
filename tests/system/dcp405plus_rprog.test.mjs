@@ -272,7 +272,6 @@ test("dcp405+ remote programming: never both, the field of the other one is refu
 
 test("dcp405+ remote programming: refused while calibrating", options, async bb3 => {
     await bb3.write("INST CH1");
-    await bb3.write("OUTP ON");
     await bb3.write('CAL ON,"eezbb3"');
     await bb3.expectError("VOLT:PROG EXT", SCPI_ERROR_SETTINGS_CONFLICT);
     await bb3.expectError("CURR:PROG EXT", SCPI_ERROR_SETTINGS_CONFLICT);

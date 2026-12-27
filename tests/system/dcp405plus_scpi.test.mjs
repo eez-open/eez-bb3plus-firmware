@@ -176,11 +176,6 @@ test("dcp405+ OUTP in the fixed mode while the trigger is initiated", { slots },
     await bb3.write("ABOR");
 });
 
-test("dcp405+ CALibration:POINt:DATA needs the value", { slots }, async bb3 => {
-    await bb3.write("INST:SEL CH1");
-    await bb3.expectError("CAL:POIN:DATA", -109);
-});
-
 test("dcp405+ calibration while the trigger is initiated: 308", { slots }, async bb3 => {
     await bb3.write("INST:SEL CH1");
     await bb3.write("VOLT:MODE STEP");

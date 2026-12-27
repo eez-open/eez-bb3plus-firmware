@@ -121,43 +121,40 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_SYSTEM_CHANNEL_FUNCTION_CATALOG_Q = 108, // SYSTem:CHANnel:FUNCtion[:CATalog]?
     MODULE_SCPI_CMD_CALIBRATION_MODE = 109, // CALibration[:MODE]
     MODULE_SCPI_CMD_CALIBRATION_MODE_Q = 110, // CALibration[:MODE]?
-    MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_LEVEL = 111, // CALibration:VOLTage:LEVel
-    MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_DATA = 112, // CALibration:VOLTage[:DATA]
-    MODULE_SCPI_CMD_CALIBRATION_CURRENT_LEVEL = 113, // CALibration:CURRent:LEVel
-    MODULE_SCPI_CMD_CALIBRATION_CURRENT_DATA = 114, // CALibration:CURRent[:DATA]
-    MODULE_SCPI_CMD_CALIBRATION_CURRENT_RANGE = 115, // CALibration:CURRent:RANGe
-    MODULE_SCPI_CMD_CALIBRATION_REMARK = 116, // CALibration:REMark
-    MODULE_SCPI_CMD_CALIBRATION_REMARK_Q = 117, // CALibration:REMark?
-    MODULE_SCPI_CMD_CALIBRATION_SAVE = 118, // CALibration:SAVE
-    MODULE_SCPI_CMD_CALIBRATION_STATE = 119, // CALibration:STATe
-    MODULE_SCPI_CMD_CALIBRATION_STATE_Q = 120, // CALibration:STATe?
-    MODULE_SCPI_CMD_CALIBRATION_CLEAR = 121, // CALibration:CLEar
-    MODULE_SCPI_CMD_CALIBRATION_VALUE_CATALOG_Q = 122, // CALibration:VALue:CATalog?
-    MODULE_SCPI_CMD_CALIBRATION_VALUE = 123, // CALibration:VALue
-    MODULE_SCPI_CMD_CALIBRATION_VALUE_Q = 124, // CALibration:VALue?
-    MODULE_SCPI_CMD_CALIBRATION_VALUE_INFO_Q = 125, // CALibration:VALue:INFO?
-    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL = 126, // CALibration:POINt:LEVel
-    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL_Q = 127, // CALibration:POINt:LEVel?
-    MODULE_SCPI_CMD_CALIBRATION_POINT_DATA = 128, // CALibration:POINt:DATA
-    MODULE_SCPI_CMD_CALIBRATION_POINT_DELETE = 129, // CALibration:POINt:DELete
-    MODULE_SCPI_CMD_CALIBRATION_POINT_CATALOG_Q = 130, // CALibration:POINt:CATalog?
-    MODULE_SCPI_CMD_CALIBRATION_POINT_MEASURE_Q = 131, // CALibration:POINt:MEASure?
-    MODULE_SCPI_CMD_CALIBRATION_DATE_Q = 132, // CALibration:DATE?
-    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CALIBRATION_Q = 133, // DIAGnostic[:INFOrmation]:CALibration?
-    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_ADC_Q = 134, // DIAGnostic[:INFOrmation]:ADC?
-    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CPU_Q = 135, // DIAGnostic[:INFOrmation]:CPU?
-    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_REGS_Q = 136, // DIAGnostic[:INFOrmation]:REGS?
-    MODULE_SCPI_CMD_SIMULATOR_LOAD = 137, // SIMUlator:LOAD
-    MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 138, // SIMUlator:LOAD?
-    MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE = 139, // SIMUlator:TEMPerature
-    MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_Q = 140, // SIMUlator:TEMPerature?
-    MODULE_SCPI_CMD_SIMULATOR_PWRGOOD = 141, // SIMUlator:PWRGood
-    MODULE_SCPI_CMD_SIMULATOR_PWRGOOD_Q = 142, // SIMUlator:PWRGood?
-    MODULE_SCPI_CMD_SIMULATOR_EXTERNAL_VOLTAGE = 143, // SIMUlator:EXTernal:VOLTage
-    MODULE_SCPI_CMD_SIMULATOR_EXTERNAL_VOLTAGE_Q = 144, // SIMUlator:EXTernal:VOLTage?
-    MODULE_SCPI_CMD_SIMULATOR_VOLTAGE_PROGRAM_EXTERNAL = 145, // SIMUlator:VOLTage:PROGram:EXTernal
-    MODULE_SCPI_CMD_SIMULATOR_VOLTAGE_PROGRAM_EXTERNAL_Q = 146, // SIMUlator:VOLTage:PROGram:EXTernal?
-    MODULE_SCPI_NUM_COMMANDS = 147
+    MODULE_SCPI_CMD_CALIBRATION_CATALOG_Q = 111, // CALibration:CATalog?
+    MODULE_SCPI_CMD_CALIBRATION_REMARK = 112, // CALibration:REMark
+    MODULE_SCPI_CMD_CALIBRATION_REMARK_Q = 113, // CALibration:REMark?
+    MODULE_SCPI_CMD_CALIBRATION_SAVE = 114, // CALibration:SAVE
+    MODULE_SCPI_CMD_CALIBRATION_STATE = 115, // CALibration:STATe
+    MODULE_SCPI_CMD_CALIBRATION_STATE_Q = 116, // CALibration:STATe?
+    MODULE_SCPI_CMD_CALIBRATION_CLEAR = 117, // CALibration:CLEar
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_CATALOG_Q = 118, // CALibration:VALue:CATalog?
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_STATE_Q = 119, // CALibration:VALue:STATe?
+    MODULE_SCPI_CMD_CALIBRATION_VALUE = 120, // CALibration:VALue
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_Q = 121, // CALibration:VALue?
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_INFO_Q = 122, // CALibration:VALue:INFO?
+    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL = 123, // CALibration:POINt:LEVel
+    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL_Q = 124, // CALibration:POINt:LEVel?
+    MODULE_SCPI_CMD_CALIBRATION_POINT_DATA = 125, // CALibration:POINt:DATA
+    MODULE_SCPI_CMD_CALIBRATION_POINT_DELETE = 126, // CALibration:POINt:DELete
+    MODULE_SCPI_CMD_CALIBRATION_POINT_CATALOG_Q = 127, // CALibration:POINt:CATalog?
+    MODULE_SCPI_CMD_CALIBRATION_POINT_MEASURE_Q = 128, // CALibration:POINt:MEASure?
+    MODULE_SCPI_CMD_CALIBRATION_DATE_Q = 129, // CALibration:DATE?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CALIBRATION_Q = 130, // DIAGnostic[:INFOrmation]:CALibration?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_ADC_Q = 131, // DIAGnostic[:INFOrmation]:ADC?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CPU_Q = 132, // DIAGnostic[:INFOrmation]:CPU?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_REGS_Q = 133, // DIAGnostic[:INFOrmation]:REGS?
+    MODULE_SCPI_CMD_SIMULATOR_LOAD = 134, // SIMUlator:LOAD
+    MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 135, // SIMUlator:LOAD?
+    MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE = 136, // SIMUlator:TEMPerature
+    MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_Q = 137, // SIMUlator:TEMPerature?
+    MODULE_SCPI_CMD_SIMULATOR_PWRGOOD = 138, // SIMUlator:PWRGood
+    MODULE_SCPI_CMD_SIMULATOR_PWRGOOD_Q = 139, // SIMUlator:PWRGood?
+    MODULE_SCPI_CMD_SIMULATOR_EXTERNAL_VOLTAGE = 140, // SIMUlator:EXTernal:VOLTage
+    MODULE_SCPI_CMD_SIMULATOR_EXTERNAL_VOLTAGE_Q = 141, // SIMUlator:EXTernal:VOLTage?
+    MODULE_SCPI_CMD_SIMULATOR_VOLTAGE_PROGRAM_EXTERNAL = 142, // SIMUlator:VOLTage:PROGram:EXTernal
+    MODULE_SCPI_CMD_SIMULATOR_VOLTAGE_PROGRAM_EXTERNAL_Q = 143, // SIMUlator:VOLTage:PROGram:EXTernal?
+    MODULE_SCPI_NUM_COMMANDS = 144
 };
 
 // The parameter types of the commands, see bb3_scpi_command_def_t.
@@ -303,28 +300,25 @@ static const bb3_scpi_command_def_t module_scpi_command_defs[MODULE_SCPI_NUM_COM
     { 0, 1, 7 }, // SYSTem:CHANnel:FUNCtion[:CATalog]?
     { 0, 2, 22 }, // CALibration[:MODE]
     { 0, 0, 0 }, // CALibration[:MODE]?
-    { 0, 2, 0 }, // CALibration:VOLTage:LEVel
-    { 0, 1, 1 }, // CALibration:VOLTage[:DATA]
-    { 0, 2, 0 }, // CALibration:CURRent:LEVel
-    { 0, 1, 1 }, // CALibration:CURRent[:DATA]
-    { 0, 1, 18 }, // CALibration:CURRent:RANGe
+    { 0, 0, 0 }, // CALibration:CATalog?
     { 0, 1, 24 }, // CALibration:REMark
-    { 0, 0, 0 }, // CALibration:REMark?
+    { 0, 1, 6 }, // CALibration:REMark?
     { 0, 0, 0 }, // CALibration:SAVE
     { 0, 1, 12 }, // CALibration:STATe
     { 0, 0, 0 }, // CALibration:STATe?
     { 0, 1, 23 }, // CALibration:CLEar
     { 0, 0, 0 }, // CALibration:VALue:CATalog?
+    { 0, 0, 0 }, // CALibration:VALue:STATe?
     { 0, 1, 0 }, // CALibration:VALue
     { 0, 0, 0 }, // CALibration:VALue?
     { 0, 1, 6 }, // CALibration:VALue:INFO?
-    { 0, 1, 1 }, // CALibration:POINt:LEVel
+    { 0, 2, 0 }, // CALibration:POINt:LEVel
     { 0, 0, 0 }, // CALibration:POINt:LEVel?
     { 0, 1, 1 }, // CALibration:POINt:DATA
-    { 0, 0, 0 }, // CALibration:POINt:DELete
+    { 0, 1, 6 }, // CALibration:POINt:DELete
     { 0, 1, 6 }, // CALibration:POINt:CATalog?
     { 0, 0, 0 }, // CALibration:POINt:MEASure?
-    { 0, 0, 0 }, // CALibration:DATE?
+    { 0, 1, 6 }, // CALibration:DATE?
     { 0, 1, 7 }, // DIAGnostic[:INFOrmation]:CALibration?
     { 0, 1, 7 }, // DIAGnostic[:INFOrmation]:ADC?
     { 0, 1, 7 }, // DIAGnostic[:INFOrmation]:CPU?
@@ -577,20 +571,12 @@ bb3_scpi_result_t module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *
         return scpi_cmd_calibrationMode(req, command->channel, v[0].value.boolean);
     case MODULE_SCPI_CMD_CALIBRATION_MODE_Q:
         return scpi_cmd_calibrationModeQ(req, command->channel);
-    case MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_LEVEL:
-        return scpi_cmd_calibrationVoltageLevel(req, command->channel, v[0].value.int32, v[1].value.number);
-    case MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_DATA:
-        return scpi_cmd_calibrationVoltageData(req, command->channel, v[0].value.number);
-    case MODULE_SCPI_CMD_CALIBRATION_CURRENT_LEVEL:
-        return scpi_cmd_calibrationCurrentLevel(req, command->channel, v[0].value.int32, v[1].value.number);
-    case MODULE_SCPI_CMD_CALIBRATION_CURRENT_DATA:
-        return scpi_cmd_calibrationCurrentData(req, command->channel, v[0].value.number);
-    case MODULE_SCPI_CMD_CALIBRATION_CURRENT_RANGE:
-        return scpi_cmd_calibrationCurrentRange(req, command->channel, v[0].value.choice);
+    case MODULE_SCPI_CMD_CALIBRATION_CATALOG_Q:
+        return scpi_cmd_calibrationCatalogQ(req);
     case MODULE_SCPI_CMD_CALIBRATION_REMARK:
         return scpi_cmd_calibrationRemark(req, command->channel, v[0].value.string);
     case MODULE_SCPI_CMD_CALIBRATION_REMARK_Q:
-        return scpi_cmd_calibrationRemarkQ(req, command->channel);
+        return scpi_cmd_calibrationRemarkQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], int32));
     case MODULE_SCPI_CMD_CALIBRATION_SAVE:
         return scpi_cmd_calibrationSave(req, command->channel);
     case MODULE_SCPI_CMD_CALIBRATION_STATE:
@@ -601,6 +587,8 @@ bb3_scpi_result_t module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *
         return scpi_cmd_calibrationClear(req, command->channel);
     case MODULE_SCPI_CMD_CALIBRATION_VALUE_CATALOG_Q:
         return scpi_cmd_calibrationValueCatalogQ(req, command->channel);
+    case MODULE_SCPI_CMD_CALIBRATION_VALUE_STATE_Q:
+        return scpi_cmd_calibrationValueStateQ(req, command->channel);
     case MODULE_SCPI_CMD_CALIBRATION_VALUE:
         return scpi_cmd_calibrationValue(req, command->channel, v[0].value.int32);
     case MODULE_SCPI_CMD_CALIBRATION_VALUE_Q:
@@ -608,19 +596,19 @@ bb3_scpi_result_t module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *
     case MODULE_SCPI_CMD_CALIBRATION_VALUE_INFO_Q:
         return scpi_cmd_calibrationValueInfoQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], int32));
     case MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL:
-        return scpi_cmd_calibrationPointLevel(req, command->channel, v[0].value.number);
+        return scpi_cmd_calibrationPointLevel(req, command->channel, v[0].value.int32, v[1].value.number);
     case MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL_Q:
         return scpi_cmd_calibrationPointLevelQ(req, command->channel);
     case MODULE_SCPI_CMD_CALIBRATION_POINT_DATA:
         return scpi_cmd_calibrationPointData(req, command->channel, v[0].value.number);
     case MODULE_SCPI_CMD_CALIBRATION_POINT_DELETE:
-        return scpi_cmd_calibrationPointDelete(req, command->channel);
+        return scpi_cmd_calibrationPointDelete(req, command->channel, BB3_SCPI_OPTIONAL(v[0], int32));
     case MODULE_SCPI_CMD_CALIBRATION_POINT_CATALOG_Q:
         return scpi_cmd_calibrationPointCatalogQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], int32));
     case MODULE_SCPI_CMD_CALIBRATION_POINT_MEASURE_Q:
         return scpi_cmd_calibrationPointMeasureQ(req, command->channel);
     case MODULE_SCPI_CMD_CALIBRATION_DATE_Q:
-        return scpi_cmd_calibrationDateQ(req, command->channel);
+        return scpi_cmd_calibrationDateQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], int32));
     case MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CALIBRATION_Q:
         return scpi_cmd_diagnosticInformationCalibrationQ(req, v[0].value.channel_list);
     case MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_ADC_Q:

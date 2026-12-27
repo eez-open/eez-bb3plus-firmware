@@ -264,40 +264,37 @@ enum ModuleFieldIndex {
     // 227 spi.mode: persistent, integer, 0 .. 3
     // 228 spi.chip_select: persistent, integer, 0 .. 7
     MODULE_FIELD_I2C_FAST = 229, // persistent, boolean
-    MODULE_FIELD_CAL_VALID = 230, // integer
-    MODULE_FIELD_CAL_ENABLED = 231, // integer
-    MODULE_FIELD_CAL_CHANNEL = 232, // integer
-    // 233 diag.errors: integer
-    // 234 diag.warnings: integer
-    // 235 diag.clock: integer
-    // 236 diag.vdda: float [volt], every 1000 ms
-    // 237 diag.temperature: float, every 1000 ms
-    // 238 diag.lines_low: integer
-    // 239 diag.ioexp: integer
-    // 240 diag.ioexp_i2c: integer
-    // 241 diag.ioexp_id: integer
-    // 242 diag.ioexp_register: integer
-    // 243 diag.ioexp_written: integer
-    // 244 diag.ioexp_read: integer
-    // 245 diag.ioexp_open_pins: integer
-    // 246 diag.ioexp_errors: integer, every 1000 ms
-    // 247 diag.ioexp_resets: integer
-    // 248 diag.eeprom: integer
-    // 249 diag.eeprom_i2c: integer
-    // 250 diag.clamp: boolean
-    // 251 diag.adc_rate: integer, every 1000 ms
-    // 252 diag.failed_init: integer
-    // 253 diag.num_failed_inits: integer
-    // 254 diag.reset: integer
-    // 255 diag.fault_pc: integer
-    // 256 diag.fault_lr: integer
-    // 257 diag.fault_status: integer
-    // 258 diag.loops_per_second: integer, every 1000 ms
-    // 259 diag.longest_loop: integer, every 1000 ms
-    MODULE_FIELD_YT_VIEW_RATE = 260, // persistent, float, 0.001 .. 300
+    // 230 diag.errors: integer
+    // 231 diag.warnings: integer
+    // 232 diag.clock: integer
+    // 233 diag.vdda: float [volt], every 1000 ms
+    // 234 diag.temperature: float, every 1000 ms
+    // 235 diag.lines_low: integer
+    // 236 diag.ioexp: integer
+    // 237 diag.ioexp_i2c: integer
+    // 238 diag.ioexp_id: integer
+    // 239 diag.ioexp_register: integer
+    // 240 diag.ioexp_written: integer
+    // 241 diag.ioexp_read: integer
+    // 242 diag.ioexp_open_pins: integer
+    // 243 diag.ioexp_errors: integer, every 1000 ms
+    // 244 diag.ioexp_resets: integer
+    // 245 diag.eeprom: integer
+    // 246 diag.eeprom_i2c: integer
+    // 247 diag.clamp: boolean
+    // 248 diag.adc_rate: integer, every 1000 ms
+    // 249 diag.failed_init: integer
+    // 250 diag.num_failed_inits: integer
+    // 251 diag.reset: integer
+    // 252 diag.fault_pc: integer
+    // 253 diag.fault_lr: integer
+    // 254 diag.fault_status: integer
+    // 255 diag.loops_per_second: integer, every 1000 ms
+    // 256 diag.longest_loop: integer, every 1000 ms
+    MODULE_FIELD_YT_VIEW_RATE = 257, // persistent, float, 0.001 .. 300
 };
 
-#define MODULE_NUM_FIELDS 261
+#define MODULE_NUM_FIELDS 258
 
 // The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
 // position of the member in one element (the field index of a field in a
@@ -498,9 +495,9 @@ typedef struct {
 #define MODULE_FIELD_SPI_LAST 228
 
 // diag: struct:diag
-#define MODULE_FIELD_DIAG_FIRST 233
+#define MODULE_FIELD_DIAG_FIRST 230
 #define MODULE_FIELD_DIAG(field) (MODULE_FIELD_DIAG_FIRST + (field))
-#define MODULE_FIELD_DIAG_LAST 259
+#define MODULE_FIELD_DIAG_LAST 256
 
 // The enums of the project (Variables): the values of the fields that hold
 // one, the same values the flows of the project use.
@@ -534,9 +531,6 @@ typedef struct {
     module_uart_t uart;
     module_spi_t spi;
     bool i2c_fast;
-    int32_t cal_valid;
-    int32_t cal_enabled;
-    int32_t cal_channel;
     module_diag_t diag;
     float yt_view_rate;
 } module_fields_t;

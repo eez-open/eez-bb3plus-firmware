@@ -38,15 +38,12 @@ const channel_params_t channel_params = {
 
     .I_LOW_RANGE_MAX = 0.05f,
 
-    .U_CAL_NUM_POINTS = 2,
     .U_CAL_POINTS = { 0.3f, 38.0f },
     .U_CAL_I_SET = 0.1f,
 
-    .I_CAL_NUM_POINTS = 2,
     .I_CAL_POINTS = { 0.05f, 4.8f },
     .I_CAL_U_SET = 30.0f,
 
-    .I_LOW_RANGE_CAL_NUM_POINTS = 2,
     .I_LOW_RANGE_CAL_POINTS = { 0.0005f, 0.048f },
     .I_LOW_RANGE_CAL_U_SET = 30.0f,
 
@@ -437,7 +434,9 @@ bool channel_is_current_calibration_exists(uint8_t range) {
 }
 
 bool channel_is_calibration_exists(void) {
-    return channel_is_current_calibration_exists(channel_state.current_range) || channel_is_voltage_calibration_exists();
+    return channel_is_voltage_calibration_exists() ||
+        channel_is_current_calibration_exists(CH_CURRENT_RANGE_HIGH) ||
+        channel_is_current_calibration_exists(CH_CURRENT_RANGE_LOW);
 }
 
 static bool is_voltage_calibration_enabled(void) {
@@ -796,8 +795,7 @@ static void do_output_enable(bool enable) {
     bb3_sync_request();
 
     if (!enable) {
-        // the calibration procedure needs the output on
-        cal_stop();
+        cal_on_output_disabled();
         trigger_on_output_disabled();
     }
 }
@@ -859,11 +857,12 @@ static bb3_scpi_error_t test_output_enable(bool enable) {
         return 0;
     }
 
-    if (channel_state.output_enabled) {
-        if (cal_is_active()) {
+    if (enable) {
+        // the calibration switches the output on with the value to calibrate
+        if (cal_is_active() && cal_get_selected_value() == CAL_VALUE_NONE) {
             return CH_ERROR_CAL_OUTPUT_DISABLED;
         }
-    } else {
+
         if (!channel_is_ok()) {
             return CH_ERROR_CH1_FAULT_DETECTED;
         }
@@ -1579,6 +1578,7 @@ const char *channel_get_mode_str(void) {
 ////////////////////////////////////////////////////////////////////////////////
 
 void channel_reset(void) {
+    cal_stop();
     if (channel_state.output_enabled) {
         do_output_enable(false);
     }

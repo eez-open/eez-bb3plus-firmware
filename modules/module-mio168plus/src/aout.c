@@ -272,10 +272,19 @@ bool aout_set_current_range(uint8_t channel, uint8_t range) {
     return update(channel);
 }
 
+void aout_get_voltage_range_limits(uint8_t range, float *min, float *max) {
+    *min = voltage_limits[range][0];
+    *max = voltage_limits[range][1];
+}
+
+void aout_get_current_range_limits(uint8_t range, float *min, float *max) {
+    *min = current_limits[range][0];
+    *max = current_limits[range][1];
+}
+
 void aout_get_voltage_limits(uint8_t channel, float *min, float *max) {
     if (aout_is_dac7760(channel)) {
-        *min = voltage_limits[aout[channel].voltage_range][0];
-        *max = voltage_limits[aout[channel].voltage_range][1];
+        aout_get_voltage_range_limits(aout[channel].voltage_range, min, max);
     } else {
         *min = AOUT_DAC7563_MIN;
         *max = AOUT_DAC7563_MAX;
@@ -283,8 +292,7 @@ void aout_get_voltage_limits(uint8_t channel, float *min, float *max) {
 }
 
 void aout_get_current_limits(uint8_t channel, float *min, float *max) {
-    *min = current_limits[aout[channel].current_range][0];
-    *max = current_limits[aout[channel].current_range][1];
+    aout_get_current_range_limits(aout[channel].current_range, min, max);
 }
 
 float aout_get_voltage(uint8_t channel) {

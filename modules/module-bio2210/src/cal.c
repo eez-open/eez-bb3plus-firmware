@@ -27,21 +27,20 @@
 #include "eeprom.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// Calibration of the analog inputs and outputs, two points each. It follows the
-// procedure of the BB3 MIO168 (dib-mio168.cpp and psu/calibration.cpp in
-// modular-psu-firmware), but it is done and stored on the module.
+// Calibration of the analog inputs and outputs, two points each, done and stored
+// on the module.
 //
-// Procedure, on the selected channel: CALibration ON, the points, then
-// CALibration:REMark and CALibration:SAVE. The points are set in one of two
-// ways (see "Calibration procedure" below):
-// - by the level, as the BB3+ calibration pages do: CALibration:VALue and
-//   CALibration:POINt commands;
-// - by the point number, as the BB3 SCPI commands: for both points
-//   CALibration:VOLTage:LEVel <point>,<value> and
-//     AOUT: the output is set to the value (not calibrated), the measured
-//           output is entered with CALibration:VOLTage[:DATA]
-//     AIN: the value is applied to the input, CALibration:VOLTage:MEASure?
-//          reads it (not calibrated).
+// CALibration ON starts a calibration of the whole module. It takes any number of
+// channels, one after the other:
+//   CALibration:VALue 0 on a channel starts with this channel, the previous one
+//   is restored;
+//   for both points CALibration:POINt:LEVel <point>,<level>, then
+//     AOUT: the output is set to the level (not calibrated), the measured output
+//           is entered with CALibration:POINt:DATA <value>
+//     AIN: the level is the value applied to the input, CALibration:POINt:DATA
+//          reads the input (not calibrated).
+// CALibration:REMark and CALibration:SAVE save all the channels with new points,
+// CALibration OFF ends the calibration.
 
 ////////////////////////////////////////////////////////////////////////////////
 // Calibrations and their EEPROM records
@@ -136,6 +135,7 @@ static void get_linear(const cal_conf_t *conf, float *scale, float *offset) {
     *offset = conf->points[0].uncal - conf->points[0].cal * *scale;
 }
 
+// the selected value (CALibration:VALue), not calibrated meanwhile
 static bool is_calibrating(uint8_t conf_index);
 
 static void get_channel_linear(uint8_t conf_index, float *scale, float *offset) {
@@ -156,257 +156,235 @@ void cal_aout_linear(uint8_t aout, float *scale, float *offset) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Channels
+// Channels: AIN1 .. AIN8, AOUT1 and AOUT2 have one calibrated value each
 
-typedef struct {
-    bool is_ain;
-    uint8_t index; // AIN or AOUT channel index
-    uint8_t conf_index;
-} channel_info_t;
-
-// Analog input or output channel, false if not.
-static bool get_channel_info(uint8_t channel, channel_info_t *info) {
-    if (channel >= CHANNEL_AIN1 && channel < CHANNEL_AIN1 + NUM_AIN) {
-        info->is_ain = true;
-        info->index = channel - CHANNEL_AIN1;
-        info->conf_index = info->index;
-        return true;
-    }
-
-    if (channel >= CHANNEL_AOUT1 && channel < CHANNEL_AOUT1 + NUM_AOUT) {
-        info->is_ain = false;
-        info->index = channel - CHANNEL_AOUT1;
-        info->conf_index = NUM_AIN + info->index;
-        return true;
-    }
-
-    return false;
+static bool is_ain(uint8_t channel) {
+    return channel >= CHANNEL_AIN1 && channel < CHANNEL_AIN1 + NUM_AIN;
 }
 
-bool cal_is_analog_channel(uint8_t channel) {
-    channel_info_t info;
-    return get_channel_info(channel, &info);
+static bool is_aout(uint8_t channel) {
+    return channel >= CHANNEL_AOUT1 && channel < CHANNEL_AOUT1 + NUM_AOUT;
+}
+
+// of a channel with a calibration
+static uint8_t get_conf_index(uint8_t channel) {
+    return is_ain(channel) ? channel - CHANNEL_AIN1 : NUM_AIN + channel - CHANNEL_AOUT1;
+}
+
+uint8_t cal_get_num_values(uint8_t channel) {
+    return is_ain(channel) || is_aout(channel) ? 1 : 0;
+}
+
+uint8_t cal_get_current_value(uint8_t channel) {
+    (void)channel;
+    return 0;
 }
 
 // The input or the output works with the changed calibration.
-static void update_channel(const channel_info_t *info) {
-    if (info->is_ain) {
-        ain_update(info->index);
+static void update_channel(uint8_t channel) {
+    if (is_ain(channel)) {
+        ain_update(channel - CHANNEL_AIN1);
     } else {
-        aout_update(info->index);
+        aout_update(channel - CHANNEL_AOUT1);
     }
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// Calibration procedure (BB3 CalibrationEditor and ChSettingsCalibrationEditPage
-// for a module channel, two points)
-//
-// The points start from the saved calibration of the channel, or from the
-// default points (AOUT, as in BB3) if there is none. They are edited in two
-// ways:
-// - by the point number (BB3 SCPI): CALibration:VOLTage:LEVel <point>,<level>,
-//   then CALibration:VOLTage[:DATA] <measured> (AOUT) or
-//   CALibration:VOLTage:MEASure? (AIN). The first of these commands starts from
-//   no points, as in BB3.
-// - by the level (the BB3+ calibration pages): CALibration:POINt:LEVel sets
-//   the level (the output for AOUT, the input value applied for AIN),
-//   CALibration:POINt:DATA adds the point at the level or replaces it (AOUT:
-//   with the measured value, AIN: the module measures it),
-//   CALibration:POINt:DELete deletes it. The points are kept sorted by the
-//   level.
-
-typedef struct {
-    float level;
-    float value;
-    bool value_set;
-} point_t;
-
-static struct {
-    bool active;
-    uint8_t channel;
-    channel_info_t info;
-
-    point_t points[2];
-    uint8_t num_points;
-    // the point of the last CALibration:VOLTage:LEVel, -1 if none
-    int current_point;
-    // the points were changed (CALibration:SAVE needs it)
-    bool changed;
-    // CALibration:POINt:LEVel
-    float level;
-
-    bool remark_set;
-    char remark[CAL_REMARK_MAX_LENGTH + 1];
-
-    // restored when stopped
-    float ain_nplc;
-    bool is_ain_enabled;
-    uint8_t fast_ain;
-    ain_fast_t fast;
-} editor;
-
-static bool is_calibrating(uint8_t conf_index) {
-    return editor.active && editor.info.conf_index == conf_index;
+static float get_max_level(uint8_t channel) {
+    return is_ain(channel) ? ain_get_full_scale(channel - CHANNEL_AIN1) : AOUT_MAX;
 }
 
-// default points of the analog outputs
-static const float aout_default_points[2] = { 0.1f, 9.9f };
-
-// level limits of the channel
-static void get_level_limits(const channel_info_t *info, float *min, float *max) {
-    *min = 0;
-    *max = info->is_ain ? ain_get_full_scale(info->index) : AOUT_MAX;
-}
-
-bool cal_get_value_name(uint8_t channel, char *name, size_t size) {
-    channel_info_t info;
-    if (!get_channel_info(channel, &info)) {
-        return false;
-    }
-    snprintf(name, size, "Voltage [0 - %d V]", info.is_ain && info.index < AIN_NUM_100V ? 100 : 10);
-    return true;
+void cal_get_value_name(uint8_t channel, uint8_t value, char *name, size_t size) {
+    (void)value;
+    snprintf(name, size, "Voltage 0 - %d V", is_ain(channel) && channel - CHANNEL_AIN1 < AIN_NUM_100V ? 100 : 10);
 }
 
 // of the levels and values
 #define RESOLUTION 1E-4f
 
-bool cal_get_value_info(uint8_t channel, cal_value_info_t *info) {
-    channel_info_t ch;
-    if (!get_channel_info(channel, &ch)) {
-        return false;
-    }
+void cal_get_value_info(uint8_t channel, uint8_t value, cal_value_info_t *info) {
+    (void)value;
     info->unit = "V";
-    get_level_limits(&ch, &info->min, &info->max);
+    info->min = 0;
+    info->max = get_max_level(channel);
     info->resolution = RESOLUTION;
-    info->max_points = 2;
     // the analog inputs measure the value themselves
-    info->source = ch.is_ain ? CAL_SOURCE_MODULE : CAL_SOURCE_USER;
+    info->source = is_ain(channel) ? CAL_SOURCE_MODULE : CAL_SOURCE_USER;
     info->mode = CAL_MODE_ANY;
-    return true;
 }
 
-// Sets the output of the channel being calibrated to the level, not
-// calibrated (nothing for an analog input: the level is applied to the
-// input).
-static bb3_scpi_error_t set_level_output(float level) {
-    const channel_info_t *info = &editor.info;
-    float min, max;
-    get_level_limits(info, &min, &max);
-    if (level < min - 1E-6f || level > max + 1E-6f) {
-        return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
-    }
-    if (!info->is_ain) {
-        aout_set_voltage(info->index, level);
-    }
-    editor.level = level;
-    return 0;
+////////////////////////////////////////////////////////////////////////////////
+// Calibration in progress
+
+typedef struct {
+    float level;
+    float value; // NAN: not set yet
+} point_t;
+
+// The new points of a value, used once they are saved.
+typedef struct {
+    bool edited; // there are new points
+    point_t points[2];
+} draft_t;
+
+#define NO_CHANNEL 0xFF
+
+static struct {
+    bool active;
+    draft_t drafts[NUM_CONFS];
+
+    // CALibration:VALue, NO_CHANNEL if none
+    uint8_t channel;
+    // the point of the last CALibration:POINt:LEVel, -1 if none
+    int8_t point;
+    float level;
+
+    bool remark_set;
+    char remark[CAL_REMARK_MAX_LENGTH + 1];
+
+    // settings of the selected analog input, restored after it
+    float ain_nplc;
+    bool is_ain_enabled;
+    uint8_t fast_ain;
+    ain_fast_t fast;
+} editor = { .channel = NO_CHANNEL };
+
+static bool is_calibrating(uint8_t conf_index) {
+    return editor.channel != NO_CHANNEL && get_conf_index(editor.channel) == conf_index;
 }
 
-// the saved calibration, or the default points
-static void init_points(void) {
-    editor.num_points = 0;
-    editor.current_point = -1;
-    editor.changed = false;
+static bool is_complete(const draft_t *draft) {
+    return draft->edited && !isnan(draft->points[0].value) && !isnan(draft->points[1].value);
+}
 
-    const cal_conf_t *conf = &confs[editor.info.conf_index];
+// The levels before the user sets them: 10 % and 90 % of the range, the analog
+// inputs up to 50 V, a safe voltage.
+static void get_default_levels(uint8_t channel, float levels[2]) {
+    if (is_aout(channel)) {
+        levels[0] = 0.1f;
+        levels[1] = 9.9f;
+        return;
+    }
+    float max = get_max_level(channel);
+    levels[0] = max > 50 ? 5 : 0.1f * max;
+    levels[1] = max > 50 ? 50 : 0.9f * max;
+}
+
+// The new points, else the saved ones, else (while calibrating) the default levels.
+// Returns the number of points.
+int cal_get_points(uint8_t channel, uint8_t value, float levels[2], float values[2]) {
+    (void)value;
+    uint8_t conf_index = get_conf_index(channel);
+    const draft_t *draft = &editor.drafts[conf_index];
+    if (draft->edited) {
+        for (int i = 0; i < 2; i++) {
+            levels[i] = draft->points[i].level;
+            values[i] = draft->points[i].value;
+        }
+        return 2;
+    }
+
+    const cal_conf_t *conf = &confs[conf_index];
     if (conf->valid) {
         for (int i = 0; i < 2; i++) {
-            editor.points[i].level = conf->points[i].uncal;
-            editor.points[i].value = conf->points[i].cal;
-            editor.points[i].value_set = true;
+            levels[i] = conf->points[i].uncal;
+            values[i] = conf->points[i].cal;
         }
-        editor.num_points = 2;
-        return;
+        return 2;
     }
 
-    if (!editor.info.is_ain) {
-        for (int i = 0; i < 2; i++) {
-            editor.points[i].level = aout_default_points[i];
-            editor.points[i].value = aout_default_points[i];
-            editor.points[i].value_set = true;
-        }
-        editor.num_points = 2;
-    }
-}
-
-static void editor_start(uint8_t channel, channel_info_t info) {
-    memset(&editor, 0, sizeof(editor));
-    editor.channel = channel;
-    editor.info = info;
-    editor.active = true;
-
-    if (info.is_ain) {
-        // the longest average, as in BB3
-        editor.ain_nplc = ain_get_nplc(info.index);
-        ain_set_nplc(info.index, AIN_NPLC_MAX);
-        // measured as without the Fast ADC, of this input or of another one
-        for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
-            if (ain_get_fast(ain) != AIN_FAST_OFF) {
-                editor.fast_ain = ain;
-                editor.fast = ain_get_fast(ain);
-                ain_set_fast(ain, AIN_FAST_OFF);
-            }
-        }
-        editor.is_ain_enabled = (ain_get_enabled() >> info.index) & 1;
-        ain_set_enabled(ain_get_enabled() | 1 << info.index);
-    }
-    // not calibrated from now on
-    update_channel(&info);
-
-    init_points();
-
-    set_level_output(editor.num_points > 0 ? editor.points[0].level : 0);
-}
-
-void cal_stop(void) {
     if (!editor.active) {
+        return 0;
+    }
+    get_default_levels(channel, levels);
+    values[0] = values[1] = NAN;
+    return 2;
+}
+
+// AOUT: sets the output, not calibrated. AIN: the level is applied to the input.
+static void set_level(float level) {
+    if (is_aout(editor.channel)) {
+        aout_set_voltage(editor.channel - CHANNEL_AOUT1, level);
+    }
+    editor.level = level;
+}
+
+// The selected channel is calibrated again and has its settings, an output is at 0 V.
+static void deselect(void) {
+    uint8_t channel = editor.channel;
+    if (channel == NO_CHANNEL) {
         return;
     }
-    editor.active = false;
+    editor.channel = NO_CHANNEL;
+    editor.point = -1;
 
-    const channel_info_t *info = &editor.info;
-    if (info->is_ain) {
-        ain_set_nplc(info->index, editor.ain_nplc);
+    if (is_ain(channel)) {
+        uint8_t ain = channel - CHANNEL_AIN1;
+        ain_set_nplc(ain, editor.ain_nplc);
         if (!editor.is_ain_enabled) {
-            ain_set_enabled(ain_get_enabled() & ~(1 << info->index));
+            ain_set_enabled(ain_get_enabled() & ~(1 << ain));
         }
         if (editor.fast != AIN_FAST_OFF && ((ain_get_enabled() >> editor.fast_ain) & 1)) {
             ain_set_fast(editor.fast_ain, editor.fast);
         }
     } else {
-        // as in BB3
-        aout_set_voltage(info->index, 0);
+        aout_set_voltage(channel - CHANNEL_AOUT1, 0);
     }
-    // the calibration, if any, is applied again
-    update_channel(info);
+    update_channel(channel);
 }
 
-bb3_scpi_error_t cal_set_mode(uint8_t channel, bool enable) {
-    bb3_scpi_error_t err = bb3_trigger_check_calibration_mode();
-    if (err) {
-        return err;
-    }
+static void select_channel(uint8_t channel) {
+    editor.channel = channel;
+    editor.point = -1;
 
-    if (enable == editor.active) {
-        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+    if (is_ain(channel)) {
+        uint8_t ain = channel - CHANNEL_AIN1;
+        // the longest average
+        editor.ain_nplc = ain_get_nplc(ain);
+        ain_set_nplc(ain, AIN_NPLC_MAX);
+        // measured as without the Fast ADC, of this input or of another one
+        editor.fast = AIN_FAST_OFF;
+        for (uint8_t i = 0; i < NUM_AIN; i++) {
+            if (ain_get_fast(i) != AIN_FAST_OFF) {
+                editor.fast_ain = i;
+                editor.fast = ain_get_fast(i);
+                ain_set_fast(i, AIN_FAST_OFF);
+            }
+        }
+        editor.is_ain_enabled = (ain_get_enabled() >> ain) & 1;
+        ain_set_enabled(ain_get_enabled() | 1 << ain);
     }
+    // not calibrated from now on
+    update_channel(channel);
 
-    if (!enable) {
-        cal_stop();
-        return 0;
-    }
-
-    channel_info_t info;
-    if (!get_channel_info(channel, &info)) {
-        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
-    }
-
-    editor_start(channel, info);
-    return 0;
+    float levels[2], values[2];
+    cal_get_points(channel, 0, levels, values);
+    set_level(levels[0]);
 }
 
 bool cal_is_active(void) {
     return editor.active;
+}
+
+void cal_stop(void) {
+    deselect();
+    memset(&editor, 0, sizeof(editor));
+    editor.channel = NO_CHANNEL;
+}
+
+bb3_scpi_error_t cal_set_mode(bool enable) {
+    bb3_scpi_error_t err = bb3_trigger_check_calibration_mode();
+    if (err) {
+        return err;
+    }
+    if (enable == editor.active) {
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+    }
+    if (enable) {
+        editor.active = true;
+    } else {
+        cal_stop();
+    }
+    return 0;
 }
 
 void cal_reload(void) {
@@ -422,209 +400,111 @@ void cal_reload(void) {
     }
 }
 
-uint8_t cal_get_channel(void) {
-    return editor.channel;
-}
-
-bb3_scpi_error_t cal_set_level(int32_t point, float level) {
+bb3_scpi_error_t cal_select_value(uint8_t channel, int32_t value) {
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
-
-    if (point < 1 || point > 2) {
+    if (value == CAL_VALUE_NONE) {
+        deselect();
+        return 0;
+    }
+    if (value < 0 || value >= cal_get_num_values(channel)) {
         return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
     }
-
-    bb3_scpi_error_t err = set_level_output(level);
+    // the levels are not set while the function generator drives the outputs
+    bb3_scpi_error_t err = bb3_trigger_check_calibration_mode();
     if (err) {
         return err;
     }
-
-    // the BB3 procedure starts from no points
-    if (!editor.changed) {
-        editor.num_points = 0;
-        editor.changed = true;
-    }
-    while (editor.num_points < point) {
-        editor.points[editor.num_points].value_set = false;
-        editor.num_points++;
-    }
-
-    point_t *p = &editor.points[point - 1];
-    p->level = level;
-    p->value_set = false;
-    editor.current_point = point - 1;
+    deselect();
+    select_channel(channel);
     return 0;
 }
 
-bb3_scpi_error_t cal_set_data(float value) {
-    if (!editor.active) {
-        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
-    }
-    // analog inputs measure the value themselves (MEASure?)
-    if (editor.current_point == -1 || editor.info.is_ain) {
-        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
-    }
-    point_t *p = &editor.points[editor.current_point];
-    p->value = value;
-    p->value_set = true;
-    editor.changed = true;
-    return 0;
+int32_t cal_get_selected_value(uint8_t channel) {
+    return editor.channel == channel ? 0 : CAL_VALUE_NONE;
 }
 
-bb3_scpi_error_t cal_measure_data(bool *measured) {
+// A command for the points of the selected value.
+static bb3_scpi_error_t check_selected(uint8_t channel) {
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
-    if (editor.current_point == -1 || !editor.info.is_ain) {
-        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
-    }
-
-    // not calibrated while calibrating
-    float value = ain_get_value(editor.info.index);
-    if (isnan(value)) {
-        *measured = false;
-        return 0;
-    }
-
-    point_t *p = &editor.points[editor.current_point];
-    p->value = value;
-    p->value_set = true;
-    editor.changed = true;
-    *measured = true;
-    return 0;
+    return editor.channel == channel ? 0 : BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
 }
 
-// One calibrated value per channel, value 0.
-bb3_scpi_error_t cal_select_value(int32_t value) {
-    if (!editor.active) {
-        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
+bb3_scpi_error_t cal_set_point_level(uint8_t channel, int32_t point, float level) {
+    bb3_scpi_error_t err = check_selected(channel);
+    if (err) {
+        return err;
     }
-    if (value != 0) {
+    if (point < 1 || point > 2) {
         return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
     }
-    return set_level_output(editor.num_points > 0 ? editor.points[0].level : 0);
-}
-
-bb3_scpi_error_t cal_set_point_level(float level) {
-    if (!editor.active) {
-        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
+    if (!(level >= 0 && level <= get_max_level(channel))) {
+        return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
-    return set_level_output(level);
-}
 
-float cal_get_point_level(void) {
-    return editor.level;
-}
-
-// index of the point at the level, -1 if there is none
-static int find_point(float level) {
-    float min, max;
-    get_level_limits(&editor.info, &min, &max);
-    float tolerance = (max - min) * 1E-6f;
-    for (int i = 0; i < editor.num_points; i++) {
-        if (fabsf(editor.points[i].level - level) <= tolerance) {
-            return i;
+    draft_t *draft = &editor.drafts[get_conf_index(channel)];
+    if (!draft->edited) {
+        // both points are set again
+        float levels[2], values[2];
+        cal_get_points(channel, 0, levels, values);
+        for (int i = 0; i < 2; i++) {
+            draft->points[i].level = levels[i];
+            draft->points[i].value = NAN;
         }
+        draft->edited = true;
     }
-    return -1;
+    editor.point = (int8_t)(point - 1);
+    draft->points[editor.point].level = level;
+    draft->points[editor.point].value = NAN;
+    set_level(level);
+    return 0;
 }
 
-bb3_scpi_error_t cal_set_point_data(bool has_value, float value) {
-    if (!editor.active) {
-        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
-    }
+float cal_get_point_level(uint8_t channel) {
+    return editor.channel == channel ? editor.level : NAN;
+}
 
-    float measured;
-    if (editor.info.is_ain) {
+bb3_scpi_error_t cal_set_point_data(uint8_t channel, bool has_value, float value) {
+    bb3_scpi_error_t err = check_selected(channel);
+    if (err) {
+        return err;
+    }
+    if (editor.point == -1) {
+        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+    }
+    if (is_ain(channel)) {
         // the module measures the value, not calibrated while calibrating
         if (has_value) {
             return BB3_SCPI_ERROR_PARAMETER_NOT_ALLOWED;
         }
-        measured = ain_get_value(editor.info.index);
-        if (isnan(measured)) {
+        value = cal_get_measured_value(channel);
+        if (isnan(value)) {
             return BB3_SCPI_ERROR_DATA_CORRUPT;
         }
-    } else {
-        if (!has_value) {
-            return BB3_SCPI_ERROR_MISSING_PARAMETER;
-        }
-        measured = value;
+    } else if (!has_value) {
+        return BB3_SCPI_ERROR_MISSING_PARAMETER;
     }
-
-    int i = find_point(editor.level);
-    if (i == -1) {
-        if (editor.num_points == 2) {
-            return BB3_SCPI_ERROR_TOO_MUCH_DATA;
-        }
-        // sorted by the level
-        i = editor.num_points;
-        if (i > 0 && editor.points[0].level > editor.level) {
-            editor.points[1] = editor.points[0];
-            i = 0;
-        }
-        editor.num_points++;
-        editor.points[i].level = editor.level;
-    }
-
-    editor.points[i].value = measured;
-    editor.points[i].value_set = true;
-    editor.current_point = -1;
-    editor.changed = true;
+    editor.drafts[get_conf_index(channel)].points[editor.point].value = value;
     return 0;
 }
 
-bb3_scpi_error_t cal_delete_point(void) {
+bb3_scpi_error_t cal_delete_points(uint8_t channel, uint8_t value) {
+    (void)value;
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
-    int i = find_point(editor.level);
-    if (i == -1) {
-        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+    editor.drafts[get_conf_index(channel)].edited = false;
+    if (editor.channel == channel) {
+        editor.point = -1;
     }
-    if (i == 0 && editor.num_points == 2) {
-        editor.points[0] = editor.points[1];
-    }
-    editor.num_points--;
-    editor.current_point = -1;
-    editor.changed = true;
     return 0;
 }
 
-int cal_get_points(uint8_t channel, float levels[2], float values[2]) {
-    if (editor.active && editor.channel == channel) {
-        for (int i = 0; i < editor.num_points; i++) {
-            levels[i] = editor.points[i].level;
-            values[i] = editor.points[i].value_set ? editor.points[i].value : NAN;
-        }
-        return editor.num_points;
-    }
-
-    const cal_conf_t *conf = cal_get_channel_conf(channel);
-    if (!conf) {
-        return -1;
-    }
-    if (!conf->valid) {
-        return 0;
-    }
-    for (int i = 0; i < 2; i++) {
-        levels[i] = conf->points[i].uncal;
-        values[i] = conf->points[i].cal;
-    }
-    return 2;
-}
-
 float cal_get_measured_value(uint8_t channel) {
-    channel_info_t info;
-    if (!get_channel_info(channel, &info) || !info.is_ain) {
-        return NAN;
-    }
-    return ain_get_value(info.index);
-}
-
-uint32_t cal_get_date(uint8_t channel) {
-    const cal_conf_t *conf = cal_get_channel_conf(channel);
-    return conf && conf->valid ? conf->date : 0;
+    return is_ain(channel) ? ain_get_value(channel - CHANNEL_AIN1) : NAN;
 }
 
 bb3_scpi_error_t cal_set_remark(const char *remark, uint16_t length) {
@@ -640,13 +520,8 @@ bb3_scpi_error_t cal_set_remark(const char *remark, uint16_t length) {
     return 0;
 }
 
-const char *cal_get_remark(uint8_t channel) {
-    // the remark being edited is of the channel in calibration
-    if (editor.active && channel == editor.channel) {
-        return editor.remark_set ? editor.remark : "";
-    }
-    const cal_conf_t *conf = cal_get_channel_conf(channel);
-    return conf ? conf->remark : NULL;
+const char *cal_get_new_remark(void) {
+    return editor.remark;
 }
 
 bb3_scpi_error_t cal_save(void) {
@@ -654,46 +529,86 @@ bb3_scpi_error_t cal_save(void) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
 
-    // both points changed and the remark, as in BB3
-    if (!editor.changed || editor.num_points != 2 || !editor.points[0].value_set || !editor.points[1].value_set) {
+    // all the new points are checked before any of them is saved
+    bool any = false;
+    for (uint8_t i = 0; i < NUM_CONFS; i++) {
+        const draft_t *draft = &editor.drafts[i];
+        if (!draft->edited) {
+            continue;
+        }
+        if (!is_complete(draft)) {
+            return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+        }
+        if (draft->points[0].level == draft->points[1].level || draft->points[0].value == draft->points[1].value) {
+            return BB3_SCPI_ERROR_INVALID_CAL_DATA;
+        }
+        any = true;
+    }
+    if (!any || !editor.remark_set) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
-    if (!editor.remark_set) {
-        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
-    }
-    if (editor.points[0].value == editor.points[1].value || editor.points[0].level == editor.points[1].level) {
-        return BB3_SCPI_ERROR_INVALID_CAL_DATA;
-    }
 
-    cal_conf_t *conf = &confs[editor.info.conf_index];
-    for (int i = 0; i < 2; i++) {
-        // AOUT: uncal is the value set, cal the measured output; AIN: uncal
-        // is the applied input, cal the measured value
-        conf->points[i].uncal = editor.points[i].level;
-        conf->points[i].cal = editor.points[i].value;
+    bool ok = true;
+    uint32_t date = bb3_datetime_now();
+    for (uint8_t channel = CHANNEL_AIN1; channel < CHANNEL_AOUT1 + NUM_AOUT; channel++) {
+        uint8_t conf_index = get_conf_index(channel);
+        draft_t *draft = &editor.drafts[conf_index];
+        if (!draft->edited) {
+            continue;
+        }
+        cal_conf_t *conf = &confs[conf_index];
+        for (int i = 0; i < 2; i++) {
+            // AOUT: uncal is the value set, cal the measured output; AIN: uncal
+            // is the applied input, cal the measured value
+            conf->points[i].uncal = draft->points[i].level;
+            conf->points[i].cal = draft->points[i].value;
+        }
+        conf->date = date;
+        memcpy(conf->remark, editor.remark, sizeof(conf->remark));
+        conf->valid = true;
+        conf->enabled = true;
+        ok &= save_conf(conf_index);
+        draft->edited = false;
+        update_channel(channel);
     }
-    conf->date = bb3_datetime_now();
-    memcpy(conf->remark, editor.remark, sizeof(conf->remark));
-    conf->valid = true;
-    conf->enabled = true;
-
-    return save_conf(editor.info.conf_index) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
+    editor.point = -1;
+    return ok ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
 }
 
-const cal_conf_t *cal_get_channel_conf(uint8_t channel) {
-    channel_info_t info;
-    return get_channel_info(channel, &info) ? &confs[info.conf_index] : NULL;
+////////////////////////////////////////////////////////////////////////////////
+// Saved calibration
+
+cal_value_state_t cal_get_value_state(uint8_t channel, uint8_t value) {
+    (void)value;
+    uint8_t conf_index = get_conf_index(channel);
+    if (is_complete(&editor.drafts[conf_index])) {
+        return CAL_VALUE_STATE_NEW;
+    }
+    const cal_conf_t *conf = &confs[conf_index];
+    return !conf->valid ? CAL_VALUE_STATE_NOT_CALIBRATED : conf->enabled ? CAL_VALUE_STATE_CALIBRATED : CAL_VALUE_STATE_NOT_USED;
+}
+
+const char *cal_get_remark(uint8_t channel, uint8_t value) {
+    (void)value;
+    return confs[get_conf_index(channel)].remark;
+}
+
+uint32_t cal_get_date(uint8_t channel, uint8_t value) {
+    (void)value;
+    return confs[get_conf_index(channel)].date;
+}
+
+bool cal_get_state(uint8_t channel) {
+    const cal_conf_t *conf = &confs[get_conf_index(channel)];
+    return conf->valid && conf->enabled;
 }
 
 bb3_scpi_error_t cal_set_state(uint8_t channel, bool enable) {
     if (editor.active) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
-    channel_info_t info;
-    if (!get_channel_info(channel, &info)) {
-        return BB3_SCPI_ERROR_HARDWARE_MISSING;
-    }
-    cal_conf_t *conf = &confs[info.conf_index];
+    uint8_t conf_index = get_conf_index(channel);
+    cal_conf_t *conf = &confs[conf_index];
     if (!conf->valid) {
         return BB3_SCPI_ERROR_CAL_PARAMS_MISSING;
     }
@@ -701,21 +616,18 @@ bb3_scpi_error_t cal_set_state(uint8_t channel, bool enable) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
     conf->enabled = enable;
-    update_channel(&info);
-    return save_conf(info.conf_index) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
+    update_channel(channel);
+    return save_conf(conf_index) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
 }
 
 bb3_scpi_error_t cal_clear(uint8_t channel) {
     if (editor.active) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
-    channel_info_t info;
-    if (!get_channel_info(channel, &info)) {
-        return BB3_SCPI_ERROR_HARDWARE_MISSING;
-    }
-    memset(&confs[info.conf_index], 0, sizeof(cal_conf_t));
-    update_channel(&info);
-    return save_conf(info.conf_index) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
+    uint8_t conf_index = get_conf_index(channel);
+    memset(&confs[conf_index], 0, sizeof(cal_conf_t));
+    update_channel(channel);
+    return save_conf(conf_index) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -744,28 +656,10 @@ static void break_date(uint32_t time, int *year, int *month, int *day) {
     *year = (int)(y + (*month <= 2));
 }
 
-bool cal_diag_lines(uint8_t channel, cal_line_t line, void *ctx) {
+void cal_diag_lines(uint8_t channel, cal_line_t line, void *ctx) {
+    const cal_conf_t *conf = &confs[get_conf_index(channel)];
+
     char text[64];
-
-    if (editor.active && editor.channel == channel) {
-        if (editor.remark_set) {
-            snprintf(text, sizeof(text), "remark=%s", editor.remark);
-            line(ctx, text);
-        }
-        for (uint8_t i = 0; i < editor.num_points; i++) {
-            if (editor.points[i].value_set) {
-                point_line(line, ctx, i + 1, "dac", editor.points[i].level);
-                point_line(line, ctx, i + 1, "data", editor.points[i].value);
-            }
-        }
-        return true;
-    }
-
-    const cal_conf_t *conf = cal_get_channel_conf(channel);
-    if (!conf) {
-        return false;
-    }
-
     int year = 0, month = 0, day = 0;
     if (conf->date) {
         break_date(conf->date, &year, &month, &day);
@@ -781,6 +675,4 @@ bool cal_diag_lines(uint8_t channel, cal_line_t line, void *ctx) {
             point_line(line, ctx, point + 1, "data", conf->points[point].cal);
         }
     }
-
-    return true;
 }

@@ -25,16 +25,17 @@
 #include <string.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-// Calibration, as in BB3 (psu/calibration.cpp in modular-psu-firmware,
-// CalibrationEditor) but done and stored on the module (EEPROM).
+// Calibration of the voltage and of both current ranges, two points each, done and
+// stored on the module (EEPROM).
 //
-// Procedure (SCPI, on the selected channel): CALibration ON (the output must
-// be enabled), then for the voltage and both current ranges the points (see
-// "Calibration editor" below), then CALibration:REMark and CALibration:SAVE.
-// BB3 procedure: CALibration:CURRent:RANGe HIGH|LOW selects the current range,
-// for each point CALibration:VOLTage|CURRent:LEVel <point>,<value> sets the
-// output (not calibrated) and CALibration:VOLTage|CURRent[:DATA] <measured
-// value> sets the point.
+// CALibration ON starts the calibration, the output is off. It takes any number of the
+// values, one after the other:
+//   CALibration:VALue <value> starts with the value, the output is on;
+//   for both points CALibration:POINt:LEVel <point>,<level> sets the output (not
+//   calibrated) and CALibration:POINt:DATA <value> takes the measured value and the
+//   value the module measures.
+// CALibration:REMark and CALibration:SAVE save all the values with new points,
+// CALibration OFF ends the calibration.
 
 ////////////////////////////////////////////////////////////////////////////////
 // Remapping (BB3 calibration::remapValue and remapAdcValue): the line through
@@ -121,43 +122,68 @@ static bool save_conf(bool enabled) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Calibration editor (BB3 CalibrationEditor, calibration::Value and
-// ChSettingsCalibrationEditPage)
-//
-// The points of each value (voltage, current high and low range) start from
-// the saved calibration, or from the default points if there is none. Only
-// the values changed while calibrating are saved, the others keep their saved
-// calibration.
-//
-// The points are edited in two ways:
-// - by the point number (BB3 SCPI): CALibration:VOLTage|CURRent:LEVel
-//   <point>,<level> and CALibration:VOLTage|CURRent[:DATA] <measured>. The
-//   first of these commands on a value starts it from the default points, as
-//   in BB3.
-// - by the level (the BB3+ calibration pages): CALibration:VALue selects the
-//   value, CALibration:POINt:LEVel sets the output, CALibration:POINt:DATA adds
-//   the point at the level or replaces it, CALibration:POINt:DELete deletes it.
-//   The points are kept sorted by the level.
+// Calibrated values
 
+static void value_get_range(uint8_t value, float *min, float *max) {
+    if (value == CH_CAL_VALUE_U) {
+        *min = channel_params.U_MIN;
+        *max = channel_params.U_MAX;
+    } else if (value == CH_CAL_VALUE_I_HIGH) {
+        *min = channel_params.I_MIN;
+        *max = channel_params.I_MAX;
+    } else {
+        *min = channel_params.I_MIN;
+        *max = channel_params.I_LOW_RANGE_MAX;
+    }
+}
+
+const char *cal_get_value_name(uint8_t value) {
+    static const char *const names[CH_NUM_CAL_VALUES] = {
+        [CH_CAL_VALUE_U] = "Voltage",
+        [CH_CAL_VALUE_I_HIGH] = "Current 0 - 5 A",
+        [CH_CAL_VALUE_I_LOW] = "Current 0 - 50 mA",
+    };
+    return names[value];
+}
+
+void cal_get_value_info(uint8_t value, cal_value_info_t *info) {
+    bool voltage = value == CH_CAL_VALUE_U;
+    info->unit = voltage ? "V" : "A";
+    value_get_range(value, &info->min, &info->max);
+    info->resolution =
+        voltage ? channel_params.U_RESOLUTION_DURING_CALIBRATION :
+        value == CH_CAL_VALUE_I_HIGH ? channel_params.I_RESOLUTION_DURING_CALIBRATION :
+        channel_params.I_LOW_RESOLUTION_DURING_CALIBRATION;
+    // the measured value is entered, the voltage in the CV mode and the
+    // current in the CC mode
+    info->source = CAL_SOURCE_USER;
+    info->mode = voltage ? CAL_MODE_CV : CAL_MODE_CC;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Calibration in progress
+
+// The new points of a value, used once they are saved. The value of a point is NAN
+// until it is set.
 typedef struct {
-    uint8_t type; // CH_CAL_VALUE_...
-    int8_t current_point_index; // -1 if no point is selected
-    // the points were changed, CALibration:SAVE saves the value
-    bool changed;
-    bool is_point_set[CH_MAX_CALIBRATION_POINTS];
-    channel_cal_value_t conf;
-} cal_value_t;
+    bool edited; // there are new points
+    channel_cal_point_t points[2];
+} draft_t;
 
 static struct {
     bool active;
-    cal_value_t values[CH_NUM_CAL_VALUES];
-    uint8_t current_range_selected; // of the CALibration:CURRent commands
-    uint8_t selected_value; // CH_CAL_VALUE_..., of the CALibration:POINt commands
-    float level; // CALibration:POINt:LEVel
+    draft_t drafts[CH_NUM_CAL_VALUES];
+
+    int8_t value; // CALibration:VALue, CH_CAL_VALUE_...
+    // the point of the last CALibration:POINt:LEVel, -1 if none
+    int8_t point;
+    float level;
+
     bool remark_set;
     char remark[CH_CALIBRATION_REMARK_MAX_LENGTH + 1];
 
-    // channel settings changed by the calibration, restored when it stops
+    // the channel settings changed by the calibration, restored when it stops
+    bool cal_enabled;
     float u_set;
     float i_set;
     float u_limit;
@@ -168,98 +194,60 @@ static struct {
     uint8_t current_range_selection_mode;
 } editor;
 
+static void reset_editor(void) {
+    memset(&editor, 0, sizeof(editor));
+    editor.value = CAL_VALUE_NONE;
+}
+
 bool cal_is_active(void) {
     return editor.active;
 }
 
-static void value_get_range(uint8_t type, float *min, float *max) {
-    if (type == CH_CAL_VALUE_U) {
-        *min = channel_params.U_MIN;
-        *max = channel_params.U_MAX;
-    } else if (type == CH_CAL_VALUE_I_HIGH) {
-        *min = channel_params.I_MIN;
-        *max = channel_params.I_MAX;
-    } else {
-        *min = channel_params.I_MIN;
-        *max = channel_params.I_LOW_RANGE_MAX;
-    }
+static bool is_complete(const draft_t *draft) {
+    return draft->edited && !isnan(draft->points[0].value) && !isnan(draft->points[1].value);
 }
 
-// resolution of the levels and the measured values while calibrating
-static float value_get_resolution(uint8_t type) {
-    if (type == CH_CAL_VALUE_U) {
-        return channel_params.U_RESOLUTION_DURING_CALIBRATION;
-    }
-    if (type == CH_CAL_VALUE_I_HIGH) {
-        return channel_params.I_RESOLUTION_DURING_CALIBRATION;
-    }
-    return channel_params.I_LOW_RESOLUTION_DURING_CALIBRATION;
-}
-
-// the default points
-static void value_reset(cal_value_t *value) {
-    value->current_point_index = -1;
-
-    uint8_t num_points;
-    const float *points;
-    if (value->type == CH_CAL_VALUE_U) {
-        num_points = channel_params.U_CAL_NUM_POINTS;
-        points = channel_params.U_CAL_POINTS;
-    } else if (value->type == CH_CAL_VALUE_I_HIGH) {
-        num_points = channel_params.I_CAL_NUM_POINTS;
-        points = channel_params.I_CAL_POINTS;
-    } else {
-        num_points = channel_params.I_LOW_RANGE_CAL_NUM_POINTS;
-        points = channel_params.I_LOW_RANGE_CAL_POINTS;
+int cal_get_points(uint8_t value, float levels[2], float values[2]) {
+    const draft_t *draft = &editor.drafts[value];
+    if (draft->edited) {
+        for (int i = 0; i < 2; i++) {
+            levels[i] = draft->points[i].dac;
+            values[i] = draft->points[i].value;
+        }
+        return 2;
     }
 
-    value->conf.num_points = num_points;
-    for (uint8_t i = 0; i < num_points; i++) {
-        value->is_point_set[i] = true;
-        value->conf.points[i].dac = points[i];
-        value->conf.points[i].value = points[i];
-        value->conf.points[i].adc = points[i];
-    }
-}
-
-// the saved calibration, the default points if there is none (BB3
-// CalibrationEditor::copyValuesFromChannel)
-static void value_init(cal_value_t *value, uint8_t type) {
-    memset(value, 0, sizeof(*value));
-    value->type = type;
-
-    const channel_cal_value_t *saved = &channel_state.cal_conf.values[type];
+    const channel_cal_value_t *saved = &channel_state.cal_conf.values[value];
     if (saved->num_points > 1) {
-        value->current_point_index = -1;
-        value->conf = *saved;
-        for (uint8_t i = 0; i < saved->num_points; i++) {
-            value->is_point_set[i] = true;
+        // the points of the line, see Remapping
+        for (int i = 0; i < 2; i++) {
+            const channel_cal_point_t *point = &saved->points[i == 0 ? 0 : saved->num_points - 1];
+            levels[i] = point->dac;
+            values[i] = point->value;
         }
-    } else {
-        value_reset(value);
+        return 2;
     }
-}
 
-static void value_set_current_point_index(cal_value_t *value, int index) {
-    if (index < CH_MAX_CALIBRATION_POINTS) {
-        value->current_point_index = (int8_t)index;
-        while (index >= value->conf.num_points) {
-            uint8_t n = value->conf.num_points;
-            value->is_point_set[n] = false;
-            value->conf.points[n].dac = 0;
-            value->conf.points[n].value = 0;
-            value->conf.points[n].adc = 0;
-            value->conf.num_points++;
-        }
+    if (!editor.active) {
+        return 0;
     }
+    const float *defaults =
+        value == CH_CAL_VALUE_U ? channel_params.U_CAL_POINTS :
+        value == CH_CAL_VALUE_I_HIGH ? channel_params.I_CAL_POINTS :
+        channel_params.I_LOW_RANGE_CAL_POINTS;
+    for (int i = 0; i < 2; i++) {
+        levels[i] = defaults[i];
+        values[i] = NAN;
+    }
+    return 2;
 }
 
 // The output for the level of the value (not calibrated).
-static void set_output(uint8_t type, float level) {
-    if (type == CH_CAL_VALUE_U) {
+static void set_level(uint8_t value, float level) {
+    if (value == CH_CAL_VALUE_U) {
         channel_set_voltage(level);
         channel_set_current(channel_params.U_CAL_I_SET);
-    } else if (type == CH_CAL_VALUE_I_HIGH) {
+    } else if (value == CH_CAL_VALUE_I_HIGH) {
         channel_set_current(level);
         channel_set_voltage(channel_params.I_CAL_U_SET);
     } else {
@@ -268,45 +256,32 @@ static void set_output(uint8_t type, float level) {
         channel_set_voltage(channel_params.I_LOW_RANGE_CAL_U_SET);
         channel_set_current(level);
     }
+    editor.level = level;
 }
 
-static void value_set_dac_value(cal_value_t *value, float dac) {
-    if (value->current_point_index != -1) {
-        value->conf.points[value->current_point_index].dac = dac;
+void cal_on_output_disabled(void) {
+    if (editor.value == CAL_VALUE_NONE) {
+        return;
     }
-    set_output(value->type, dac);
+    editor.value = CAL_VALUE_NONE;
+    editor.point = -1;
+    channel_set_voltage(channel_params.U_MIN);
+    channel_set_current(channel_params.I_MIN);
 }
 
-// The measured value and the ADC value of the module are within the tolerance
-// of the level (BB3 calibration::Value::checkValueAndAdc, of the value range).
-static bool check_value_and_adc(uint8_t type, float level, float data, float adc) {
-    float min, max;
-    value_get_range(type, &min, &max);
-    float allowed_diff = (max - min) * channel_params.CALIBRATION_DATA_TOLERANCE_PERCENT / 100.0f;
-    return fabsf(level - data) <= allowed_diff && fabsf(level - adc) <= allowed_diff;
-}
-
-static bool value_is_calibrated(const cal_value_t *value) {
-    for (uint8_t i = 0; i < value->conf.num_points; i++) {
-        if (!value->is_point_set[i]) {
-            return false;
-        }
+// The output is on only while a value is selected.
+static void deselect(void) {
+    if (editor.value != CAL_VALUE_NONE) {
+        channel_output_enable(false);
+        // the inhibited output is off already
+        cal_on_output_disabled();
     }
-    return true;
 }
 
-static cal_value_t *editor_current_value(void) {
-    return &editor.values[editor.current_range_selected == CH_CURRENT_RANGE_LOW ? CH_CAL_VALUE_I_LOW : CH_CAL_VALUE_I_HIGH];
-}
+static void start(void) {
+    channel_output_enable(false);
 
-static void select_current_range(uint8_t range) {
-    editor.current_range_selected = range;
-    channel_set_current_range(range);
-    channel_set_current_range_selection_mode(range == CH_CURRENT_RANGE_LOW ?
-        CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW : CH_CURRENT_RANGE_SELECTION_ALWAYS_HIGH);
-}
-
-static void editor_start(void) {
+    editor.cal_enabled = channel_state.cal_enabled;
     editor.u_set = channel_state.u_set;
     editor.i_set = channel_state.i_set;
     editor.u_limit = channel_state.u_limit;
@@ -315,51 +290,28 @@ static void editor_start(void) {
     editor.ocp_state = channel_state.ocp.state;
     editor.opp_state = channel_state.opp.state;
     editor.current_range_selection_mode = channel_state.current_range_selection_mode;
-
-    channel_output_enable(false);
-    channel_set_voltage(channel_params.U_MIN);
-    channel_set_current(channel_params.I_MIN);
-
-    select_current_range(CH_CURRENT_RANGE_HIGH);
-
     editor.active = true;
 
+    channel_set_voltage(channel_params.U_MIN);
+    channel_set_current(channel_params.I_MIN);
     channel_set_ovp_state(false);
     channel_set_ocp_state(false);
     channel_set_opp_state(false);
-
     channel_set_calibration_enabled(false);
-    channel_output_enable(true);
     bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_CALI, true);
-
-    for (uint8_t i = 0; i < CH_NUM_CAL_VALUES; i++) {
-        value_init(&editor.values[i], i);
-    }
-
-    editor.selected_value = CH_CAL_VALUE_U;
-    editor.level = editor.values[CH_CAL_VALUE_U].conf.points[0].dac;
-
-    editor.remark_set = false;
-    editor.remark[0] = 0;
 }
 
 void cal_stop(void) {
     if (!editor.active) {
         return;
     }
-
+    deselect();
     editor.active = false;
 
     bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_CALI, false);
+    channel_set_calibration_enabled(editor.cal_enabled);
 
-    if (channel_is_calibration_exists()) {
-        channel_set_calibration_enabled(true);
-    }
-
-    channel_output_enable(false);
-
-    // the channel settings from before the calibration, the range selection
-    // first (ALWAYS_LOW limits the current)
+    // the range selection first (ALWAYS_LOW limits the current)
     channel_set_current_range_selection_mode(editor.current_range_selection_mode);
     channel_set_voltage_limit(editor.u_limit);
     channel_set_current_limit(editor.i_limit_user);
@@ -368,6 +320,8 @@ void cal_stop(void) {
     channel_set_ovp_state(editor.ovp_state);
     channel_set_ocp_state(editor.ocp_state);
     channel_set_opp_state(editor.opp_state);
+
+    reset_editor();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -378,255 +332,157 @@ bb3_scpi_error_t cal_set_mode(bool enable) {
     if (err) {
         return err;
     }
-
     if (enable == editor.active) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
-
-    if (enable) {
-        if (!channel_state.output_enabled) {
-            return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
-        }
-        // the programmed value would come from the input, not from the
-        // calibration levels
-        if (channel_state.rprog != CH_RPROG_OFF) {
-            return BB3_SCPI_ERROR_SETTINGS_CONFLICT;
-        }
-        editor_start();
-    } else {
+    if (!enable) {
         cal_stop();
+        return 0;
     }
-
+    // the programmed value would come from the input, not from the
+    // calibration levels
+    if (channel_state.rprog != CH_RPROG_OFF) {
+        return BB3_SCPI_ERROR_SETTINGS_CONFLICT;
+    }
+    start();
     return 0;
 }
 
-bb3_scpi_error_t cal_set_level(bool voltage, int32_t point, float level) {
+bb3_scpi_error_t cal_select_value(int32_t value) {
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
-
-    if (point < 1 || point > CH_CAL_EDIT_MAX_POINTS) {
+    if (value == CAL_VALUE_NONE) {
+        deselect();
+        return 0;
+    }
+    if (value < 0 || value >= CH_NUM_CAL_VALUES) {
         return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
     }
+    // the trigger controls the output
+    bb3_scpi_error_t err = bb3_trigger_check_calibration_mode();
+    if (err) {
+        return err;
+    }
 
-    float min = voltage ? channel_params.U_MIN : channel_params.I_MIN;
-    float max = voltage ? channel_params.U_MAX : channel_params.I_MAX;
+    deselect();
+
+    bool low_range = value == CH_CAL_VALUE_I_LOW;
+    channel_set_current_range(low_range ? CH_CURRENT_RANGE_LOW : CH_CURRENT_RANGE_HIGH);
+    channel_set_current_range_selection_mode(low_range ? CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW : CH_CURRENT_RANGE_SELECTION_ALWAYS_HIGH);
+
+    float levels[2], values[2];
+    cal_get_points((uint8_t)value, levels, values);
+    set_level((uint8_t)value, levels[0]);
+
+    editor.value = (int8_t)value;
+    editor.point = -1;
+    err = channel_output_enable(true);
+    if (err) {
+        cal_on_output_disabled();
+    }
+    return err;
+}
+
+int32_t cal_get_selected_value(void) {
+    return editor.value;
+}
+
+// A command for the points of the selected value.
+static bb3_scpi_error_t check_selected(void) {
+    if (!editor.active) {
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
+    }
+    return editor.value == CAL_VALUE_NONE ? BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS : 0;
+}
+
+bb3_scpi_error_t cal_set_point_level(int32_t point, float level) {
+    bb3_scpi_error_t err = check_selected();
+    if (err) {
+        return err;
+    }
+    if (point < 1 || point > 2) {
+        return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+    }
+    uint8_t value = (uint8_t)editor.value;
+    float min, max;
+    value_get_range(value, &min, &max);
     if (!(level >= min && level <= max)) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
 
-    cal_value_t *value = voltage ? &editor.values[CH_CAL_VALUE_U] : editor_current_value();
-    if (!value->changed) {
-        value_reset(value);
-        value->changed = true;
+    draft_t *draft = &editor.drafts[value];
+    if (!draft->edited) {
+        // both points are set again
+        float levels[2], values[2];
+        cal_get_points(value, levels, values);
+        for (int i = 0; i < 2; i++) {
+            draft->points[i].dac = levels[i];
+            draft->points[i].value = NAN;
+        }
+        draft->edited = true;
     }
-    value_set_current_point_index(value, point - 1);
-    value_set_dac_value(value, level);
-
-    return 0;
-}
-
-bb3_scpi_error_t cal_set_data(bool voltage, float data) {
-    if (!editor.active) {
-        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
-    }
-
-    cal_value_t *value = voltage ? &editor.values[CH_CAL_VALUE_U] : editor_current_value();
-    if (value->current_point_index == -1) {
-        return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
-    }
-
-    float adc = voltage ? channel_state.u_mon.last : channel_state.i_mon.last;
-
-    channel_cal_point_t *point = &value->conf.points[value->current_point_index];
-    if (!check_value_and_adc(value->type, point->dac, data, adc)) {
-        return CH_ERROR_CAL_VALUE_OUT_OF_RANGE;
-    }
-
-    value->is_point_set[value->current_point_index] = true;
-    point->value = data;
-    point->adc = adc;
-    value->changed = true;
-
-    return 0;
-}
-
-bb3_scpi_error_t cal_set_current_range(uint8_t range) {
-    if (!editor.active) {
-        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
-    }
-    select_current_range(range);
-    return 0;
-}
-
-// The calibrated value: the current range for the current, the output for its
-// first point.
-bb3_scpi_error_t cal_select_value(int32_t type) {
-    if (!editor.active) {
-        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
-    }
-    if (type < 0 || type >= CH_NUM_CAL_VALUES) {
-        return BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
-    }
-
-    editor.selected_value = (uint8_t)type;
-    select_current_range(type == CH_CAL_VALUE_I_LOW ? CH_CURRENT_RANGE_LOW : CH_CURRENT_RANGE_HIGH);
-
-    const cal_value_t *value = &editor.values[type];
-    float min, max;
-    value_get_range(value->type, &min, &max);
-    editor.level = value->conf.num_points > 0 ? value->conf.points[0].dac : min;
-    set_output(value->type, editor.level);
-
-    return 0;
-}
-
-int cal_get_selected_value(void) {
-    return editor.selected_value;
-}
-
-static const char *const value_names[CH_NUM_CAL_VALUES] = {
-    "Voltage",
-    "Current [0 - 5 A]",
-    "Current [0 - 50 mA]"
-};
-
-const char *cal_get_value_name(int type) {
-    return type >= 0 && type < CH_NUM_CAL_VALUES ? value_names[type] : NULL;
-}
-
-bool cal_get_value_info(int type, cal_value_info_t *info) {
-    if (type < 0 || type >= CH_NUM_CAL_VALUES) {
-        return false;
-    }
-    info->unit = type == CH_CAL_VALUE_U ? "V" : "A";
-    value_get_range((uint8_t)type, &info->min, &info->max);
-    info->resolution = value_get_resolution((uint8_t)type);
-    info->max_points = CH_CAL_EDIT_MAX_POINTS;
-    // the measured value is entered, the voltage in the CV mode and the
-    // current in the CC mode
-    info->source = CAL_SOURCE_USER;
-    info->mode = type == CH_CAL_VALUE_U ? CAL_MODE_CV : CAL_MODE_CC;
-    return true;
-}
-
-bb3_scpi_error_t cal_set_point_level(float level) {
-    if (!editor.active) {
-        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
-    }
-
-    uint8_t type = editor.selected_value;
-    float min, max;
-    value_get_range(type, &min, &max);
-    if (level < min || level > max) {
-        return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
-    }
-
-    editor.level = level;
-    set_output(type, level);
-
+    editor.point = (int8_t)(point - 1);
+    draft->points[editor.point].dac = level;
+    draft->points[editor.point].value = NAN;
+    set_level(value, level);
     return 0;
 }
 
 float cal_get_point_level(void) {
-    return editor.level;
+    return editor.value == CAL_VALUE_NONE ? NAN : editor.level;
 }
 
-// index of the point at the level, -1 if there is none
-static int find_point(const cal_value_t *value, float level) {
-    float half_resolution = value_get_resolution(value->type) / 2;
-    for (int i = 0; i < value->conf.num_points; i++) {
-        if (fabsf(value->conf.points[i].dac - level) < half_resolution) {
-            return i;
-        }
-    }
-    return -1;
+// The measured value and the ADC value of the module are within the tolerance
+// of the level (BB3 calibration::Value::checkValueAndAdc, of the value range).
+static bool check_value_and_adc(uint8_t value, float level, float data, float adc) {
+    float min, max;
+    value_get_range(value, &min, &max);
+    float allowed_diff = (max - min) * channel_params.CALIBRATION_DATA_TOLERANCE_PERCENT / 100.0f;
+    return fabsf(level - data) <= allowed_diff && fabsf(level - adc) <= allowed_diff;
 }
 
 bb3_scpi_error_t cal_set_point_data(float data) {
-    if (!editor.active) {
-        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
+    bb3_scpi_error_t err = check_selected();
+    if (err) {
+        return err;
     }
-
-    cal_value_t *value = &editor.values[editor.selected_value];
-    bool voltage = value->type == CH_CAL_VALUE_U;
-
-    // the voltage is calibrated in the CV mode, the current in the CC mode
-    if (voltage ? !channel_state.cv_mode : !channel_state.cc_mode) {
-        return BB3_SCPI_ERROR_SETTINGS_CONFLICT;
-    }
-
-    float level = editor.level;
-    float adc = voltage ? channel_state.u_mon.last : channel_state.i_mon.last;
-    if (!check_value_and_adc(value->type, level, data, adc)) {
-        return CH_ERROR_CAL_VALUE_OUT_OF_RANGE;
-    }
-
-    int i = find_point(value, level);
-    if (i == -1) {
-        if (value->conf.num_points >= CH_CAL_EDIT_MAX_POINTS) {
-            return BB3_SCPI_ERROR_TOO_MUCH_DATA;
-        }
-
-        // sorted by the level
-        for (i = value->conf.num_points; i > 0 && value->conf.points[i - 1].dac > level; i--) {
-            value->conf.points[i] = value->conf.points[i - 1];
-            value->is_point_set[i] = value->is_point_set[i - 1];
-        }
-        value->conf.num_points++;
-        value->conf.points[i].dac = level;
-    }
-
-    value->is_point_set[i] = true;
-    value->conf.points[i].value = data;
-    value->conf.points[i].adc = adc;
-    value->current_point_index = (int8_t)i;
-    value->changed = true;
-
-    return 0;
-}
-
-bb3_scpi_error_t cal_delete_point(void) {
-    if (!editor.active) {
-        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
-    }
-
-    cal_value_t *value = &editor.values[editor.selected_value];
-    int i = find_point(value, editor.level);
-    if (i == -1) {
+    if (editor.point == -1) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
 
-    value->conf.num_points--;
-    for (; i < value->conf.num_points; i++) {
-        value->conf.points[i] = value->conf.points[i + 1];
-        value->is_point_set[i] = value->is_point_set[i + 1];
+    // the voltage is calibrated in the CV mode, the current in the CC mode
+    uint8_t value = (uint8_t)editor.value;
+    if (value == CH_CAL_VALUE_U ? !channel_state.cv_mode : !channel_state.cc_mode) {
+        return BB3_SCPI_ERROR_SETTINGS_CONFLICT;
     }
-    value->current_point_index = -1;
-    value->changed = true;
 
+    channel_cal_point_t *point = &editor.drafts[value].points[editor.point];
+    float adc = cal_get_measured_value();
+    if (!check_value_and_adc(value, point->dac, data, adc)) {
+        return CH_ERROR_CAL_VALUE_OUT_OF_RANGE;
+    }
+    point->value = data;
+    point->adc = adc;
     return 0;
 }
 
-const channel_cal_value_t *cal_get_points(int type) {
-    if (type < 0 || type >= CH_NUM_CAL_VALUES) {
-        return NULL;
+bb3_scpi_error_t cal_delete_points(uint8_t value) {
+    if (!editor.active) {
+        return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
-    if (editor.active) {
-        return &editor.values[type].conf;
+    editor.drafts[value].edited = false;
+    if (editor.value == value) {
+        editor.point = -1;
     }
-    // not calibrated: no points
-    static const channel_cal_value_t no_points;
-    const channel_cal_value_t *saved = &channel_state.cal_conf.values[type];
-    return saved->num_points > 1 ? saved : &no_points;
+    return 0;
 }
 
-float cal_get_measured_value(int type) {
-    return type == CH_CAL_VALUE_U ? channel_state.u_mon.last : channel_state.i_mon.last;
-}
-
-uint32_t cal_get_date(void) {
-    return channel_state.cal_conf.date;
+float cal_get_measured_value(void) {
+    return
+        editor.value == CAL_VALUE_NONE ? NAN :
+        editor.value == CH_CAL_VALUE_U ? channel_state.u_mon.last :
+        channel_state.i_mon.last;
 }
 
 bb3_scpi_error_t cal_set_remark(const char *remark, uint16_t length) {
@@ -636,14 +492,10 @@ bb3_scpi_error_t cal_set_remark(const char *remark, uint16_t length) {
     if (length > CH_CALIBRATION_REMARK_MAX_LENGTH) {
         return BB3_SCPI_ERROR_TOO_MUCH_DATA;
     }
-    editor.remark_set = true;
     memset(editor.remark, 0, sizeof(editor.remark));
     memcpy(editor.remark, remark, length);
+    editor.remark_set = true;
     return 0;
-}
-
-const char *cal_get_remark(void) {
-    return editor.active ? editor.remark : channel_state.cal_conf.remark;
 }
 
 bb3_scpi_error_t cal_save(void) {
@@ -651,78 +503,89 @@ bb3_scpi_error_t cal_save(void) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
 
-    // at least one value is changed, all its points are set
-    bool value_changed = false;
+    // all the new points are checked before any of them is saved
+    bool any = false;
     for (uint8_t i = 0; i < CH_NUM_CAL_VALUES; i++) {
-        const cal_value_t *value = &editor.values[i];
-        if (value->changed) {
-            if (!value_is_calibrated(value)) {
-                return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
-            }
-            if (value->conf.num_points < 2) {
-                return CH_ERROR_TOO_FEW_CAL_POINTS;
-            }
-            value_changed = true;
+        const draft_t *draft = &editor.drafts[i];
+        if (!draft->edited) {
+            continue;
         }
+        if (!is_complete(draft)) {
+            return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
+        }
+        if (draft->points[0].dac == draft->points[1].dac || draft->points[0].value == draft->points[1].value) {
+            return BB3_SCPI_ERROR_INVALID_CAL_DATA;
+        }
+        any = true;
     }
-
-    if (!value_changed || !editor.remark_set) {
+    if (!any || !editor.remark_set) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
 
     channel_state.cal_conf.date = bb3_datetime_now();
-    memset(channel_state.cal_conf.remark, 0, sizeof(channel_state.cal_conf.remark));
-    strcpy(channel_state.cal_conf.remark, editor.remark);
-
+    memcpy(channel_state.cal_conf.remark, editor.remark, sizeof(channel_state.cal_conf.remark));
     for (uint8_t i = 0; i < CH_NUM_CAL_VALUES; i++) {
-        if (editor.values[i].changed) {
-            channel_state.cal_conf.values[i] = editor.values[i].conf;
+        draft_t *draft = &editor.drafts[i];
+        if (draft->edited) {
+            channel_cal_value_t *saved = &channel_state.cal_conf.values[i];
+            saved->num_points = 2;
+            saved->points[0] = draft->points[0];
+            saved->points[1] = draft->points[1];
+            draft->edited = false;
         }
     }
+    editor.point = -1;
+    // used when the calibration stops
+    editor.cal_enabled = true;
+    return save_conf(true) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
+}
 
-    // saved as enabled: the calibration is off only while calibrating, and
-    // cal_stop enables it
-    if (!save_conf(true)) {
-        return BB3_SCPI_ERROR_EXECUTION_ERROR;
+////////////////////////////////////////////////////////////////////////////////
+// Saved calibration
+
+cal_value_state_t cal_get_value_state(uint8_t value) {
+    if (is_complete(&editor.drafts[value])) {
+        return CAL_VALUE_STATE_NEW;
     }
+    if (channel_state.cal_conf.values[value].num_points < 2) {
+        return CAL_VALUE_STATE_NOT_CALIBRATED;
+    }
+    return cal_get_state() ? CAL_VALUE_STATE_CALIBRATED : CAL_VALUE_STATE_NOT_USED;
+}
 
-    return 0;
+const char *cal_get_remark(void) {
+    return editor.active ? editor.remark : channel_state.cal_conf.remark;
+}
+
+uint32_t cal_get_date(void) {
+    return channel_state.cal_conf.date;
+}
+
+bool cal_get_state(void) {
+    return editor.active ? editor.cal_enabled : channel_state.cal_enabled;
 }
 
 bb3_scpi_error_t cal_set_state(bool enable) {
     if (editor.active) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
-
     if (!channel_is_calibration_exists()) {
         return BB3_SCPI_ERROR_CAL_PARAMS_MISSING;
     }
-
     if (enable == channel_state.cal_enabled) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
-
     channel_set_calibration_enabled(enable);
-    if (!save_conf(enable)) {
-        return BB3_SCPI_ERROR_EXECUTION_ERROR;
-    }
-
-    return 0;
+    return save_conf(enable) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
 }
 
 bb3_scpi_error_t cal_clear(void) {
     if (editor.active) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
-
     channel_set_calibration_enabled(false);
     clear_conf();
-
-    if (!save_conf(false)) {
-        return BB3_SCPI_ERROR_EXECUTION_ERROR;
-    }
-
-    return 0;
+    return save_conf(false) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -769,24 +632,6 @@ static void break_date(uint32_t time, int *year, int *month, int *day) {
 void cal_diag_lines(diag_line_t line, void *ctx) {
     char text[64];
 
-    if (editor.active) {
-        if (editor.remark_set) {
-            snprintf(text, sizeof(text), "remark=%s", editor.remark);
-            line(ctx, text);
-        }
-
-        const cal_value_t *values[2] = { &editor.values[CH_CAL_VALUE_U], editor_current_value() };
-        for (int v = 0; v < 2; v++) {
-            const cal_value_t *value = values[v];
-            for (uint8_t i = 0; i < value->conf.num_points; i++) {
-                if (value->is_point_set[i]) {
-                    point_lines(line, ctx, value_prefix(value->type), i + 1, &value->conf.points[i], true);
-                }
-            }
-        }
-        return;
-    }
-
     int year, month, day;
     break_date(channel_state.cal_conf.date, &year, &month, &day);
     snprintf(text, sizeof(text), "remark=%04d-%02d-%02d %s", year, month, day, channel_state.cal_conf.remark);
@@ -810,6 +655,6 @@ void cal_diag_lines(diag_line_t line, void *ctx) {
 ////////////////////////////////////////////////////////////////////////////////
 
 bool cal_init(void) {
-    memset(&editor, 0, sizeof(editor));
+    reset_editor();
     return load_conf();
 }

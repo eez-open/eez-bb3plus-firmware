@@ -598,36 +598,6 @@
         "bb3ModuleFieldSetValue": true
       },
       {
-        "objID": "75a353fd-e4f8-52e0-b818-69b3812fb637",
-        "name": "cal_valid",
-        "tags": "calibration",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true
-      },
-      {
-        "objID": "7d332455-d347-55e1-9eea-74b4502ad365",
-        "name": "cal_enabled",
-        "tags": "calibration",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true
-      },
-      {
-        "objID": "edcd05b1-a8cb-5df7-98f5-c466d60d5a48",
-        "name": "cal_channel",
-        "tags": "calibration",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true
-      },
-      {
         "objID": "4e0c2ec9-8e6b-5b2f-8416-ace8ca553034",
         "name": "diag",
         "tags": "diagnostics",
@@ -2380,144 +2350,6 @@
       "userProperties": [],
       "name": "aout_show_function",
       "tags": "aout, funcgen",
-      "implementationType": "flow"
-    },
-    {
-      "objID": "17ef0014-494f-5368-98e3-31d5038faa41",
-      "components": [
-        {
-          "objID": "4ce5a10d-17f5-52f6-929a-ce87f03bbb6b",
-          "type": "StartActionComponent",
-          "left": -240,
-          "top": -28,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "a2c96ff9-e85b-5fb1-a2cb-939025c11d06",
-          "type": "SetVariableActionComponent",
-          "left": 0,
-          "top": -28,
-          "width": 300,
-          "height": 57,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "f6367d89-bb8d-544f-8e40-b38383ca786b",
-              "variable": "calibration_channel",
-              "value": "2 + sel_ain"
-            }
-          ]
-        },
-        {
-          "objID": "92578182-18d4-57c4-ba98-8ec0f8521b2c",
-          "type": "CallActionActionComponent",
-          "left": 360,
-          "top": -28,
-          "width": 254,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": [],
-          "action": "show_ch_settings_cal",
-          "userPropertyValues": {
-            "objID": "fc4b924f-1d8a-5431-8f4f-f87e0cb7de3d",
-            "values": {}
-          }
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "dfa42e94-caf0-516b-a3c1-bd921210b431",
-          "source": "4ce5a10d-17f5-52f6-929a-ce87f03bbb6b",
-          "output": "@seqout",
-          "target": "a2c96ff9-e85b-5fb1-a2cb-939025c11d06",
-          "input": "@seqin"
-        },
-        {
-          "objID": "2fd2273e-654d-573e-b031-663ab697da47",
-          "source": "a2c96ff9-e85b-5fb1-a2cb-939025c11d06",
-          "output": "@seqout",
-          "target": "92578182-18d4-57c4-ba98-8ec0f8521b2c",
-          "input": "@seqin"
-        }
-      ],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ain_show_calibration",
-      "tags": "ain, calibration",
-      "implementationType": "flow"
-    },
-    {
-      "objID": "d4563090-518f-56c5-a31e-fa9967c2df96",
-      "components": [
-        {
-          "objID": "3647259b-dd7a-54e2-8dce-b1ba2650b8b5",
-          "type": "StartActionComponent",
-          "left": -240,
-          "top": -28,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "bbd564ed-73cd-55b6-906f-7aed8a1e6574",
-          "type": "SetVariableActionComponent",
-          "left": 0,
-          "top": -28,
-          "width": 300,
-          "height": 57,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "25fcdd16-ab29-53bc-9d58-4b7f71539918",
-              "variable": "calibration_channel",
-              "value": "10 + sel_aout"
-            }
-          ]
-        },
-        {
-          "objID": "20b3771d-4a15-5c45-a9ce-43fccc5fdd2c",
-          "type": "CallActionActionComponent",
-          "left": 360,
-          "top": -28,
-          "width": 254,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": [],
-          "action": "show_ch_settings_cal",
-          "userPropertyValues": {
-            "objID": "8400271b-1696-5a53-8a66-32a1b438c68d",
-            "values": {}
-          }
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "74cf789e-7964-58df-ba97-31a43a7c582b",
-          "source": "3647259b-dd7a-54e2-8dce-b1ba2650b8b5",
-          "output": "@seqout",
-          "target": "bbd564ed-73cd-55b6-906f-7aed8a1e6574",
-          "input": "@seqin"
-        },
-        {
-          "objID": "80e40cbc-3966-56b8-a7b3-de83e9930a02",
-          "source": "bbd564ed-73cd-55b6-906f-7aed8a1e6574",
-          "output": "@seqout",
-          "target": "20b3771d-4a15-5c45-a9ce-43fccc5fdd2c",
-          "input": "@seqin"
-        }
-      ],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "aout_show_calibration",
-      "tags": "aout, calibration",
       "implementationType": "flow"
     },
     {
@@ -14776,12 +14608,88 @@
                           "fitToContent": "none"
                         },
                         {
-                          "objID": "cb7d3a74-af96-55cd-b85f-64b4e5738d82",
+                          "objID": "746b84e1-a6e7-4049-8db1-ce242c760703",
                           "type": "Container",
                           "left": 0,
                           "top": 156,
                           "width": 245,
-                          "height": 76,
+                          "height": 73,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "22db7218-bfb6-428f-a1fa-53e54967d510",
+                            "useStyle": "ui_hub_tile",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "0a2de627-5d79-47d0-8955-53085db2f0ae",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "show_calibration",
+                              "userData": 0
+                            }
+                          ],
+                          "widgets": [
+                            {
+                              "objID": "94822eb6-cdc5-4834-95ea-c34ba0c277f5",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 32,
+                              "height": 73,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"\\u0034\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "a11def3b-8bae-4545-b4a8-fc6bea8af393",
+                                "useStyle": "ui_hub_icon",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "85d6dee7-f395-408a-bf01-6bd7d95cb1b1",
+                              "type": "MultilineText",
+                              "left": 0,
+                              "top": 0,
+                              "width": 80,
+                              "height": 73,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"Calibration\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "628c0913-29c2-47be-b782-70fab0a267d8",
+                                "useStyle": "ui_hub_label",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "firstLineIndent": 0,
+                              "hangingIndent": 0,
+                              "flexGrow": true
+                            }
+                          ],
+                          "layout": "horizontal",
+                          "gap": 12,
+                          "alignItems": "center"
+                        },
+                        {
+                          "objID": "cb7d3a74-af96-55cd-b85f-64b4e5738d82",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 237,
+                          "width": 245,
+                          "height": 73,
                           "customInputs": [],
                           "customOutputs": [],
                           "variantRules": [
@@ -14815,7 +14723,7 @@
                               "left": 0,
                               "top": 0,
                               "width": 32,
-                              "height": 80,
+                              "height": 73,
                               "customInputs": [],
                               "customOutputs": [],
                               "data": "\"!\"",
@@ -14843,7 +14751,7 @@
                               "left": 0,
                               "top": 0,
                               "width": 80,
-                              "height": 80,
+                              "height": 73,
                               "customInputs": [],
                               "customOutputs": [],
                               "data": "\"Diagnostics\"",
@@ -14869,9 +14777,9 @@
                           "objID": "9518daa7-03da-57c9-b8b4-01d569c46d7d",
                           "type": "Container",
                           "left": 0,
-                          "top": 240,
+                          "top": 318,
                           "width": 245,
-                          "height": 76,
+                          "height": 73,
                           "customInputs": [],
                           "customOutputs": [],
                           "style": {
@@ -14898,7 +14806,7 @@
                               "left": 0,
                               "top": 0,
                               "width": 32,
-                              "height": 80,
+                              "height": 73,
                               "customInputs": [],
                               "customOutputs": [],
                               "data": "\"/\"",
@@ -14919,7 +14827,7 @@
                               "left": 0,
                               "top": 0,
                               "width": 80,
-                              "height": 80,
+                              "height": 73,
                               "customInputs": [],
                               "customOutputs": [],
                               "data": "\"Info\"",
@@ -17797,156 +17705,6 @@
                   "gap": 2,
                   "alignItems": "stretch",
                   "fitToContent": "height"
-                },
-                {
-                  "objID": "975724f1-69ed-5220-9456-89b3928248c5",
-                  "type": "Container",
-                  "left": 0,
-                  "top": 0,
-                  "width": 768,
-                  "height": 163,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "b641b371-7d27-5976-854a-16f2184f0128",
-                    "useStyle": "ui_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "widgets": [
-                    {
-                      "objID": "c2a8c71d-bc11-5ed1-9836-b02667b6bb0a",
-                      "type": "Text",
-                      "left": 0,
-                      "top": 0,
-                      "width": 768,
-                      "height": 30,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"CALIBRATION\"",
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "90134b90-4ab9-5220-972b-5751ca6d236b",
-                        "useStyle": "ui_label",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "fitToContent": "none"
-                    },
-                    {
-                      "objID": "c6cb36ed-58c7-5451-82a9-1dc25e56e206",
-                      "type": "Container",
-                      "left": 0,
-                      "top": 0,
-                      "width": 768,
-                      "height": 131,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "69b9712a-63c0-55ae-ac16-faccc34e92dd",
-                        "useStyle": "ui_group",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "widgets": [
-                        {
-                          "objID": "31739de6-4787-511d-80e8-834993c7bdae",
-                          "type": "DisplayData",
-                          "left": 0,
-                          "top": 0,
-                          "width": 766,
-                          "height": 64,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "((cal_valid >> 2 + sel_ain) & 1) == 0 ? \"No\" : ((cal_enabled >> 2 + sel_ain) & 1) == 0 ? \"Yes, not used\" : \"Yes\"",
-                          "preset": "Info row",
-                          "style": {
-                            "isStateStyle": false,
-                            "objID": "627ed9ea-4166-5709-8a36-18ca69ae0321",
-                            "useStyle": "ui_row",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "timeline": [],
-                          "eventHandlers": [],
-                          "displayOption": 0,
-                          "refreshRate": "0",
-                          "label": "\"Calibrated\"",
-                          "labelPosition": "left",
-                          "labelStyle": {
-                            "isStateStyle": false,
-                            "objID": "7002391d-3ee9-53d8-802e-3a43c9188c43",
-                            "useStyle": "ui_row_label",
-                            "conditionalStyles": [],
-                            "childStyles": [],
-                            "padding": "0 14 0 0"
-                          },
-                          "unitStyle": {
-                            "isStateStyle": false,
-                            "objID": "600c7349-5a5d-541f-be13-6c7c04231f26",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
-                        },
-                        {
-                          "objID": "925992eb-9b25-5921-9d23-91a03f24e543",
-                          "type": "Button",
-                          "left": 0,
-                          "top": 0,
-                          "width": 766,
-                          "height": 64,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "\"Calibration\"",
-                          "preset": "Navigation row",
-                          "style": {
-                            "isStateStyle": false,
-                            "objID": "eed278f6-12d1-5427-8658-23c68da28db2",
-                            "useStyle": "ui_nav_row",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "timeline": [],
-                          "eventHandlers": [
-                            {
-                              "objID": "9637c385-9247-5cd1-b3c4-8f0a18ae664f",
-                              "eventName": "CLICKED",
-                              "handlerType": "action",
-                              "action": "ain_show_calibration",
-                              "userData": 0
-                            }
-                          ],
-                          "trailingIcon": "\">\"",
-                          "trailingIconStyle": {
-                            "isStateStyle": false,
-                            "objID": "3cc8bf38-7181-5bbb-9903-91f3997a8df7",
-                            "useStyle": "ui_chevron",
-                            "conditionalStyles": [],
-                            "childStyles": [],
-                            "padding": "0 0 0 12"
-                          }
-                        }
-                      ],
-                      "layout": "vertical",
-                      "gap": 0,
-                      "alignItems": "stretch",
-                      "fitToContent": "height",
-                      "dividers": true
-                    }
-                  ],
-                  "layout": "vertical",
-                  "name": "Calibration",
-                  "gap": 2,
-                  "alignItems": "stretch",
-                  "fitToContent": "height"
                 }
               ],
               "layout": "vertical",
@@ -18467,156 +18225,6 @@
                   ],
                   "layout": "vertical",
                   "name": "Function generator",
-                  "gap": 2,
-                  "alignItems": "stretch",
-                  "fitToContent": "height"
-                },
-                {
-                  "objID": "5faa8706-3a46-56bc-86d9-d8672533be71",
-                  "type": "Container",
-                  "left": 0,
-                  "top": 0,
-                  "width": 768,
-                  "height": 163,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "3eea59ab-7a0b-52dc-975d-0c673b2322c1",
-                    "useStyle": "ui_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "widgets": [
-                    {
-                      "objID": "f6fe462d-7c30-535c-be45-9b4e01bb55fe",
-                      "type": "Text",
-                      "left": 0,
-                      "top": 0,
-                      "width": 768,
-                      "height": 30,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"CALIBRATION\"",
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "7320731e-cae4-5668-a18a-b3d68f3fef51",
-                        "useStyle": "ui_label",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "fitToContent": "none"
-                    },
-                    {
-                      "objID": "2703b7b6-9322-57d3-8516-dd1162e6b0e4",
-                      "type": "Container",
-                      "left": 0,
-                      "top": 0,
-                      "width": 768,
-                      "height": 131,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "c5622e21-4a3a-5953-8069-fe99537229aa",
-                        "useStyle": "ui_group",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "widgets": [
-                        {
-                          "objID": "9445875d-1cb4-534b-bbc1-14d6ba7c5c61",
-                          "type": "DisplayData",
-                          "left": 0,
-                          "top": 0,
-                          "width": 766,
-                          "height": 64,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "((cal_valid >> 10 + sel_aout) & 1) == 0 ? \"No\" : ((cal_enabled >> 10 + sel_aout) & 1) == 0 ? \"Yes, not used\" : \"Yes\"",
-                          "preset": "Info row",
-                          "style": {
-                            "isStateStyle": false,
-                            "objID": "74b899fd-58d5-5b8d-8cdc-7f66900b93da",
-                            "useStyle": "ui_row",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "timeline": [],
-                          "eventHandlers": [],
-                          "displayOption": 0,
-                          "refreshRate": "0",
-                          "label": "\"Calibrated\"",
-                          "labelPosition": "left",
-                          "labelStyle": {
-                            "isStateStyle": false,
-                            "objID": "d43805c4-18e7-5699-80ad-79e951ba9bc1",
-                            "useStyle": "ui_row_label",
-                            "conditionalStyles": [],
-                            "childStyles": [],
-                            "padding": "0 14 0 0"
-                          },
-                          "unitStyle": {
-                            "isStateStyle": false,
-                            "objID": "5b7b7c80-4020-547d-bec1-14881ef7b2d0",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
-                        },
-                        {
-                          "objID": "05a0fa7e-efa0-5a20-bd1a-b57aa916b9b9",
-                          "type": "Button",
-                          "left": 0,
-                          "top": 0,
-                          "width": 766,
-                          "height": 64,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "\"Calibration\"",
-                          "preset": "Navigation row",
-                          "style": {
-                            "isStateStyle": false,
-                            "objID": "464807da-92ee-565c-b516-b41558dec421",
-                            "useStyle": "ui_nav_row",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "timeline": [],
-                          "eventHandlers": [
-                            {
-                              "objID": "ebfdd343-722b-5adf-bb42-f2cf0e1dd139",
-                              "eventName": "CLICKED",
-                              "handlerType": "action",
-                              "action": "aout_show_calibration",
-                              "userData": 0
-                            }
-                          ],
-                          "trailingIcon": "\">\"",
-                          "trailingIconStyle": {
-                            "isStateStyle": false,
-                            "objID": "2d281ce0-4d17-5b52-b3ca-940edad12eb1",
-                            "useStyle": "ui_chevron",
-                            "conditionalStyles": [],
-                            "childStyles": [],
-                            "padding": "0 0 0 12"
-                          }
-                        }
-                      ],
-                      "layout": "vertical",
-                      "gap": 0,
-                      "alignItems": "stretch",
-                      "fitToContent": "height",
-                      "dividers": true
-                    }
-                  ],
-                  "layout": "vertical",
-                  "name": "Calibration",
                   "gap": 2,
                   "alignItems": "stretch",
                   "fitToContent": "height"
@@ -26259,7 +25867,7 @@
             "objID": "cebe3fd0-cae6-50b0-8117-8bfa989bd8ce",
             "name": "CALibration[:MODE]",
             "tags": "calibration",
-            "description": "Starts (`ON`) or stops (`OFF`) the calibration of the selected channel (`INSTrument:SELect`). Error 308 while the trigger is initiated or executing, 104 if the calibration is already in that state.\n\nAn analog input or output (error 104 for another channel). An analog input is calibrated with NPLC 25, its setting is restored when the calibration stops; an output is then set to 0 V.",
+            "description": "Starts (`ON`) or stops (`OFF`) the calibration of the module. It is one calibration for all the analog inputs and outputs: select each value with `CALibration:VALue`, set its two points, then `CALibration:SAVE` saves all of them with one remark. The points not saved are lost when the calibration stops.\n\nError 104 if the calibration is already in that state, 308 while the trigger is initiated or executing. Error -241 if the selected channel (`INSTrument:SELect`) is not an analog input or output.",
             "parameters": [
               {
                 "objID": "6f32d120-5187-56af-994e-10d9493b7247",
@@ -26320,104 +25928,33 @@
             }
           },
           {
-            "objID": "9f3d5ae9-865a-53d2-ac1f-d18f8bbf7418",
-            "name": "CALibration:VOLTage:LEVel",
+            "objID": "a8238326-e547-4bf3-8595-2fab4ae439b0",
+            "name": "CALibration:CATalog?",
             "tags": "calibration",
-            "description": "Selects a calibration point of the voltage and sets its level, while calibrating (error 101 otherwise).\n\nAn analog output is set to the level (not calibrated); for an analog input it is the value applied to the input. The first of these commands of a calibration starts from no points.",
-            "parameters": [
-              {
-                "objID": "ad9c63b1-a17f-5da6-981c-a9451bf56e08",
-                "name": "point",
-                "type": [
-                  {
-                    "objID": "20775fad-9a2b-58f9-9def-78a98c5c2a7b",
-                    "type": "nr1"
-                  }
-                ],
-                "isOptional": false,
-                "description": "Point number, 1 or 2. Error -224 for another number."
-              },
-              {
-                "objID": "70eb9912-e83d-5a2a-b111-c265d50e3347",
-                "name": "level",
-                "type": [
-                  {
-                    "objID": "8c35e29b-d803-5b8f-b3e9-029d6438167a",
-                    "type": "nr3"
-                  }
-                ],
-                "isOptional": false,
-                "description": "Level in V. Error -222 outside the range of the analog input or output (`CALibration:VALue:INFO?`).",
-                "unit": "volt"
-              }
-            ],
-            "response": {
-              "objID": "3fc5ac83-0239-5d6e-a2d5-79fe939bbc72",
-              "type": [],
-              "items": []
-            },
-            "addressing": {
-              "objID": "7ea113a3-5502-5b2d-a3c4-b1a30fad37a2",
-              "kind": "selected"
-            }
-          },
-          {
-            "objID": "7b338e32-57c1-50be-85f6-129b348ead3c",
-            "name": "CALibration:VOLTage[:DATA]",
-            "tags": "calibration",
-            "description": "Sets the measured value of the point selected with `CALibration:VOLTage:LEVel`, while calibrating (error 101 otherwise). Error 104 if no point is selected.\n\nThe measured output of an analog output. Error 104 for an analog input (it measures the value itself, `CALibration:VOLTage:MEASure?`).",
-            "parameters": [
-              {
-                "objID": "8b2a2669-aee4-55c2-8c1c-cf44f30a39c8",
-                "name": "value",
-                "type": [
-                  {
-                    "objID": "4f16bb57-c1ca-5a11-817a-ec443a3f5703",
-                    "type": "nr3"
-                  }
-                ],
-                "isOptional": false,
-                "description": "Measured voltage in V.",
-                "unit": "volt"
-              }
-            ],
-            "response": {
-              "objID": "9c9ccc9b-8988-51a4-81c7-116df096a5ee",
-              "type": [],
-              "items": []
-            },
-            "addressing": {
-              "objID": "1668fb27-97ad-5158-b526-5a59f3992c0f",
-              "kind": "selected"
-            }
-          },
-          {
-            "objID": "722c4f16-78b4-53ed-8698-ce7e4688a0f7",
-            "name": "CALibration:VOLTage:MEASure?",
-            "tags": "calibration",
-            "description": "Analog input: measures the input of the current calibration point.",
+            "description": "The channels of the module that have a calibration.",
             "parameters": [],
             "response": {
-              "objID": "18afc586-61f4-5536-8d33-81176070c021",
+              "objID": "53940538-e1b0-4cdd-a6b4-40c768343b4f",
               "type": [
                 {
-                  "objID": "272cef9a-e5f1-5a94-831e-4588f8cd07b0",
-                  "type": "boolean"
+                  "objID": "4899fca5-8ea7-4378-899b-07916f50d281",
+                  "type": "nr1"
                 }
               ],
+              "repeat": "list",
               "items": [],
-              "description": "`1` if the input was measured and the point is set, `0` if the input has no reading."
+              "description": "Channel numbers in the module: `3,4,5,6,7,8,9,10,11,12`, AIN1 to AIN8, AOUT1 and AOUT2."
             },
             "addressing": {
-              "objID": "8b16268f-6bfa-57a5-b88c-7340aa2fae4c",
-              "kind": "selected"
+              "objID": "659f2150-b905-490d-9fdc-23466ebf4f42",
+              "kind": "module"
             }
           },
           {
             "objID": "1d9df100-372d-5012-b864-ed393452ce41",
             "name": "CALibration:REMark",
             "tags": "calibration",
-            "description": "Sets the remark of the calibration, while calibrating (error 101 otherwise). `CALibration:SAVE` needs it.",
+            "description": "Sets the remark of the calibration, while calibrating (error 101 otherwise). `CALibration:SAVE` needs it and saves it with every value.",
             "parameters": [
               {
                 "objID": "6da5a933-1c6c-526e-b866-3acd03294650",
@@ -26429,7 +25966,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Remark text.\n\nUp to 28 characters, error -223 if it is longer."
+                "description": "Remark text.\n\nUp to 32 characters, error -223 if it is longer."
               }
             ],
             "response": {
@@ -26446,8 +25983,21 @@
             "objID": "f036e82a-2417-5395-852c-9ce3ee6c8bff",
             "name": "CALibration:REMark?",
             "tags": "calibration",
-            "description": "The calibration remark: for the channel in calibration the remark set with `CALibration:REMark` (empty if not set), otherwise the remark of the saved calibration.",
-            "parameters": [],
+            "description": "The calibration remark: while calibrating the remark set with `CALibration:REMark` (empty if not set), otherwise, or with the value given, the remark of the saved calibration.",
+            "parameters": [
+              {
+                "objID": "588dafb9-a257-4829-858a-afee7873113c",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "b8f74ec7-7f37-441c-8924-5eb2baebd19f",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Index in `CALibration:VALue:CATalog?`. Without it the selected value (`CALibration:VALue`), or `0` if none is selected."
+              }
+            ],
             "response": {
               "objID": "15618a12-5b07-5877-b613-964934bd62dc",
               "type": [
@@ -26468,7 +26018,7 @@
             "objID": "888c23f9-67a7-52eb-abe0-735f842815ec",
             "name": "CALibration:SAVE",
             "tags": "calibration",
-            "description": "Saves the calibration to the module EEPROM with the date of BB3+, while calibrating (error 101 otherwise). The saved calibration is used when the calibration stops. Error 104 if the remark is not set or the points are not complete, -200 if the EEPROM write fails.\n\nBoth points need to be set (error 104), with different levels and values (error 109).",
+            "description": "Saves the new points of all the values, of all the channels, to the module EEPROM with the remark and the date of BB3+, while calibrating (error 101 otherwise). The values without new points keep their calibration.\n\nError 104 if there are no new points, a value has only one of its two points or the remark is not set, 109 if both points of a value have the same level or the same measured value (nothing is saved), -200 if the EEPROM write fails.",
             "parameters": [],
             "response": {
               "objID": "a409c38f-fe00-57bc-8ace-e2614df6b56f",
@@ -26524,7 +26074,7 @@
                 }
               ],
               "items": [],
-              "description": "`1` if the saved calibration is used, `0` if not."
+              "description": "`1` if the saved calibration is used, `0` if not or if there is none."
             },
             "addressing": {
               "objID": "08f5acc5-cfb1-568a-9d24-66062c121b42",
@@ -26565,7 +26115,7 @@
             "objID": "800fb51a-fa51-5dee-a70b-ec2e3ac55397",
             "name": "CALibration:VALue:CATalog?",
             "tags": "calibration",
-            "description": "Names of the calibrated values of the channel, the index in this list is the value in the other `CALibration:VALue` and `CALibration:POINt` commands.",
+            "description": "Names of the calibrated values of the channel. The index in this list is the value in the other `CALibration` commands.",
             "parameters": [],
             "response": {
               "objID": "f5570745-ceb4-5a10-8106-20cba73e64cf",
@@ -26577,7 +26127,7 @@
               ],
               "repeat": "list",
               "items": [],
-              "description": "One value, the voltage, e.g. `\"Voltage [0 - 10 V]\"`."
+              "description": "A quoted string for each calibrated value.\n\nOne value, e.g. `\"Voltage 0 - 10 V\"`."
             },
             "addressing": {
               "objID": "55c4117e-4c32-5368-a92c-969f7478d60c",
@@ -26585,10 +26135,33 @@
             }
           },
           {
+            "objID": "2be79757-e4a1-4560-97d0-5e9c6ab6d0fb",
+            "name": "CALibration:VALue:STATe?",
+            "tags": "calibration",
+            "description": "The state of the calibrated values of the channel.",
+            "parameters": [],
+            "response": {
+              "objID": "55cc3382-ce1e-4297-afd5-e5b90faca645",
+              "type": [
+                {
+                  "objID": "38926d79-fc1c-4584-be7f-f10948cb49c2",
+                  "type": "nr1"
+                }
+              ],
+              "repeat": "list",
+              "items": [],
+              "description": "A number for each value of `CALibration:VALue:CATalog?`:\n\n- `0` not calibrated\n- `1` calibrated\n- `2` calibrated, not used (`CALibration:STATe OFF`)\n- `3` new points, not saved yet (`CALibration:SAVE`)"
+            },
+            "addressing": {
+              "objID": "a8dbafd6-dd51-4ee3-a8e0-7f384ea89f9b",
+              "kind": "selected"
+            }
+          },
+          {
             "objID": "d95efeaf-2ec9-58f8-886d-d4ad9d3d9518",
             "name": "CALibration:VALue",
             "tags": "calibration",
-            "description": "Selects the calibrated value of the `CALibration:POINt` commands, while calibrating. The level is set to its first point.",
+            "description": "Selects the value to calibrate, of the selected channel, while calibrating (error 101 otherwise). The value selected before, also of another channel, ends.\n\nAn analog output is set to the level of its first point, not calibrated. An analog input is on and measured with NPLC 25, not calibrated. When the value ends, an output is at 0 V and an input has its settings again. Error 308 while the trigger is initiated or executing.",
             "parameters": [
               {
                 "objID": "e3f45318-ea1a-5c4e-8834-a3920c6293b7",
@@ -26600,7 +26173,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Index in `CALibration:VALue:CATalog?`"
+                "description": "Index in `CALibration:VALue:CATalog?` (error -224 if there is no such value), `-1` to end with the selected value."
               }
             ],
             "response": {
@@ -26617,7 +26190,7 @@
             "objID": "5a3b42cd-6578-57d9-a3e9-acf3ccfb84f1",
             "name": "CALibration:VALue?",
             "tags": "calibration",
-            "description": "The calibrated value of the `CALibration:POINt` commands.",
+            "description": "The value of the selected channel that is calibrated now.",
             "parameters": [],
             "response": {
               "objID": "187e9944-9c2a-5ec7-804c-9191f21d73a1",
@@ -26628,7 +26201,7 @@
                 }
               ],
               "items": [],
-              "description": "Index in `CALibration:VALue:CATalog?`.\n\nAlways `0`."
+              "description": "Index in `CALibration:VALue:CATalog?`, `-1` if none."
             },
             "addressing": {
               "objID": "df65dae4-f7c6-551a-affd-33622685f1be",
@@ -26639,19 +26212,19 @@
             "objID": "f806ef6d-b5d1-53ea-83f9-37c110f4e775",
             "name": "CALibration:VALue:INFO?",
             "tags": "calibration",
-            "description": "Information about the calibrated value.",
+            "description": "Information about the calibrated value: unit (`\"V\"` or `\"A\"`), level min and max, resolution, source (`0` - the measured value is entered with `CALibration:POINt:DATA` `<value>`, `1` - the module measures it) and the channel mode needed (`0` - any, `1` - `CV`, `2` - `CC`).",
             "parameters": [
               {
-                "objID": "351c5e22-19aa-5d5e-820d-ce18bddbc762",
+                "objID": "f44b2bb3-b6cf-4ce0-b9eb-158a21160fd0",
                 "name": "value",
                 "type": [
                   {
-                    "objID": "dbeabb2b-ab1b-50d2-8cc4-42d74afc7167",
+                    "objID": "c93faf57-6d7a-46b3-a8ae-c1403e8453e2",
                     "type": "nr1"
                   }
                 ],
                 "isOptional": true,
-                "description": "Index in `CALibration:VALue:CATalog?`, the selected value (`CALibration:VALue`) if not given"
+                "description": "Index in `CALibration:VALue:CATalog?`. Without it the selected value (`CALibration:VALue`), or `0` if none is selected."
               }
             ],
             "response": {
@@ -26703,17 +26276,6 @@
                   "description": "Resolution of the level."
                 },
                 {
-                  "objID": "5e4ba7ae-5745-539f-bee7-c841524703a0",
-                  "name": "maxPoints",
-                  "type": [
-                    {
-                      "objID": "b978d9b0-1564-52af-ae38-eab6f5cec573",
-                      "type": "nr1"
-                    }
-                  ],
-                  "description": "The highest number of calibration points."
-                },
-                {
                   "objID": "337d547c-cde3-58fc-a1d7-0972958eb6a7",
                   "name": "source",
                   "type": [
@@ -26746,8 +26308,20 @@
             "objID": "ed9ab003-14eb-5b4e-aa20-bc21f5495bfa",
             "name": "CALibration:POINt:LEVel",
             "tags": "calibration",
-            "description": "Sets the level of the selected value while calibrating: the output is set to it (not calibrated), or it is the value applied to the input.",
+            "description": "Starts with a point of the selected value and sets its level: an analog output is set to it (not calibrated), for an analog input it is the value applied to the input. The point needs its value again, `CALibration:POINt:DATA`. The first of these commands of a value starts its new points, both have to be set then.\n\nError 104 if no value of the channel is selected.",
             "parameters": [
+              {
+                "objID": "bc1cd253-9903-43e7-a861-db83502b98d0",
+                "name": "point",
+                "type": [
+                  {
+                    "objID": "dfd3ae25-bb84-471b-9be5-46dfa54620fa",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Point number, `1` or `2`, error -224 for another number."
+              },
               {
                 "objID": "7859f211-c2ea-533a-b992-872b9b45c094",
                 "name": "level",
@@ -26775,7 +26349,7 @@
             "objID": "f20d049b-bdb0-512b-b34b-547ef0c38d7d",
             "name": "CALibration:POINt:LEVel?",
             "tags": "calibration",
-            "description": "The level of the selected value.",
+            "description": "The level of the selected value now.",
             "parameters": [],
             "response": {
               "objID": "a9825689-1510-539b-a555-4227085aba5a",
@@ -26786,7 +26360,7 @@
                 }
               ],
               "items": [],
-              "description": "Level in the unit of the value."
+              "description": "Level in the unit of the value, `NaN` if no value of the channel is selected."
             },
             "addressing": {
               "objID": "6f1e65a7-6588-5fb7-9695-126bcdd658d3",
@@ -26797,7 +26371,7 @@
             "objID": "ac164a30-614f-5341-9d5b-f0e77b52a33b",
             "name": "CALibration:POINt:DATA",
             "tags": "calibration",
-            "description": "Adds the point at the level of the selected value, or replaces the point at that level. The value is the measured value, without it the module measures it (source `1` in `CALibration:VALue:INFO?`).",
+            "description": "Sets the measured value of the point started with `CALibration:POINt:LEVel` (error 104 otherwise). An analog input measures it itself.",
             "parameters": [
               {
                 "objID": "194d1701-e9c0-5384-90b6-1eba7c14155c",
@@ -26826,8 +26400,21 @@
             "objID": "95ea3f60-3f72-5891-b437-2a4d19d25c43",
             "name": "CALibration:POINt:DELete",
             "tags": "calibration",
-            "description": "Deletes the point at the level of the selected value.",
-            "parameters": [],
+            "description": "Drops the new points of the value, it keeps its saved calibration.",
+            "parameters": [
+              {
+                "objID": "f6e58798-fcd3-492f-87a4-559f3e8e477f",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "c6a8bc29-3405-4df6-9f06-ffe739727705",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Index in `CALibration:VALue:CATalog?`. Without it the selected value (`CALibration:VALue`), or `0` if none is selected."
+              }
+            ],
             "response": {
               "objID": "9de5699b-1c99-5bd4-bc88-84e0af1da843",
               "type": [],
@@ -26842,19 +26429,19 @@
             "objID": "ae399d0b-768b-52ec-b556-dd237ad35fb3",
             "name": "CALibration:POINt:CATalog?",
             "tags": "calibration",
-            "description": "Points of the value sorted by the level, the level and the measured value of each point: the edited points while calibrating, otherwise the saved calibration (no points if the value is not calibrated).",
+            "description": "The two points of the value, the level and the measured value of each: the new points while calibrating, otherwise the points of the saved calibration. Without either, the levels to start with while calibrating, and no points otherwise.",
             "parameters": [
               {
-                "objID": "7f048fd4-bd9f-5763-ac67-bb47c77d46ee",
+                "objID": "0112433b-8bd4-46e1-8784-ef3e27c61f01",
                 "name": "value",
                 "type": [
                   {
-                    "objID": "9fd91838-7790-50aa-861b-3000c9409ef5",
+                    "objID": "095e1f81-5f1b-4a6c-8b52-cc5dc5131dfd",
                     "type": "nr1"
                   }
                 ],
                 "isOptional": true,
-                "description": "Index in `CALibration:VALue:CATalog?`, the selected value (`CALibration:VALue`) if not given"
+                "description": "Index in `CALibration:VALue:CATalog?`. Without it the selected value (`CALibration:VALue`), or `0` if none is selected."
               }
             ],
             "response": {
@@ -26867,7 +26454,7 @@
               ],
               "repeat": "list",
               "items": [],
-              "description": "Two numbers for each point, the level and the measured value, in the order of the points.\n\n`NaN` for a value not set yet."
+              "description": "Two numbers for each point, the level and the measured value.\n\n`NaN` for a value not set yet."
             },
             "addressing": {
               "objID": "ca87ea85-45d2-5ef2-a82d-15637cb2bf2e",
@@ -26878,7 +26465,7 @@
             "objID": "910c5d57-c736-5034-ad33-0f93e1050c01",
             "name": "CALibration:POINt:MEASure?",
             "tags": "calibration",
-            "description": "The selected value measured by the module now (not calibrated while calibrating).",
+            "description": "The value the module measures now, not calibrated while the value is selected.",
             "parameters": [],
             "response": {
               "objID": "2e5b4dab-ba15-5e6f-b5b3-2f2f689d7322",
@@ -26889,7 +26476,7 @@
                 }
               ],
               "items": [],
-              "description": "The measured value in the unit of the value.\n\n`NaN` for an analog output, the module doesn't measure it."
+              "description": "The measured voltage in V, `NaN` for an analog output, the module doesn't measure it."
             },
             "addressing": {
               "objID": "a207999e-4a9f-5ae3-ab2c-42c4aa24613c",
@@ -26900,8 +26487,21 @@
             "objID": "cf8143b2-1be5-59ee-abe2-3325112ac704",
             "name": "CALibration:DATE?",
             "tags": "calibration",
-            "description": "Date of the saved calibration, seconds since 1970 (`0` if unknown).",
-            "parameters": [],
+            "description": "Date of the saved calibration.",
+            "parameters": [
+              {
+                "objID": "35d17ce8-9739-47d4-a1d5-b60fc73ad300",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "0c21be1f-a680-4688-8967-2f51a12f68b0",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Index in `CALibration:VALue:CATalog?`. Without it the selected value (`CALibration:VALue`), or `0` if none is selected."
+              }
+            ],
             "response": {
               "objID": "da0c28d8-0cf5-5ed7-92f2-8d6317f3f2b9",
               "type": [

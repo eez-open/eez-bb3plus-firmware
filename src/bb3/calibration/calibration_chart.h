@@ -20,13 +20,15 @@
 
 #include <eez/gui/gui.h>
 
+#include <bb3/calibration/module_calibration.h>
+
 namespace eez {
-namespace gui {
+namespace calibration {
 
-// The page objects of the channel calibration pages
-// (PAGE_ID_CH_SETTINGS_CALIBRATION, _EDIT and _VIEW), nullptr for the other
-// pages. See channel_calibration.cpp.
-Page *getChannelCalibrationPage(int pageId);
+/// Draws in the canvas how much the measured value differs from the set one over
+/// the range of the value: the points and the line through them. The scale follows
+/// from the largest difference.
+void drawChart(const gui::WidgetCursor &widgetCursor, const ValueInfo &info, const std::vector<Point> &points);
 
-} // namespace gui
+} // namespace calibration
 } // namespace eez

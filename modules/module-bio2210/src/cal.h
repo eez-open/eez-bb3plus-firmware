@@ -29,7 +29,7 @@
 
 #include "module.h"
 
-#define CAL_REMARK_MAX_LENGTH 28
+#define CAL_REMARK_MAX_LENGTH 32
 
 typedef struct {
     struct {
@@ -48,50 +48,31 @@ typedef struct {
 // cleared).
 void cal_init(void);
 // The same later, for an EEPROM that didn't answer at the start (diag.c). Does
-// nothing while a channel is being calibrated.
+// nothing while calibrating.
 void cal_reload(void);
 
-// The calibration as value * scale + offset: of the measured value of an analog
+// The calibration as value * scale + offset: of the voltage measured by an analog
 // input, of the voltage written to an analog output. Scale 1 and offset 0 while
 // the channel is being calibrated or if the calibration is not valid or not
 // enabled. When it changes cal.c calls ain_update or aout_update.
 void cal_ain_linear(uint8_t ain, float *scale, float *offset);
 void cal_aout_linear(uint8_t aout, float *scale, float *offset);
 
-// Calibration procedure (one channel of the module at a time), SCPI
-// CALibration commands, see scpi.c. Return 0 or the SCPI error. channel is
-// the module channel index (SCPI). The levels and the values are float, as
-// the points are stored (scpi.c converts the SCPI numbers).
+////////////////////////////////////////////////////////////////////////////////
+// SCPI CALibration commands, see scpi.c. channel is the module channel index
+// (SCPI). The functions that return bb3_scpi_error_t return 0 or the SCPI error. The
+// levels and the values are float, as the points are stored (scpi.c converts the
+// SCPI numbers).
 
-// AIN1 .. AIN8 or AOUT1, AOUT2, the channels with a calibration
-bool cal_is_analog_channel(uint8_t channel);
+// The calibrated values of the channel (CALibration:VALue:CATalog?): one for AIN1 ..
+// AIN8, AOUT1 and AOUT2, 0 if the channel has no calibration. The functions with a
+// channel and a value need one that exists.
+uint8_t cal_get_num_values(uint8_t channel);
+// the value the channel works with now
+uint8_t cal_get_current_value(uint8_t channel);
 
-bb3_scpi_error_t cal_set_mode(uint8_t channel, bool enable);
-// Stops the calibration procedure, nothing if none is in progress
-// (CALibration OFF, *RST).
-void cal_stop(void);
-bool cal_is_active(void);
-// module channel index of the channel being calibrated
-uint8_t cal_get_channel(void);
-
-bb3_scpi_error_t cal_set_level(int32_t point, float level);
-bb3_scpi_error_t cal_set_data(float value);
-// AIN: measures the current input value, measured is false if not valid
-bb3_scpi_error_t cal_measure_data(bool *measured);
-bb3_scpi_error_t cal_set_remark(const char *remark, uint16_t length);
-// remark of the calibration in progress ("" if not set yet) for the channel
-// being calibrated, else the saved one of the channel, NULL if the channel is
-// not an analog input or output
-const char *cal_get_remark(uint8_t channel);
-bb3_scpi_error_t cal_save(void);
-
-// Calibrated value of the channel and its points by the level (the BB3+
-// calibration pages): CALibration:VALue and CALibration:POINt commands. The
-// channel functions return false / -1 if the channel is not an analog input or
-// output.
-
-// "Voltage [0 - 10 V]"
-bool cal_get_value_name(uint8_t channel, char *name, size_t size);
+// "Voltage 0 - 10 V"
+void cal_get_value_name(uint8_t channel, uint8_t value, char *name, size_t size);
 
 // who measures the value: the user enters it, or the module measures it
 #define CAL_SOURCE_USER 0
@@ -104,41 +85,69 @@ typedef struct {
     float min; // of the level
     float max;
     float resolution;
-    uint8_t max_points;
     uint8_t source; // CAL_SOURCE_...
     uint8_t mode; // CAL_MODE_...
 } cal_value_info_t;
 
-bool cal_get_value_info(uint8_t channel, cal_value_info_t *info);
+void cal_get_value_info(uint8_t channel, uint8_t value, cal_value_info_t *info);
 
-// while calibrating, return 0 or the SCPI error
-bb3_scpi_error_t cal_select_value(int32_t value);
-bb3_scpi_error_t cal_set_point_level(float level);
-float cal_get_point_level(void);
-// the point at the level is added or replaced: AOUT with the value, AIN with
-// the measured input (no value)
-bb3_scpi_error_t cal_set_point_data(bool has_value, float value);
-bb3_scpi_error_t cal_delete_point(void);
+typedef enum {
+    CAL_VALUE_STATE_NOT_CALIBRATED,
+    CAL_VALUE_STATE_CALIBRATED,
+    // CALibration:STATe OFF
+    CAL_VALUE_STATE_NOT_USED,
+    // new points, not saved yet
+    CAL_VALUE_STATE_NEW,
+} cal_value_state_t;
 
-// points of the channel: the edited ones while it is calibrated (the value
-// NAN if not set yet), else the saved ones (none if not calibrated); returns
-// the number of points
-int cal_get_points(uint8_t channel, float levels[2], float values[2]);
+cal_value_state_t cal_get_value_state(uint8_t channel, uint8_t value);
+
+// Starts or stops the calibration of the module.
+bb3_scpi_error_t cal_set_mode(bool enable);
+// Stops the calibration, nothing if none is in progress (CALibration OFF, *RST).
+// The points not saved are lost.
+void cal_stop(void);
+bool cal_is_active(void);
+
+#define CAL_VALUE_NONE -1
+
+// The value to calibrate, CAL_VALUE_NONE to end with the selected one.
+bb3_scpi_error_t cal_select_value(uint8_t channel, int32_t value);
+// CAL_VALUE_NONE if no value of the channel is selected
+int32_t cal_get_selected_value(uint8_t channel);
+
+// The points of the selected value: point 1 or 2.
+bb3_scpi_error_t cal_set_point_level(uint8_t channel, int32_t point, float level);
+// NAN if no value of the channel is selected
+float cal_get_point_level(uint8_t channel);
+// AOUT with the value, AIN with the measured input (no value)
+bb3_scpi_error_t cal_set_point_data(uint8_t channel, bool has_value, float value);
+// the new points of a value, also of one that is not selected
+bb3_scpi_error_t cal_delete_points(uint8_t channel, uint8_t value);
+
+// The points of the value, NAN for a value not set yet: the new ones, else the saved
+// ones, else the default ones while calibrating. Returns the number of points (0 or
+// 2).
+int cal_get_points(uint8_t channel, uint8_t value, float levels[2], float values[2]);
 // the value measured by the module (not calibrated while calibrating), NAN
 // for an analog output
 float cal_get_measured_value(uint8_t channel);
-// of the saved calibration, seconds since 1970 (0 if none or unknown)
-uint32_t cal_get_date(uint8_t channel);
 
-// Calibration of the channel (CALibration:STATe?, the calibration fields). NULL
-// if the channel is not an analog input or output.
-const cal_conf_t *cal_get_channel_conf(uint8_t channel);
+bb3_scpi_error_t cal_set_remark(const char *remark, uint16_t length);
+// "" if not set
+const char *cal_get_new_remark(void);
+bb3_scpi_error_t cal_save(void);
+
+// The saved calibration: the date in seconds since 1970 (0 if none or unknown), the
+// calibration is used (CALibration:STATe?)
+const char *cal_get_remark(uint8_t channel, uint8_t value);
+uint32_t cal_get_date(uint8_t channel, uint8_t value);
+bool cal_get_state(uint8_t channel);
 bb3_scpi_error_t cal_set_state(uint8_t channel, bool enable);
 bb3_scpi_error_t cal_clear(uint8_t channel);
 
-// DIAGnostic:CALibration? lines of the channel, false if the channel is not
-// an analog input or output
+// DIAGnostic:CALibration? lines of the channel
 typedef void (*cal_line_t)(void *ctx, const char *text);
-bool cal_diag_lines(uint8_t channel, cal_line_t line, void *ctx);
+void cal_diag_lines(uint8_t channel, cal_line_t line, void *ctx);
 
 #endif // CAL_H

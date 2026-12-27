@@ -37,13 +37,11 @@
 // Parameters: the DCP405+ ratings and defaults (channel_params in channel.c), the
 // source of truth
 
+// The record has room for these points (the EEPROM layout), two are calibrated: the
+// values are converted with the line through the first and the last point
+// (cal_remap_value, cal_remap_adc and the transform of the field sample streams,
+// channel_get_mon_transform).
 #define CH_MAX_CALIBRATION_POINTS 20
-// Points the calibration editor takes. The values are converted with the
-// line through the first and the last point (cal_remap_value, cal_remap_adc
-// and the transform of the field sample streams, channel_get_mon_transform), so
-// more points would not be used. The record keeps room for
-// CH_MAX_CALIBRATION_POINTS (the EEPROM layout).
-#define CH_CAL_EDIT_MAX_POINTS 2
 #define CH_CALIBRATION_REMARK_MAX_LENGTH 32
 
 typedef struct {
@@ -55,15 +53,12 @@ typedef struct {
 
     float I_LOW_RANGE_MAX;
 
-    uint8_t U_CAL_NUM_POINTS;
     float U_CAL_POINTS[2];
     float U_CAL_I_SET;
 
-    uint8_t I_CAL_NUM_POINTS;
     float I_CAL_POINTS[2];
     float I_CAL_U_SET;
 
-    uint8_t I_LOW_RANGE_CAL_NUM_POINTS;
     float I_LOW_RANGE_CAL_POINTS[2];
     float I_LOW_RANGE_CAL_U_SET;
 
@@ -145,7 +140,6 @@ const channel_rating_t *channel_rating(void);
 // (src/bb3/scpi/scpi_user_config.h of BB3+)
 #define CH_ERROR_CAL_VALUE_OUT_OF_RANGE 107
 #define CH_ERROR_CAL_OUTPUT_DISABLED 108
-#define CH_ERROR_TOO_FEW_CAL_POINTS 111
 #define CH_ERROR_VOLTAGE_LIMIT_EXCEEDED 151
 #define CH_ERROR_CURRENT_LIMIT_EXCEEDED 152
 #define CH_ERROR_CANNOT_INIT_TRIGGER_WHILE_RPROG_IS_ENABLED 202
@@ -596,26 +590,21 @@ bool cal_init(void);
 float cal_remap_value(float value, const channel_cal_value_t *cal);
 float cal_remap_adc(float value, const channel_cal_value_t *cal);
 
-// Calibration procedure (BB3 CalibrationEditor) in progress
+// Calibration in progress
 bool cal_is_active(void);
-// Stops the calibration procedure, nothing if none is in progress
-// (CALibration OFF, and the output is disabled: the procedure needs it on).
+// Stops the calibration, nothing if none is in progress (CALibration OFF, *RST). The
+// points not saved are lost.
 void cal_stop(void);
+// The output is disabled (channel.c), also by a protection or a fault: no value is
+// calibrated. The points set so far stay.
+void cal_on_output_disabled(void);
 
-// SCPI CALibration commands, return 0 or the SCPI error. The levels and the
-// values are float, as the points are stored (scpi.c converts the SCPI
-// numbers).
-bb3_scpi_error_t cal_set_mode(bool enable);
-bb3_scpi_error_t cal_set_level(bool voltage, int32_t point, float level);
-bb3_scpi_error_t cal_set_data(bool voltage, float data);
-bb3_scpi_error_t cal_set_current_range(uint8_t range);
+// SCPI CALibration commands, see scpi.c. The functions that return bb3_scpi_error_t
+// return 0 or the SCPI error. value is one of CH_CAL_VALUE_.... The levels and the
+// values are float, as the points are stored (scpi.c converts the SCPI numbers).
 
-// Calibrated values (CH_CAL_VALUE_...) and their points by the level (the
-// BB3+ calibration pages): CALibration:VALue and CALibration:POINt commands
-bb3_scpi_error_t cal_select_value(int32_t type);
-int cal_get_selected_value(void);
-// NULL if there is no such value
-const char *cal_get_value_name(int type);
+// "Current 0 - 5 A"
+const char *cal_get_value_name(uint8_t value);
 
 // who measures the value: the user enters it, or the module measures it
 #define CAL_SOURCE_USER 0
@@ -630,31 +619,56 @@ typedef struct {
     float min; // of the level
     float max;
     float resolution;
-    uint8_t max_points;
     uint8_t source; // CAL_SOURCE_...
     uint8_t mode; // CAL_MODE_...
 } cal_value_info_t;
 
-// false if there is no such value
-bool cal_get_value_info(int type, cal_value_info_t *info);
+void cal_get_value_info(uint8_t value, cal_value_info_t *info);
 
-bb3_scpi_error_t cal_set_point_level(float level);
+typedef enum {
+    CAL_VALUE_STATE_NOT_CALIBRATED,
+    CAL_VALUE_STATE_CALIBRATED,
+    // CALibration:STATe OFF
+    CAL_VALUE_STATE_NOT_USED,
+    // new points, not saved yet
+    CAL_VALUE_STATE_NEW,
+} cal_value_state_t;
+
+cal_value_state_t cal_get_value_state(uint8_t value);
+
+bb3_scpi_error_t cal_set_mode(bool enable);
+
+#define CAL_VALUE_NONE -1
+
+// The value to calibrate, the output is on. CAL_VALUE_NONE to end with the selected
+// one, the output is off.
+bb3_scpi_error_t cal_select_value(int32_t value);
+int32_t cal_get_selected_value(void);
+
+// The points of the selected value: point 1 or 2.
+bb3_scpi_error_t cal_set_point_level(int32_t point, float level);
+// NAN if no value is selected
 float cal_get_point_level(void);
-// the point at the level is added or replaced
 bb3_scpi_error_t cal_set_point_data(float data);
-bb3_scpi_error_t cal_delete_point(void);
-// points of the value: while calibrating the edited ones, else the saved
-// ones (none if the value is not calibrated), NULL if there is no such value
-const channel_cal_value_t *cal_get_points(int type);
-// the value measured by the module (not calibrated while calibrating)
-float cal_get_measured_value(int type);
-// of the saved calibration, seconds since 1970 (0 if unknown)
-uint32_t cal_get_date(void);
+// the new points of a value, also of one that is not selected
+bb3_scpi_error_t cal_delete_points(uint8_t value);
+
+// The points of the value, NAN for a value not set yet: the new ones, else the saved
+// ones, else the default ones while calibrating. Returns the number of points (0 or
+// 2).
+int cal_get_points(uint8_t value, float levels[2], float values[2]);
+// the selected value measured by the module, not calibrated, NAN if none is selected
+float cal_get_measured_value(void);
 
 bb3_scpi_error_t cal_set_remark(const char *remark, uint16_t length);
-// editor remark while calibrating, else the saved one
-const char *cal_get_remark(void);
 bb3_scpi_error_t cal_save(void);
+
+// The saved calibration: the remark (the new one while calibrating, "" if not set), the
+// date in seconds since 1970 (0 if unknown), the calibration is used
+// (CALibration:STATe?). They are of all the values.
+const char *cal_get_remark(void);
+uint32_t cal_get_date(void);
+bool cal_get_state(void);
 bb3_scpi_error_t cal_set_state(bool enable);
 bb3_scpi_error_t cal_clear(void);
 

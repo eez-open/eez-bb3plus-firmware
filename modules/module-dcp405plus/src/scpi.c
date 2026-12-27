@@ -725,13 +725,31 @@ bb3_scpi_result_t scpi_cmd_senseCurrentDcRangeQ(bb3_scpi_req_t *req, bb3_scpi_ch
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Calibration, see cal.c
+// Calibration, see cal.c (BB3+ checks the password)
 
 static bool check_cal_channel(bb3_scpi_req_t *req, uint8_t channel) {
-    if (channel != 0) {
+    if (channel != CHANNEL_POWER) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
         return false;
     }
+    return true;
+}
+
+// The calibrated value of the optional parameter: the selected one if not given, or
+// the voltage. Pushes the error if there is no such value.
+static bool get_cal_value(bb3_scpi_req_t *req, uint8_t channel, const int32_t *param, uint8_t *value) {
+    if (!check_cal_channel(req, channel)) {
+        return false;
+    }
+    int32_t index = param ? *param : cal_get_selected_value();
+    if (!param && index == CAL_VALUE_NONE) {
+        index = CH_CAL_VALUE_U;
+    }
+    if (index < 0 || index >= CH_NUM_CAL_VALUES) {
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        return false;
+    }
+    *value = (uint8_t)index;
     return true;
 }
 
@@ -747,53 +765,8 @@ bb3_scpi_result_t scpi_cmd_calibrationModeQ(bb3_scpi_req_t *req, uint8_t channel
     return bb3_scpi_result_bool(req, cal_is_active());
 }
 
-// The number, MIN, MAX or DEF. cal_set_level checks the state, the point and
-// the level.
-static bb3_scpi_result_t calibration_level(bb3_scpi_req_t *req, uint8_t channel, bool voltage, int32_t point, const bb3_scpi_number_t *level) {
-    if (!check_cal_channel(req, channel)) {
-        return BB3_SCPI_RESULT_ERROR;
-    }
-
-    float value = (float)level->value;
-    if (level->special != BB3_SCPI_NUMBER_VALUE) {
-        bool ok = voltage ?
-            bb3_scpi_get_number(req, level, &value, channel_params.U_MIN, channel_params.U_MAX, channel_params.U_DEF, 0) :
-            bb3_scpi_get_number(req, level, &value, channel_params.I_MIN, channel_params.I_MAX, channel_params.I_DEF, 0);
-        if (!ok) {
-            return BB3_SCPI_RESULT_ERROR;
-        }
-    }
-
-    return bb3_scpi_check_error(req, cal_set_level(voltage, point, value));
-}
-
-bb3_scpi_result_t scpi_cmd_calibrationVoltageLevel(bb3_scpi_req_t *req, uint8_t channel, int32_t point, bb3_scpi_number_t level) {
-    return calibration_level(req, channel, true, point, &level);
-}
-
-bb3_scpi_result_t scpi_cmd_calibrationVoltageData(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    if (!check_cal_channel(req, channel)) {
-        return BB3_SCPI_RESULT_ERROR;
-    }
-    return bb3_scpi_check_error(req, cal_set_data(true, (float)value.value));
-}
-
-bb3_scpi_result_t scpi_cmd_calibrationCurrentLevel(bb3_scpi_req_t *req, uint8_t channel, int32_t point, bb3_scpi_number_t level) {
-    return calibration_level(req, channel, false, point, &level);
-}
-
-bb3_scpi_result_t scpi_cmd_calibrationCurrentData(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    if (!check_cal_channel(req, channel)) {
-        return BB3_SCPI_RESULT_ERROR;
-    }
-    return bb3_scpi_check_error(req, cal_set_data(false, (float)value.value));
-}
-
-bb3_scpi_result_t scpi_cmd_calibrationCurrentRange(bb3_scpi_req_t *req, uint8_t channel, int32_t range) {
-    if (!check_cal_channel(req, channel)) {
-        return BB3_SCPI_RESULT_ERROR;
-    }
-    return bb3_scpi_check_error(req, cal_set_current_range((uint8_t)range));
+bb3_scpi_result_t scpi_cmd_calibrationCatalogQ(bb3_scpi_req_t *req) {
+    return bb3_scpi_result_int32(req, CHANNEL_POWER + 1);
 }
 
 bb3_scpi_result_t scpi_cmd_calibrationRemark(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_string_t remark) {
@@ -803,11 +776,12 @@ bb3_scpi_result_t scpi_cmd_calibrationRemark(bb3_scpi_req_t *req, uint8_t channe
     return bb3_scpi_check_error(req, cal_set_remark(remark.data, remark.length));
 }
 
-bb3_scpi_result_t scpi_cmd_calibrationRemarkQ(bb3_scpi_req_t *req, uint8_t channel) {
-    if (!check_cal_channel(req, channel)) {
+bb3_scpi_result_t scpi_cmd_calibrationRemarkQ(bb3_scpi_req_t *req, uint8_t channel, const int32_t *param) {
+    uint8_t value;
+    if (!get_cal_value(req, channel, param, &value)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_string(req, cal_get_remark());
+    return bb3_scpi_result_string(req, !param || !cal_is_active() ? cal_get_remark() : channel_state.cal_conf.remark);
 }
 
 bb3_scpi_result_t scpi_cmd_calibrationSave(bb3_scpi_req_t *req, uint8_t channel) {
@@ -828,7 +802,7 @@ bb3_scpi_result_t scpi_cmd_calibrationStateQ(bb3_scpi_req_t *req, uint8_t channe
     if (!check_cal_channel(req, channel)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_bool(req, channel_state.cal_enabled);
+    return bb3_scpi_result_bool(req, cal_get_state());
 }
 
 bb3_scpi_result_t scpi_cmd_calibrationClear(bb3_scpi_req_t *req, uint8_t channel) {
@@ -838,23 +812,22 @@ bb3_scpi_result_t scpi_cmd_calibrationClear(bb3_scpi_req_t *req, uint8_t channel
     return bb3_scpi_check_error(req, cal_clear());
 }
 
-// The calibrated value of the optional parameter, the selected value if not
-// given.
-static bool get_cal_value(bb3_scpi_req_t *req, const int32_t *value, int *type) {
-    *type = value ? *value : cal_get_selected_value();
-    if (!cal_get_value_name(*type)) {
-        bb3_scpi_error_push(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return false;
-    }
-    return true;
-}
-
 bb3_scpi_result_t scpi_cmd_calibrationValueCatalogQ(bb3_scpi_req_t *req, uint8_t channel) {
     if (!check_cal_channel(req, channel)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    for (int type = 0; cal_get_value_name(type); type++) {
-        bb3_scpi_result_string(req, cal_get_value_name(type));
+    for (uint8_t value = 0; value < CH_NUM_CAL_VALUES; value++) {
+        bb3_scpi_result_string(req, cal_get_value_name(value));
+    }
+    return BB3_SCPI_RESULT_OK;
+}
+
+bb3_scpi_result_t scpi_cmd_calibrationValueStateQ(bb3_scpi_req_t *req, uint8_t channel) {
+    if (!check_cal_channel(req, channel)) {
+        return BB3_SCPI_RESULT_ERROR;
+    }
+    for (uint8_t value = 0; value < CH_NUM_CAL_VALUES; value++) {
+        bb3_scpi_result_int32(req, cal_get_value_state(value));
     }
     return BB3_SCPI_RESULT_OK;
 }
@@ -873,33 +846,29 @@ bb3_scpi_result_t scpi_cmd_calibrationValueQ(bb3_scpi_req_t *req, uint8_t channe
     return bb3_scpi_result_int32(req, cal_get_selected_value());
 }
 
-bb3_scpi_result_t scpi_cmd_calibrationValueInfoQ(bb3_scpi_req_t *req, uint8_t channel, const int32_t *value) {
-    if (!check_cal_channel(req, channel)) {
-        return BB3_SCPI_RESULT_ERROR;
-    }
-    int type;
-    if (!get_cal_value(req, value, &type)) {
+bb3_scpi_result_t scpi_cmd_calibrationValueInfoQ(bb3_scpi_req_t *req, uint8_t channel, const int32_t *param) {
+    uint8_t value;
+    if (!get_cal_value(req, channel, param, &value)) {
         return BB3_SCPI_RESULT_ERROR;
     }
     cal_value_info_t info;
-    cal_get_value_info(type, &info);
+    cal_get_value_info(value, &info);
     bb3_scpi_result_string(req, info.unit);
     bb3_scpi_result_number(req, info.min);
     bb3_scpi_result_number(req, info.max);
     bb3_scpi_result_number(req, info.resolution);
-    bb3_scpi_result_int32(req, info.max_points);
     bb3_scpi_result_int32(req, info.source);
     return bb3_scpi_result_int32(req, info.mode);
 }
 
-bb3_scpi_result_t scpi_cmd_calibrationPointLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t level) {
+bb3_scpi_result_t scpi_cmd_calibrationPointLevel(bb3_scpi_req_t *req, uint8_t channel, int32_t point, bb3_scpi_number_t level) {
     if (!check_cal_channel(req, channel)) {
         return BB3_SCPI_RESULT_ERROR;
     }
     if (level.special != BB3_SCPI_NUMBER_VALUE) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     }
-    return bb3_scpi_check_error(req, cal_set_point_level((float)level.value));
+    return bb3_scpi_check_error(req, cal_set_point_level(point, (float)level.value));
 }
 
 bb3_scpi_result_t scpi_cmd_calibrationPointLevelQ(bb3_scpi_req_t *req, uint8_t channel) {
@@ -920,25 +889,24 @@ bb3_scpi_result_t scpi_cmd_calibrationPointData(bb3_scpi_req_t *req, uint8_t cha
     return bb3_scpi_check_error(req, cal_set_point_data((float)value.value));
 }
 
-bb3_scpi_result_t scpi_cmd_calibrationPointDelete(bb3_scpi_req_t *req, uint8_t channel) {
-    if (!check_cal_channel(req, channel)) {
+bb3_scpi_result_t scpi_cmd_calibrationPointDelete(bb3_scpi_req_t *req, uint8_t channel, const int32_t *param) {
+    uint8_t value;
+    if (!get_cal_value(req, channel, param, &value)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_check_error(req, cal_delete_point());
+    return bb3_scpi_check_error(req, cal_delete_points(value));
 }
 
-bb3_scpi_result_t scpi_cmd_calibrationPointCatalogQ(bb3_scpi_req_t *req, uint8_t channel, const int32_t *value) {
-    if (!check_cal_channel(req, channel)) {
+bb3_scpi_result_t scpi_cmd_calibrationPointCatalogQ(bb3_scpi_req_t *req, uint8_t channel, const int32_t *param) {
+    uint8_t value;
+    if (!get_cal_value(req, channel, param, &value)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    int type;
-    if (!get_cal_value(req, value, &type)) {
-        return BB3_SCPI_RESULT_ERROR;
-    }
-    const channel_cal_value_t *points = cal_get_points(type);
-    for (uint8_t i = 0; i < points->num_points; i++) {
-        bb3_scpi_result_number(req, points->points[i].dac);
-        bb3_scpi_result_number(req, points->points[i].value);
+    float levels[2], values[2];
+    int count = cal_get_points(value, levels, values);
+    for (int i = 0; i < count; i++) {
+        bb3_scpi_result_number(req, levels[i]);
+        bb3_scpi_result_number(req, values[i]);
     }
     return BB3_SCPI_RESULT_OK;
 }
@@ -947,11 +915,12 @@ bb3_scpi_result_t scpi_cmd_calibrationPointMeasureQ(bb3_scpi_req_t *req, uint8_t
     if (!check_cal_channel(req, channel)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_number(req, cal_get_measured_value(cal_get_selected_value()));
+    return bb3_scpi_result_number(req, cal_get_measured_value());
 }
 
-bb3_scpi_result_t scpi_cmd_calibrationDateQ(bb3_scpi_req_t *req, uint8_t channel) {
-    if (!check_cal_channel(req, channel)) {
+bb3_scpi_result_t scpi_cmd_calibrationDateQ(bb3_scpi_req_t *req, uint8_t channel, const int32_t *param) {
+    uint8_t value;
+    if (!get_cal_value(req, channel, param, &value)) {
         return BB3_SCPI_RESULT_ERROR;
     }
     return bb3_scpi_result_number(req, cal_get_date());

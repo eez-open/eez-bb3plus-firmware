@@ -243,32 +243,29 @@ enum ModuleFieldIndex {
     // 206 pwm[1].duty: persistent, float [percent], 0 .. 100
     // 207 pwm[1].state: persistent, boolean
     MODULE_FIELD_BIAS_ENABLED = 208, // persistent, boolean
-    MODULE_FIELD_CAL_VALID = 209, // integer
-    MODULE_FIELD_CAL_ENABLED = 210, // integer
-    MODULE_FIELD_CAL_CHANNEL = 211, // integer
-    MODULE_FIELD_YT_VIEW_RATE = 212, // persistent, float, 0.001 .. 300
-    // 213 diag.errors: integer
-    // 214 diag.warnings: integer
-    // 215 diag.not_checked: integer
-    // 216 diag.din_conf: integer
-    // 217 diag.afe: integer
-    // 218 diag.afe_conf: integer
-    // 219 diag.amplifier_faults: integer
-    // 220 diag.adc_rate: integer
-    // 221 diag.adc_lost: integer
-    // 222 diag.adc_restarts: integer
-    // 223 diag.eeprom: integer
-    // 224 diag.vdda: float [volt]
-    // 225 diag.temperature: float
-    // 226 diag.reset: integer
-    // 227 diag.fault_pc: integer
-    // 228 diag.fault_lr: integer
-    // 229 diag.fault_status: integer
-    // 230 diag.loops_per_second: integer
-    // 231 diag.longest_loop: integer
+    MODULE_FIELD_YT_VIEW_RATE = 209, // persistent, float, 0.001 .. 300
+    // 210 diag.errors: integer
+    // 211 diag.warnings: integer
+    // 212 diag.not_checked: integer
+    // 213 diag.din_conf: integer
+    // 214 diag.afe: integer
+    // 215 diag.afe_conf: integer
+    // 216 diag.amplifier_faults: integer
+    // 217 diag.adc_rate: integer
+    // 218 diag.adc_lost: integer
+    // 219 diag.adc_restarts: integer
+    // 220 diag.eeprom: integer
+    // 221 diag.vdda: float [volt]
+    // 222 diag.temperature: float
+    // 223 diag.reset: integer
+    // 224 diag.fault_pc: integer
+    // 225 diag.fault_lr: integer
+    // 226 diag.fault_status: integer
+    // 227 diag.loops_per_second: integer
+    // 228 diag.longest_loop: integer
 };
 
-#define MODULE_NUM_FIELDS 232
+#define MODULE_NUM_FIELDS 229
 
 // The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
 // position of the member in one element (the field index of a field in a
@@ -459,9 +456,9 @@ typedef struct {
 #define MODULE_FIELD_PWM_LAST 207
 
 // diag: struct:diag
-#define MODULE_FIELD_DIAG_FIRST 213
+#define MODULE_FIELD_DIAG_FIRST 210
 #define MODULE_FIELD_DIAG(field) (MODULE_FIELD_DIAG_FIRST + (field))
-#define MODULE_FIELD_DIAG_LAST 231
+#define MODULE_FIELD_DIAG_LAST 228
 
 // The enums of the project (Variables): the values of the fields that hold
 // one, the same values the flows of the project use.
@@ -490,9 +487,6 @@ typedef struct {
     float pwm_frequency;
     module_pwm_t pwm[MODULE_FIELD_PWM_COUNT];
     bool bias_enabled;
-    int32_t cal_valid;
-    int32_t cal_enabled;
-    int32_t cal_channel;
     float yt_view_rate;
     module_diag_t diag;
 } module_fields_t;

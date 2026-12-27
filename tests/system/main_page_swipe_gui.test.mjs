@@ -664,9 +664,11 @@ test("the pages opened from the settings of a slot are swiped back and opened ag
 // and turns the output off at once, the page below is shown next time. No
 // password is set, so the procedure starts without the keypad.
 const SETTINGS_CALIBRATION = [494, 264];
-const CALIBRATE = [656, 368];
+const CALIBRATE = [714, 452];
+const FIRST_VALUE = [200, 112];
+const NEXT_STEP = [660, 384];
 
-test("the calibration procedure of a channel ends when another place is shown", {
+test("the calibration procedure of a module ends when another place is shown", {
     slots: TWO_MODULES,
     simOnly: true,
     beforeStart: stateDir => fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), '[security]\n\tcalibrationPasswordHash=""\n'),
@@ -676,12 +678,16 @@ test("the calibration procedure of a channel ends when another place is shown", 
     await touchWindow(bb3, USER_SWITCH_3);
     await waitForPage(bb3, isModulePage, "the settings of slot 1");
     await touch(bb3, SETTINGS_CALIBRATION);
-    await expectPage(bb3, PAGE.CH_SETTINGS_CALIBRATION, "the calibration of the channel");
+    await expectPage(bb3, PAGE.CALIBRATION, "the calibration of the module");
 
     const start = async () => {
         await touch(bb3, CALIBRATE);
-        await expectPage(bb3, PAGE.CH_SETTINGS_CALIBRATION_EDIT, "the calibration procedure");
+        await expectPage(bb3, PAGE.CALIBRATION_SESSION, "the calibration procedure");
         assert.equal(await bb3.query("CAL?"), "1");
+        // the output is on while a value is calibrated
+        await touch(bb3, FIRST_VALUE);
+        await expectPage(bb3, PAGE.CALIBRATION_VALUE, "the calibration of the voltage");
+        await touch(bb3, NEXT_STEP);
         assert.equal(await bb3.query("OUTP?"), "1");
     };
     const expectEnded = async () => {
@@ -695,7 +701,7 @@ test("the calibration procedure of a channel ends when another place is shown", 
     await expectPage(bb3, PAGE.MAIN, "the main page");
     await expectEnded();
     await touchWindow(bb3, USER_SWITCH_3);
-    await expectPage(bb3, PAGE.CH_SETTINGS_CALIBRATION, "the calibration of the channel again");
+    await expectPage(bb3, PAGE.CALIBRATION, "the calibration of the module again");
 
     // user switch 1
     await start();
@@ -705,10 +711,12 @@ test("the calibration procedure of a channel ends when another place is shown", 
 
     // Back of the procedure
     await touchWindow(bb3, USER_SWITCH_3);
-    await expectPage(bb3, PAGE.CH_SETTINGS_CALIBRATION, "the calibration of the channel again");
+    await expectPage(bb3, PAGE.CALIBRATION, "the calibration of the module again");
     await start();
     await touch(bb3, [34, 452]);
-    await expectPage(bb3, PAGE.CH_SETTINGS_CALIBRATION, "the calibration of the channel again");
+    await expectPage(bb3, PAGE.CALIBRATION_SESSION, "the values of the module");
+    await touch(bb3, [34, 452]);
+    await expectPage(bb3, PAGE.CALIBRATION, "the calibration of the module again");
     await expectEnded();
 });
 

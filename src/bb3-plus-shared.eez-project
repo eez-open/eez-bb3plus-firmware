@@ -1040,16 +1040,6 @@
         "native": true
       },
       {
-        "objID": "ec066fb5-587c-4a10-a820-09e7dbbd9a6a",
-        "id": 23,
-        "name": "calibration_channel",
-        "tags": "calibration",
-        "description": "module channel index (of the selected slot) calibrated by show_ch_settings_cal, set by the module",
-        "type": "integer",
-        "defaultValue": "0",
-        "native": true
-      },
-      {
         "objID": "9a81515e-c763-49ad-8b43-ba77ab6bebab",
         "id": 26,
         "name": "channel_tracked",
@@ -1061,7 +1051,7 @@
       },
       {
         "objID": "fc85f01e-4cf2-4adf-acd2-f1635455fc0a",
-        "id": 27,
+        "id": 23,
         "name": "channel_was_on",
         "tags": "history, power-channel",
         "description": "The output of a power channel of the module in the slot was on at least once since BB3+ was started: the module pages show the button that opens its history (show_module_history).",
@@ -1371,9 +1361,9 @@
       "componentGroups": [],
       "userProperties": [],
       "id": 20,
-      "name": "show_ch_settings_cal",
+      "name": "show_calibration",
       "tags": "calibration",
-      "description": "shows the calibration pages of the channel calibration_channel of the selected slot (called by the modules)",
+      "description": "shows the calibration of the module in the selected slot, of all its channels (called by the modules)",
       "implementationType": "native"
     },
     {

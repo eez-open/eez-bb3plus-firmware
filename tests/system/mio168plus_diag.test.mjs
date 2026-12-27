@@ -32,7 +32,7 @@ const slots = { 1: "mio168plus" };
 
 // display coordinates: the tile Diagnostics of the slot settings, the button of the page
 // scrolled to its end
-const DIAGNOSTICS = [600, 285];
+const DIAGNOSTICS = [600, 297];
 const CHECK = [400, 200];
 
 function testDiag(name, env, fn) {

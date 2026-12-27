@@ -326,17 +326,6 @@ static float get_reported_set_value(uint8_t aout, uint8_t mode) {
     return mode == AOUT_MODE_VOLTAGE ? aout_get_voltage(aout) : aout_get_current(aout);
 }
 
-static int32_t get_cal_bits(bool enabled) {
-    int32_t bits = 0;
-    for (uint8_t channel = CHANNEL_AIN1; channel < CHANNEL_AOUT1 + AOUT_NUM_CHANNELS; channel++) {
-        const cal_conf_t *conf = cal_get_channel_conf(channel, NULL);
-        if (conf && (enabled ? conf->enabled : conf->valid)) {
-            bits |= 1 << channel;
-        }
-    }
-    return bits;
-}
-
 static void update_fields(void) {
     module_fields_t *f = &module_fields;
 
@@ -437,10 +426,6 @@ static void update_fields(void) {
         f->pwm[pwm].state = pwm_get_state(pwm);
     }
     f->bias_enabled = pwm_is_bias_enabled();
-
-    f->cal_valid = get_cal_bits(false);
-    f->cal_enabled = get_cal_bits(true);
-    f->cal_channel = cal_is_active() ? cal_get_channel() + 1 : 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -489,9 +474,7 @@ static void on_action(uint16_t action, int32_t index) {
 static void on_reset(void) {
     // the waveforms stop first, the outputs get their fixed settings
     funcgen_reset();
-    if (cal_is_active()) {
-        cal_stop();
-    }
+    cal_stop();
 
     aout_reset();
     dout_set_fixed_state(0);

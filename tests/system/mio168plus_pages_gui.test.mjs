@@ -29,7 +29,7 @@ import { openSlotSettings, touch, waitForGui } from "../lib/gui.mjs";
 const BACK = [34, 452];
 // the settings of the slot
 const AOUT1 = [307, 80];
-const DIGITAL_OUTPUTS = [600, 172];
+const DIGITAL_OUTPUTS = [600, 131];
 // the digital outputs page, trigger mode of DOUT5 and its second item
 const DOUT5_TRIGGER_MODE = [256, 328];
 const FUNCTION_GENERATOR_ITEM = [256, 442];

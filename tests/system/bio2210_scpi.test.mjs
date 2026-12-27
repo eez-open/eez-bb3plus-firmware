@@ -309,14 +309,10 @@ test("bio2210 calibration", { slots }, async bb3 => {
     // AOUT1: the output is 2 % higher than set
     await bb3.write("INST:SEL (@211)");
     await bb3.write('CAL ON,"eezbb3"');
-    // the default points are replaced
-    await bb3.write("CAL:POIN:LEV 0.1");
-    await bb3.write("CAL:POIN:DEL");
-    await bb3.write("CAL:POIN:LEV 9.9");
-    await bb3.write("CAL:POIN:DEL");
-    await bb3.write("CAL:POIN:LEV 1");
+    await bb3.write("CAL:VAL 0");
+    await bb3.write("CAL:POIN:LEV 1,1");
     await bb3.write("CAL:POIN:DATA 1.02");
-    await bb3.write("CAL:POIN:LEV 9");
+    await bb3.write("CAL:POIN:LEV 2,9");
     await bb3.write("CAL:POIN:DATA 9.18");
     await bb3.write('CAL:REM "test"');
     await bb3.write("CAL:SAVE");

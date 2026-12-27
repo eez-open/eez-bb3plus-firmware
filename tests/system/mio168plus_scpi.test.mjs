@@ -122,7 +122,7 @@ test("mio168+ OUTPut of a FUNCgen output while the trigger is initiated: on 308,
     await bb3.write("VOLT:MODE FIX");
 });
 
-test("mio168+ CALibration:REMark? of another channel while calibrating", { slots }, async bb3 => {
+test("mio168+ CALibration:REMark? while calibrating: the new one, or the saved one of a value", { slots }, async bb3 => {
     await waitConnected(bb3);
     await bb3.write("INST:SEL (@309)");
     const saved = await bb3.queryStr("CAL:REM?");
@@ -130,9 +130,10 @@ test("mio168+ CALibration:REMark? of another channel while calibrating", { slots
     await bb3.write('CAL ON,"eezbb3"');
     await bb3.write('CAL:REM "edited remark"');
     assert.equal(await bb3.queryStr("CAL:REM?"), "edited remark");
-    // another channel: its saved remark
+    // the same for all the channels of the module
     await bb3.write("INST:SEL (@309)");
-    assert.equal(await bb3.queryStr("CAL:REM?"), saved);
+    assert.equal(await bb3.queryStr("CAL:REM?"), "edited remark");
+    assert.equal(await bb3.queryStr("CAL:REM? 0"), saved);
     await bb3.write("INST:SEL (@307)");
     await bb3.write('CAL OFF,"eezbb3"');
 });

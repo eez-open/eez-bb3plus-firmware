@@ -67,7 +67,7 @@
 #include <bb3/gui/page_event_queue.h>
 #include <bb3/gui/page_sys_settings.h>
 #include <bb3/gui/page_user_profiles.h>
-#include <bb3/calibration/channel_calibration.h>
+#include <bb3/calibration/calibration_gui.h>
 #include <bb3/gui/password.h>
 #include <bb3/gui/file_manager.h>
 #include <bb3/gui/scripts_page.h>
@@ -273,6 +273,7 @@ void DeviceAppContext::stateManagment() {
     analysis_view::tick();
     tickHistorySettings();
     tickRecordings();
+    tickCalibration();
 
     if (getActivePageId() == PAGE_ID_ASYNC_OPERATION_IN_PROGRESS && m_asyncOperationInProgressParams.checkStatus) {
         m_asyncOperationInProgressParams.checkStatus();
@@ -1710,7 +1711,7 @@ Page *getPageFromIdHook(int pageId) {
 		page = function_generator::g_pFunctionGeneratorSelectChannelsPage;
 		break;
 	default:
-        page = getChannelCalibrationPage(pageId);
+        page = getCalibrationPage(pageId);
         break;
     }
 

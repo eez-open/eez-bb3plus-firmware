@@ -473,20 +473,8 @@ bb3_scpi_result_t scpi_cmd_calibrationMode(bb3_scpi_req_t *req, uint8_t channel,
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 bb3_scpi_result_t scpi_cmd_calibrationModeQ(bb3_scpi_req_t *req, uint8_t channel);
 
-// CALibration:VOLTage:LEVel
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   point: INT32
-//   level: NUMBER
-bb3_scpi_result_t scpi_cmd_calibrationVoltageLevel(bb3_scpi_req_t *req, uint8_t channel, int32_t point, bb3_scpi_number_t level);
-
-// CALibration:VOLTage[:DATA]
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   value: NUMBER
-bb3_scpi_result_t scpi_cmd_calibrationVoltageData(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
-
-// CALibration:VOLTage:MEASure?
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-bb3_scpi_result_t scpi_cmd_calibrationVoltageMeasureQ(bb3_scpi_req_t *req, uint8_t channel);
+// CALibration:CATalog?
+bb3_scpi_result_t scpi_cmd_calibrationCatalogQ(bb3_scpi_req_t *req);
 
 // CALibration:REMark
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -495,7 +483,8 @@ bb3_scpi_result_t scpi_cmd_calibrationRemark(bb3_scpi_req_t *req, uint8_t channe
 
 // CALibration:REMark?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-bb3_scpi_result_t scpi_cmd_calibrationRemarkQ(bb3_scpi_req_t *req, uint8_t channel);
+//   value: INT32, optional (NULL if not given)
+bb3_scpi_result_t scpi_cmd_calibrationRemarkQ(bb3_scpi_req_t *req, uint8_t channel, const int32_t *value);
 
 // CALibration:SAVE
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -518,6 +507,10 @@ bb3_scpi_result_t scpi_cmd_calibrationClear(bb3_scpi_req_t *req, uint8_t channel
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 bb3_scpi_result_t scpi_cmd_calibrationValueCatalogQ(bb3_scpi_req_t *req, uint8_t channel);
 
+// CALibration:VALue:STATe?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+bb3_scpi_result_t scpi_cmd_calibrationValueStateQ(bb3_scpi_req_t *req, uint8_t channel);
+
 // CALibration:VALue
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: INT32
@@ -534,8 +527,9 @@ bb3_scpi_result_t scpi_cmd_calibrationValueInfoQ(bb3_scpi_req_t *req, uint8_t ch
 
 // CALibration:POINt:LEVel
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   point: INT32
 //   level: NUMBER
-bb3_scpi_result_t scpi_cmd_calibrationPointLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t level);
+bb3_scpi_result_t scpi_cmd_calibrationPointLevel(bb3_scpi_req_t *req, uint8_t channel, int32_t point, bb3_scpi_number_t level);
 
 // CALibration:POINt:LEVel?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -548,7 +542,8 @@ bb3_scpi_result_t scpi_cmd_calibrationPointData(bb3_scpi_req_t *req, uint8_t cha
 
 // CALibration:POINt:DELete
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-bb3_scpi_result_t scpi_cmd_calibrationPointDelete(bb3_scpi_req_t *req, uint8_t channel);
+//   value: INT32, optional (NULL if not given)
+bb3_scpi_result_t scpi_cmd_calibrationPointDelete(bb3_scpi_req_t *req, uint8_t channel, const int32_t *value);
 
 // CALibration:POINt:CATalog?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -561,7 +556,8 @@ bb3_scpi_result_t scpi_cmd_calibrationPointMeasureQ(bb3_scpi_req_t *req, uint8_t
 
 // CALibration:DATE?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-bb3_scpi_result_t scpi_cmd_calibrationDateQ(bb3_scpi_req_t *req, uint8_t channel);
+//   value: INT32, optional (NULL if not given)
+bb3_scpi_result_t scpi_cmd_calibrationDateQ(bb3_scpi_req_t *req, uint8_t channel, const int32_t *value);
 
 // DIAGnostic[:INFOrmation]:CALibration?
 //   chanlist: CHANNEL_LIST, the selected channel if not given

@@ -93,6 +93,8 @@ test("bio2210 calibration of an analog input that is off", { slots, simOnly: tru
     await bb3.write("INP OFF,(@203:210)");
     await bb3.write("INST:SEL (@208)");
     await bb3.write('CAL ON,"eezbb3"');
+    assert.equal(await bb3.query("INP? (@207:209)"), "0,0,0");
+    await bb3.write("CAL:VAL 0");
     assert.equal(await bb3.query("INP? (@207:209)"), "0,1,0");
     await bb3.write('CAL OFF,"eezbb3"');
     assert.equal(await bb3.query("INP? (@207:209)"), "0,0,0");
@@ -261,6 +263,7 @@ test("bio2210 calibration of an analog input during the Fast ADC", { slots, simO
     await bb3.write("SENS:SRAT:FAST 500000,(@203)");
     await bb3.write("INST:SEL (@205)");
     await bb3.write('CAL ON,"eezbb3"');
+    await bb3.write("CAL:VAL 0");
     assert.equal(await bb3.query("SENS:SRAT:FAST? (@203)"), "0");
     await bb3.write('CAL OFF,"eezbb3"');
     assert.equal(await bb3.query("SENS:SRAT:FAST? (@203)"), "500000");

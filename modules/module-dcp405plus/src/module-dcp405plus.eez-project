@@ -2726,76 +2726,6 @@
       "tags": "output",
       "description": "output button of the channel: output on/off, or trigger initiate/abort when a trigger mode (voltage or current) is not fixed; the module switches the output on when the transient starts (trigger output state)",
       "implementationType": "flow"
-    },
-    {
-      "objID": "6202118f-5f9c-4e92-ac7a-125437c79a2b",
-      "components": [
-        {
-          "objID": "f69a2c65-a595-47b7-ab74-1a86ee7377e7",
-          "type": "StartActionComponent",
-          "left": -254,
-          "top": -28,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "aec0f815-71ea-4f41-9781-efa9c31e95e5",
-          "type": "SetVariableActionComponent",
-          "left": -131,
-          "top": -28,
-          "width": 189,
-          "height": 57,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "fb1732ed-1bfe-4332-9e6a-6380af058408",
-              "variable": "calibration_channel",
-              "value": "0"
-            }
-          ]
-        },
-        {
-          "objID": "12659d54-e9b7-4363-8e68-375130cf820d",
-          "type": "CallActionActionComponent",
-          "left": 96,
-          "top": -28,
-          "width": 158,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": [],
-          "action": "show_ch_settings_cal",
-          "userPropertyValues": {
-            "objID": "55295caf-7e88-4042-af98-1b265d2b1cfc",
-            "values": {}
-          }
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "8774833a-026f-4eb0-919f-ebea668b6b3e",
-          "source": "f69a2c65-a595-47b7-ab74-1a86ee7377e7",
-          "output": "@seqout",
-          "target": "aec0f815-71ea-4f41-9781-efa9c31e95e5",
-          "input": "@seqin"
-        },
-        {
-          "objID": "eac358f3-115f-4f72-c548-3f8fe130a251",
-          "source": "aec0f815-71ea-4f41-9781-efa9c31e95e5",
-          "output": "@seqout",
-          "target": "12659d54-e9b7-4363-8e68-375130cf820d",
-          "input": "@seqin"
-        }
-      ],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "show_calibration",
-      "tags": "calibration, slot-settings",
-      "description": "Opens the BB3+ calibration pages of the power channel",
-      "implementationType": "flow"
     }
   ],
   "userPages": [
@@ -27839,7 +27769,7 @@
             "objID": "4a345925-ae97-4450-b961-88eee5a3b567",
             "name": "CALibration[:MODE]",
             "tags": "calibration",
-            "description": "Starts (`ON`) or stops (`OFF`) the calibration of the selected channel (`INSTrument:SELect`). Error 104 if the calibration is already in that state, 308 to start it while the trigger is initiated or executing.\n\nThe output must be on (error 104). While calibrating, the over-voltage, over-current and over-power protections and the saved calibration are off and the current range is `HIGH`. When the calibration stops, the output is switched off and the settings from before are restored. Refused while the channel is coupled (error 312) or tracked (error 313), and with error -221 while remote programming is on (`VOLTage:PROGram`, `CURRent:PROGram`).",
+            "description": "Starts (`ON`) or stops (`OFF`) the calibration of the module. It is one calibration for the voltage and both current ranges: select each value with `CALibration:VALue`, set its two points, then `CALibration:SAVE` saves all of them with one remark. The points not saved are lost when the calibration stops.\n\nError 104 if the calibration is already in that state, 308 while the trigger is initiated or executing, -221 to start it while the remote programming is on. The output is off, it is on only while a value is selected. When the calibration stops, the settings of the channel are restored and the output is off.",
             "parameters": [
               {
                 "objID": "780fce6c-e5c3-44d4-9b26-6f40a48994b5",
@@ -27903,196 +27833,34 @@
             "applyOnSync": false
           },
           {
-            "objID": "5f2d2573-e233-4418-b422-d2dd7c84b134",
-            "name": "CALibration:VOLTage:LEVel",
+            "objID": "9a4741af-480b-4b8e-a027-f3d2c83d8704",
+            "name": "CALibration:CATalog?",
             "tags": "calibration",
-            "description": "Selects a calibration point of the voltage and sets its level, while calibrating (error 101 otherwise).\n\nThe output voltage is set to the level (not calibrated). The first of these commands of a calibration starts the voltage from the default points.",
-            "parameters": [
-              {
-                "objID": "55b0c93d-7419-4978-b9f3-cd94c0d05f38",
-                "name": "point",
-                "type": [
-                  {
-                    "objID": "1803c097-114d-48d7-bd72-35f1ac5b22bc",
-                    "type": "nr1"
-                  }
-                ],
-                "isOptional": false,
-                "description": "Point number, 1 or 2. Error -224 for another number."
-              },
-              {
-                "objID": "f0dd511b-f00d-4834-984f-5ed9c7bcd6ec",
-                "name": "level",
-                "type": [
-                  {
-                    "objID": "97c2b7b5-110a-4a22-8059-d5439885e93b",
-                    "type": "nr3"
-                  }
-                ],
-                "isOptional": false,
-                "description": "Level in V. Error -222 outside the range.\n\n0 to 40 V. `MIN`, `MAX` and `DEF`.",
-                "unit": "volt",
-                "specialValues": "MIN,MAX,DEF"
-              }
-            ],
+            "description": "The channels of the module that have a calibration.",
+            "parameters": [],
             "response": {
-              "objID": "c9f0ff56-ec45-4986-90d5-aef8c854065c",
-              "type": [],
-              "items": []
+              "objID": "dd896e5b-e5c4-425f-8884-c21598d0e636",
+              "type": [
+                {
+                  "objID": "05ec10a6-540e-470f-81b2-5eb4d4430e1b",
+                  "type": "nr1"
+                }
+              ],
+              "repeat": "list",
+              "items": [],
+              "description": "Channel numbers in the module: `1`."
             },
             "addressing": {
-              "objID": "cedce3c3-113c-4c90-82d4-34c12b221def",
-              "kind": "selected"
+              "objID": "ab1d04d4-5f5c-439d-b5b0-76121d930cc4",
+              "kind": "module"
             },
-            "applyOnSync": false,
-            "tracking": "refused"
-          },
-          {
-            "objID": "ac592f6a-0017-4995-92f0-3a38f45dc6c2",
-            "name": "CALibration:VOLTage[:DATA]",
-            "tags": "calibration",
-            "description": "Sets the measured value of the point selected with `CALibration:VOLTage:LEVel`, while calibrating (error 101 otherwise). Error 104 if no point is selected.\n\nThe measured output voltage. Error 107 if it, or the voltage the module measures, differs from the level by more than the tolerance.",
-            "parameters": [
-              {
-                "objID": "06ee56f4-9f7a-45cf-ab6d-8abd04205b6b",
-                "name": "value",
-                "type": [
-                  {
-                    "objID": "b43dde6a-7a3b-4b53-9467-a6cf4567e2fa",
-                    "type": "nr3"
-                  }
-                ],
-                "isOptional": false,
-                "description": "Measured voltage in V.",
-                "unit": "volt"
-              }
-            ],
-            "response": {
-              "objID": "335d6fc8-5092-488d-8669-97a2b560256d",
-              "type": [],
-              "items": []
-            },
-            "addressing": {
-              "objID": "bf2236b6-3319-4138-9311-56147dd312f1",
-              "kind": "selected"
-            },
-            "applyOnSync": false,
-            "tracking": "refused"
-          },
-          {
-            "objID": "e13beb3b-d6f7-4d17-a7fc-a35e3ae22d43",
-            "name": "CALibration:CURRent:LEVel",
-            "tags": "calibration",
-            "description": "Selects a calibration point of the current and sets its level, while calibrating (error 101 otherwise).\n\nThe output current is set to the level (not calibrated), in the range of `CALibration:CURRent:RANGe`. The first of these commands of a calibration starts the current of the range from the default points.",
-            "parameters": [
-              {
-                "objID": "fc7e5009-f33d-473f-acaa-782212ed8f26",
-                "name": "point",
-                "type": [
-                  {
-                    "objID": "b35aae6c-736c-4caf-81a7-dab6f5ae152b",
-                    "type": "nr1"
-                  }
-                ],
-                "isOptional": false,
-                "description": "Point number, 1 or 2. Error -224 for another number."
-              },
-              {
-                "objID": "5467e16c-0989-4166-9e0c-16a5011d907e",
-                "name": "level",
-                "type": [
-                  {
-                    "objID": "cae76291-8b4b-474f-9483-75ef6b684919",
-                    "type": "nr3"
-                  }
-                ],
-                "isOptional": false,
-                "description": "Level in A. Error -222 outside the range.\n\n0 to 5 A. `MIN`, `MAX` and `DEF`.",
-                "unit": "amper",
-                "specialValues": "MIN,MAX,DEF"
-              }
-            ],
-            "response": {
-              "objID": "57cb8788-2236-4e5b-be7a-60ca65f9ab69",
-              "type": [],
-              "items": []
-            },
-            "addressing": {
-              "objID": "bd4a18e0-8849-4107-b109-8d3f36f7da57",
-              "kind": "selected"
-            },
-            "applyOnSync": false,
-            "tracking": "refused"
-          },
-          {
-            "objID": "53319701-942f-4148-a13d-b057e4b63c41",
-            "name": "CALibration:CURRent[:DATA]",
-            "tags": "calibration",
-            "description": "Sets the measured value of the point selected with `CALibration:CURRent:LEVel`, while calibrating (error 101 otherwise). Error 104 if no point is selected.\n\nThe measured output current. Error 107 if it, or the current the module measures, differs from the level by more than the tolerance.",
-            "parameters": [
-              {
-                "objID": "12ef538a-6c97-4dba-b043-7cf41a642459",
-                "name": "value",
-                "type": [
-                  {
-                    "objID": "85f14672-de91-4bb1-a730-924df97864e5",
-                    "type": "nr3"
-                  }
-                ],
-                "isOptional": false,
-                "description": "Measured current in A.",
-                "unit": "amper"
-              }
-            ],
-            "response": {
-              "objID": "3386b81b-752d-4ba7-8b8c-6953548bc460",
-              "type": [],
-              "items": []
-            },
-            "addressing": {
-              "objID": "2f50a8ee-dde5-403a-ab74-db50e9250f54",
-              "kind": "selected"
-            },
-            "applyOnSync": false,
-            "tracking": "refused"
-          },
-          {
-            "objID": "63c01d46-3d18-41b7-8ad7-abc7c8da3d22",
-            "name": "CALibration:CURRent:RANGe",
-            "tags": "ranges, calibration",
-            "description": "Selects the current range of the `CALibration:CURRent` commands, while calibrating (error 101 otherwise). The output switches to that range.",
-            "parameters": [
-              {
-                "objID": "e93694dd-74e0-4e9b-9eb8-167a455d943c",
-                "name": "range",
-                "type": [
-                  {
-                    "objID": "c812e07c-7af3-41aa-9bfe-c5865cd73019",
-                    "type": "discrete",
-                    "enumeration": "CurrentRange"
-                  }
-                ],
-                "isOptional": false,
-                "description": "`HIGH` (5 A) or `LOW` (50 mA)."
-              }
-            ],
-            "response": {
-              "objID": "c6d7112a-ee21-4409-a7f6-1cb482d8f813",
-              "type": [],
-              "items": []
-            },
-            "addressing": {
-              "objID": "3abfa3a8-80b5-4dad-bd9b-a0c2d383353a",
-              "kind": "selected"
-            },
-            "applyOnSync": false,
-            "tracking": "refused"
+            "applyOnSync": false
           },
           {
             "objID": "3e2be489-700b-4454-b40e-be647f285eb5",
             "name": "CALibration:REMark",
             "tags": "calibration",
-            "description": "Sets the remark of the calibration, while calibrating (error 101 otherwise). `CALibration:SAVE` needs it.",
+            "description": "Sets the remark of the calibration, while calibrating (error 101 otherwise). `CALibration:SAVE` needs it and saves it with every value.",
             "parameters": [
               {
                 "objID": "22de2502-af15-4041-8105-9e57d0c6fb98",
@@ -28123,8 +27891,21 @@
             "objID": "9c648a5f-066e-4910-be88-48c30abdec9c",
             "name": "CALibration:REMark?",
             "tags": "calibration",
-            "description": "The calibration remark: while calibrating the remark set with `CALibration:REMark` (empty if not set), otherwise the remark of the saved calibration.",
-            "parameters": [],
+            "description": "The calibration remark: while calibrating the remark set with `CALibration:REMark` (empty if not set), otherwise, or with the value given, the remark of the saved calibration.",
+            "parameters": [
+              {
+                "objID": "11b8772c-f337-477a-b98d-37f1c594a414",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "3e378bb0-69dc-4570-9ad2-acaa63c543b7",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Index in `CALibration:VALue:CATalog?`. Without it the selected value (`CALibration:VALue`), or `0` if none is selected."
+              }
+            ],
             "response": {
               "objID": "2a21de11-4282-4b9d-a946-9b21fad978cf",
               "type": [
@@ -28146,7 +27927,7 @@
             "objID": "357792d6-0f9f-4202-bd7d-e37dec66148d",
             "name": "CALibration:SAVE",
             "tags": "calibration",
-            "description": "Saves the calibration to the module EEPROM with the date of BB3+, while calibrating (error 101 otherwise). The saved calibration is used when the calibration stops. Error 104 if the remark is not set or the points are not complete, -200 if the EEPROM write fails.\n\nThe values that were changed (the voltage, the current ranges) are saved; all the points of each need to be set (error 104), at least 2 (error 111).",
+            "description": "Saves the new points of all the values, the voltage and the current ranges, to the module EEPROM with the remark and the date of BB3+, while calibrating (error 101 otherwise). The values without new points keep their calibration.\n\nError 104 if there are no new points, a value has only one of its two points or the remark is not set, 109 if both points of a value have the same level or the same measured value (nothing is saved), -200 if the EEPROM write fails.",
             "parameters": [],
             "response": {
               "objID": "b93271e6-9108-4cf5-a664-2d0b75757372",
@@ -28164,7 +27945,7 @@
             "objID": "3ddb57ce-d1e1-4252-bfde-b5c40e690569",
             "name": "CALibration:STATe",
             "tags": "calibration",
-            "description": "Enables (`ON`) or disables (`OFF`) the saved calibration and saves the state to the module EEPROM. Error 104 while calibrating or if the state is already set, 110 if there is no saved calibration.",
+            "description": "Enables (`ON`) or disables (`OFF`) the saved calibration of the selected channel and saves the state to the module EEPROM. Error 104 while calibrating or if the state is already set, 110 if there is no saved calibration.",
             "parameters": [
               {
                 "objID": "5ac224c1-8e35-433f-8ddb-ab878c0e2430",
@@ -28195,7 +27976,7 @@
             "objID": "6008eb57-dd6a-4aab-b0fe-359f87322623",
             "name": "CALibration:STATe?",
             "tags": "calibration",
-            "description": "The state of the saved calibration.",
+            "description": "The state of the saved calibration of the selected channel.",
             "parameters": [],
             "response": {
               "objID": "75639f1a-ea0e-4b05-9f78-082a6562c0bd",
@@ -28206,7 +27987,7 @@
                 }
               ],
               "items": [],
-              "description": "`1` if the saved calibration is used, `0` if not."
+              "description": "`1` if the saved calibration is used, `0` if not or if there is none."
             },
             "addressing": {
               "objID": "0c5b48a0-40a0-4299-b891-8eebfc6aa18e",
@@ -28218,7 +27999,7 @@
             "objID": "7bfccd77-d1f6-44e0-b0b9-624844dbf26c",
             "name": "CALibration:CLEar",
             "tags": "calibration",
-            "description": "Deletes the saved calibration from the module EEPROM. Error 104 while calibrating.\n\nAll the values of the channel (the voltage and both current ranges); the remark becomes `\"Not calibrated\"`.",
+            "description": "Deletes the saved calibration of the selected channel from the module EEPROM: the voltage and both current ranges. The remark becomes `\"Not calibrated\"`. Error 104 while calibrating.",
             "parameters": [
               {
                 "objID": "4c06d7c0-05a5-4d06-a2dc-add094040156",
@@ -28250,7 +28031,7 @@
             "objID": "f7454ac0-b3d4-438c-ba9b-12717b2fa0bb",
             "name": "CALibration:VALue:CATalog?",
             "tags": "calibration",
-            "description": "Names of the calibrated values of the channel (e.g. voltage and the current ranges), the index in this list is the value in the other `CALibration:VALue` and `CALibration:POINt` commands.",
+            "description": "Names of the calibrated values of the channel. The index in this list is the value in the other `CALibration` commands.",
             "parameters": [],
             "response": {
               "objID": "8f858bb9-e8d0-4114-8993-474194b93e23",
@@ -28262,7 +28043,7 @@
               ],
               "repeat": "list",
               "items": [],
-              "description": "A quoted string for each calibrated value.\n\n`\"Voltage\"`, `\"Current [0 - 5 A]\"` and `\"Current [0 - 50 mA]\"`."
+              "description": "A quoted string for each calibrated value.\n\n`\"Voltage\"`, `\"Current 0 - 5 A\"` and `\"Current 0 - 50 mA\"`."
             },
             "addressing": {
               "objID": "8f666452-a4c7-4783-abc7-8c6435713e68",
@@ -28271,10 +28052,34 @@
             "applyOnSync": false
           },
           {
+            "objID": "693f27af-811a-4a73-a977-84a2f9dae890",
+            "name": "CALibration:VALue:STATe?",
+            "tags": "calibration",
+            "description": "The state of the calibrated values of the channel.",
+            "parameters": [],
+            "response": {
+              "objID": "584039b9-8b07-400f-8169-2e91f3393366",
+              "type": [
+                {
+                  "objID": "8f60a411-bb8e-4682-9d8e-d505579c6158",
+                  "type": "nr1"
+                }
+              ],
+              "repeat": "list",
+              "items": [],
+              "description": "A number for each value of `CALibration:VALue:CATalog?`:\n\n- `0` not calibrated\n- `1` calibrated\n- `2` calibrated, not used (`CALibration:STATe OFF`)\n- `3` new points, not saved yet (`CALibration:SAVE`)"
+            },
+            "addressing": {
+              "objID": "8be16f7a-9ba0-4026-bcf6-dd2064136cc8",
+              "kind": "selected"
+            },
+            "applyOnSync": false
+          },
+          {
             "objID": "b29be7ca-7fac-45e8-be44-db605700533f",
             "name": "CALibration:VALue",
             "tags": "calibration",
-            "description": "Selects the calibrated value of the `CALibration:POINt` commands, while calibrating. The level is set to its first point.",
+            "description": "Selects the value to calibrate, of the selected channel, while calibrating (error 101 otherwise). The value selected before, also of another channel, ends.\n\nThe output is on, in the current range of the value, at the level of its first point, not calibrated. When the value ends, the output is off. The output can also go off by a protection, a fault or `OUTPut OFF`: the value ends then. Error 308 while the trigger is initiated or executing.",
             "parameters": [
               {
                 "objID": "b13fce7c-3dfe-4943-a610-9c62887bf6d9",
@@ -28286,7 +28091,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Index in `CALibration:VALue:CATalog?`"
+                "description": "Index in `CALibration:VALue:CATalog?` (error -224 if there is no such value), `-1` to end with the selected value."
               }
             ],
             "response": {
@@ -28305,7 +28110,7 @@
             "objID": "66c6490d-f660-4740-850b-3b0b9e861920",
             "name": "CALibration:VALue?",
             "tags": "calibration",
-            "description": "The calibrated value of the `CALibration:POINt` commands.",
+            "description": "The value of the selected channel that is calibrated now.",
             "parameters": [],
             "response": {
               "objID": "c85cdcab-4a38-4d18-8b21-f3986421dbc6",
@@ -28316,7 +28121,7 @@
                 }
               ],
               "items": [],
-              "description": "Index in `CALibration:VALue:CATalog?`."
+              "description": "Index in `CALibration:VALue:CATalog?`, `-1` if none."
             },
             "addressing": {
               "objID": "445cf403-f571-4476-9570-b962b05e1839",
@@ -28328,19 +28133,19 @@
             "objID": "c397028e-e9c5-483b-8a63-abc67cfd7544",
             "name": "CALibration:VALue:INFO?",
             "tags": "calibration",
-            "description": "Information about the calibrated value: unit (`\"V\"` or `\"A\"`), level min and max, resolution, max number of points, source (`0` - the measured value is entered with `CALibration:POINt:DATA` `<value>`, `1` - the module measures it) and the channel mode needed (`0` - any, `1` - `CV`, `2` - `CC`).",
+            "description": "Information about the calibrated value: unit (`\"V\"` or `\"A\"`), level min and max, resolution, source (`0` - the measured value is entered with `CALibration:POINt:DATA` `<value>`, `1` - the module measures it) and the channel mode needed (`0` - any, `1` - `CV`, `2` - `CC`).",
             "parameters": [
               {
-                "objID": "1676f9b2-78cd-4edb-a305-04b2783a4cb5",
+                "objID": "2a51fa2e-a071-4e15-a45b-abaeb8147205",
                 "name": "value",
                 "type": [
                   {
-                    "objID": "3ccfec68-c414-410a-9606-738514406933",
+                    "objID": "b76976c2-06d9-4431-b15d-1f0c20a83a5a",
                     "type": "nr1"
                   }
                 ],
                 "isOptional": true,
-                "description": "Index in `CALibration:VALue:CATalog?`, the selected value (`CALibration:VALue`) if not given"
+                "description": "Index in `CALibration:VALue:CATalog?`. Without it the selected value (`CALibration:VALue`), or `0` if none is selected."
               }
             ],
             "response": {
@@ -28392,17 +28197,6 @@
                   "description": "Resolution of the level."
                 },
                 {
-                  "objID": "229bbcc3-49f3-49fc-9773-06749d0af583",
-                  "name": "maxPoints",
-                  "type": [
-                    {
-                      "objID": "ce5348c9-169b-430c-9808-9c67d036f586",
-                      "type": "nr1"
-                    }
-                  ],
-                  "description": "The highest number of calibration points."
-                },
-                {
                   "objID": "99d850da-a3c6-4886-af3c-d0243f1aa6ed",
                   "name": "source",
                   "type": [
@@ -28436,8 +28230,20 @@
             "objID": "12d7097c-f439-493e-bd35-702849bc6282",
             "name": "CALibration:POINt:LEVel",
             "tags": "calibration",
-            "description": "Sets the level of the selected value while calibrating: the output is set to it (not calibrated), or it is the value applied to the input.",
+            "description": "Starts with a point of the selected value and sets its level: the output is set to it (not calibrated). The point needs its value again, `CALibration:POINt:DATA`. The first of these commands of a value starts its new points, both have to be set then.\n\nError 104 if no value of the channel is selected.",
             "parameters": [
+              {
+                "objID": "993eeced-5140-4b81-81f4-925c4160bef1",
+                "name": "point",
+                "type": [
+                  {
+                    "objID": "fdadff7e-07bc-4092-ba0a-1cd97fc7fc89",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Point number, `1` or `2`, error -224 for another number."
+              },
               {
                 "objID": "a4c7b267-fb46-47c5-8de1-3e9867d02ee5",
                 "name": "level",
@@ -28467,7 +28273,7 @@
             "objID": "efda00ca-223c-4ae8-b285-5e61698bfa83",
             "name": "CALibration:POINt:LEVel?",
             "tags": "calibration",
-            "description": "The level of the selected value.",
+            "description": "The level of the selected value now.",
             "parameters": [],
             "response": {
               "objID": "7ac38a1f-c2f5-4f57-bd7a-fe8adf8ccbd8",
@@ -28478,7 +28284,7 @@
                 }
               ],
               "items": [],
-              "description": "Level in the unit of the value."
+              "description": "Level in the unit of the value, `NaN` if no value of the channel is selected."
             },
             "addressing": {
               "objID": "c2fa865a-f9ac-468f-961e-0cbe3bbe9d46",
@@ -28490,7 +28296,7 @@
             "objID": "d33a3a70-a4c3-43c8-ae1d-d3c59bb9497b",
             "name": "CALibration:POINt:DATA",
             "tags": "calibration",
-            "description": "Adds the point at the level of the selected value, or replaces the point at that level. The value is the measured value.",
+            "description": "Sets the measured value of the point started with `CALibration:POINt:LEVel` (error 104 otherwise).",
             "parameters": [
               {
                 "objID": "45fb36a9-6e11-4548-8ac0-49e7d4699335",
@@ -28521,8 +28327,21 @@
             "objID": "9b4ee88b-cd5b-4864-953a-f4699446c187",
             "name": "CALibration:POINt:DELete",
             "tags": "calibration",
-            "description": "Deletes the point at the level of the selected value.",
-            "parameters": [],
+            "description": "Drops the new points of the value, it keeps its saved calibration.",
+            "parameters": [
+              {
+                "objID": "693d2931-b538-47f2-894b-52cb924b84e6",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "4fe7a4cf-9388-4646-bbbd-820f7fca2f52",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Index in `CALibration:VALue:CATalog?`. Without it the selected value (`CALibration:VALue`), or `0` if none is selected."
+              }
+            ],
             "response": {
               "objID": "5dd6f6c0-f112-4c3b-9301-a4c28bb8e1a5",
               "type": [],
@@ -28539,19 +28358,19 @@
             "objID": "979c131c-9129-496c-a933-01379cce3974",
             "name": "CALibration:POINt:CATalog?",
             "tags": "calibration",
-            "description": "Points of the value sorted by the level, the level and the measured value of each point: the edited points while calibrating, otherwise the saved calibration (no points if the value is not calibrated).",
+            "description": "The two points of the value, the level and the measured value of each: the new points while calibrating, otherwise the points of the saved calibration. Without either, the levels to start with while calibrating, and no points otherwise.",
             "parameters": [
               {
-                "objID": "124cd8e1-9b47-4910-b1c3-2cfcbff8bd67",
+                "objID": "674bd22b-1f76-43a4-9c44-668047ef25ba",
                 "name": "value",
                 "type": [
                   {
-                    "objID": "61c6b56b-15c0-4f8a-a1f8-31f1c9f48bda",
+                    "objID": "c5fa9c9d-85b1-44cd-85e4-2fdb1dc87493",
                     "type": "nr1"
                   }
                 ],
                 "isOptional": true,
-                "description": "Index in `CALibration:VALue:CATalog?`, the selected value (`CALibration:VALue`) if not given"
+                "description": "Index in `CALibration:VALue:CATalog?`. Without it the selected value (`CALibration:VALue`), or `0` if none is selected."
               }
             ],
             "response": {
@@ -28564,7 +28383,7 @@
               ],
               "repeat": "list",
               "items": [],
-              "description": "Two numbers for each point, the level and the measured value, in the order of the points."
+              "description": "Two numbers for each point, the level and the measured value.\n\n`NaN` for a value not set yet."
             },
             "addressing": {
               "objID": "9f6c45dd-c7a5-4159-b8aa-498164aa518d",
@@ -28576,7 +28395,7 @@
             "objID": "0e3874e8-046d-4117-b59d-361a51da2068",
             "name": "CALibration:POINt:MEASure?",
             "tags": "calibration",
-            "description": "The selected value measured by the module now (not calibrated while calibrating).",
+            "description": "The value the module measures now, not calibrated while the value is selected.",
             "parameters": [],
             "response": {
               "objID": "fe4faa43-3c37-42af-a776-05f9026cd480",
@@ -28587,7 +28406,7 @@
                 }
               ],
               "items": [],
-              "description": "The measured value in the unit of the value."
+              "description": "The measured value in the unit of the value, `NaN` if no value is selected."
             },
             "addressing": {
               "objID": "a4e9ccde-cdd1-4800-ba34-172e8c56af37",
@@ -28599,8 +28418,21 @@
             "objID": "e46c442c-90eb-448e-810b-cb98e8f4413b",
             "name": "CALibration:DATE?",
             "tags": "calibration",
-            "description": "Date of the saved calibration, seconds since 1970 (`0` if unknown).",
-            "parameters": [],
+            "description": "Date of the saved calibration.",
+            "parameters": [
+              {
+                "objID": "2d6412fd-b11b-4ec6-92a8-c7b482edddbe",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "30af80e4-fe1e-4ab1-93b3-141d4e7377ed",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Index in `CALibration:VALue:CATalog?`. Without it the selected value (`CALibration:VALue`), or `0` if none is selected."
+              }
+            ],
             "response": {
               "objID": "e63086bc-30e7-4b10-b2d8-3483061f1405",
               "type": [

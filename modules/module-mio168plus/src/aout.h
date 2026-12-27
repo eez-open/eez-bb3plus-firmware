@@ -71,6 +71,10 @@ bool aout_set_voltage_range(uint8_t channel, uint8_t range); // DAC7760 only
 uint8_t aout_get_current_range(uint8_t channel);
 bool aout_set_current_range(uint8_t channel, uint8_t range); // DAC7760 only
 
+// of the ranges of AOUT1 and AOUT2
+void aout_get_voltage_range_limits(uint8_t range, float *min, float *max);
+void aout_get_current_range_limits(uint8_t range, float *min, float *max);
+// of the range in use
 void aout_get_voltage_limits(uint8_t channel, float *min, float *max);
 void aout_get_current_limits(uint8_t channel, float *min, float *max); // DAC7760 only
 

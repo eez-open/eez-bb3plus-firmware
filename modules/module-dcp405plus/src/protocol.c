@@ -267,10 +267,10 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         value->i32 = channel_state.current_range_selection_mode;
         return true;
     case MODULE_FIELD_CAL_ENABLED:
-        if (value->b != channel_state.cal_enabled) {
+        if (value->b != cal_get_state()) {
             cal_set_state(value->b);
         }
-        value->b = channel_state.cal_enabled;
+        value->b = cal_get_state();
         return true;
     // transient settings, the trigger modes can be changed only while the
     // trigger is idle (error 308 in the SCPI commands, see "Trigger" in
@@ -373,7 +373,7 @@ static void update_fields(void) {
     module_fields.rprog = channel_is_rprog(CH_RESOURCE_U);
     module_fields.iprog = channel_is_rprog(CH_RESOURCE_I);
     module_fields.current_range_selection = channel_state.current_range_selection_mode;
-    module_fields.cal_enabled = channel_state.cal_enabled;
+    module_fields.cal_enabled = cal_get_state();
 
     module_fields.u.trigger_mode = channel_state.trigger_mode[CH_RESOURCE_U];
     module_fields.i.trigger_mode = channel_state.trigger_mode[CH_RESOURCE_I];
