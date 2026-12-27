@@ -313,15 +313,20 @@ public:
     const ValueInfo &getInfo() { return m_info; }
     const std::vector<Point> &getPoints() { return m_points; }
 
+    float getSuggestedLevel(int pointIndex) { return m_suggestedLevels[pointIndex]; }
+
     // the point of the step
+    float getSuggestedLevel() { return isPointStep() ? getSuggestedLevel(getPointIndex()) : NAN; }
+    // of an input: what the meter shows, NAN until it is entered
     float getLevel() { return isPointStep() ? getPoint().level : NAN; }
     void enterLevel();
-    float getSuggestedLevel() { return isPointStep() ? m_suggestedLevels[getPointIndex()] : NAN; }
-    // what the meter shows
+    // of an output: what the meter shows
     float getEnteredValue() { return isPointStep() ? getPoint().value : NAN; }
     void enterValue();
     // what an input measures now
     float getReading() { return m_reading; }
+    // what the meter shows
+    bool isMeterEntered() { return isPointStep() && !isnan(m_info.isInput ? getPoint().level : getPoint().value); }
 
     struct Note {
         std::string text;
@@ -367,6 +372,16 @@ private:
 
 static CalibrationValuePage g_valuePage;
 
+// The user applies a level like 1 V, not the 1.0023 V of the saved calibration.
+static float roundAppliedLevel(float level, const ValueInfo &info) {
+    if (level == 0) {
+        return 0;
+    }
+    // two digits
+    float precision = powf(10, floorf(log10f(fabsf(level))) - 1);
+    return clamp(roundPrec(level, precision), info.min, info.max);
+}
+
 // of the keypad for what the meter shows
 static const char *getMeterLabel(const ValueInfo &info) {
     return info.unit == UNIT_AMPER ? "Ammeter" : "Voltmeter";
@@ -397,7 +412,8 @@ bool CalibrationValuePage::load(int listIndex) {
     m_info = info;
     m_points = points;
     for (int i = 0; i < NUM_POINTS; i++) {
-        m_suggestedLevels[i] = m_points[i].level;
+        float level = m_points[i].level;
+        m_suggestedLevels[i] = m_info.isInput ? roundAppliedLevel(level, m_info) : level;
         m_points[i].value = NAN;
     }
     m_hadNewPoints = value.state == calibration::VALUE_STATE_NEW_POINTS;
@@ -419,7 +435,7 @@ void CalibrationValuePage::pageClosed() {
 }
 
 int CalibrationValuePage::getDirty() {
-    return isPointStep() && (m_step == STEP_SECOND_POINT || m_hadNewPoints || !isnan(getPoint().value));
+    return isPointStep() && (m_step == STEP_SECOND_POINT || m_hadNewPoints || isMeterEntered());
 }
 
 // The calibration of the value ends without its points.
@@ -434,7 +450,12 @@ void CalibrationValuePage::dropPoints() {
 }
 
 bool CalibrationValuePage::startPoint(int pointIndex) {
-    if (showError(calibration::setLevel(m_value, pointIndex, m_points[pointIndex].level))) {
+    Point &point = m_points[pointIndex];
+    if (m_info.isInput) {
+        // each time the user has to apply the level and enter what the meter shows
+        point = Point();
+    }
+    if (showError(calibration::setLevel(m_value, pointIndex, m_info.isInput ? m_suggestedLevels[pointIndex] : point.level))) {
         return false;
     }
     m_step = (Step)(STEP_FIRST_POINT + pointIndex);
@@ -475,7 +496,7 @@ bool CalibrationValuePage::canGoToNextStep() {
     if (m_step == STEP_CONNECT) {
         return true;
     }
-    if (!isPointStep() || isnan(getValueNow()) || !isModeRight()) {
+    if (!isMeterEntered() || isnan(getValueNow()) || !isModeRight()) {
         return false;
     }
     return m_step == STEP_FIRST_POINT || isDifferentFromFirstPoint();
@@ -528,7 +549,8 @@ void CalibrationValuePage::startKeypad(const char *label, float value, float min
 void CalibrationValuePage::enterLevel() {
     if (isPointStep()) {
         const char *label = m_info.isInput ? getMeterLabel(m_info) : m_info.unit == UNIT_AMPER ? "Set current" : "Set voltage";
-        startKeypad(label, getPoint().level, m_info.min, m_info.max, onLevelEntered);
+        float level = isnan(getPoint().level) ? getSuggestedLevel() : getPoint().level;
+        startKeypad(label, level, m_info.min, m_info.max, onLevelEntered);
     }
 }
 
@@ -626,7 +648,7 @@ CalibrationValuePage::Note CalibrationValuePage::getNote() {
     if (m_info.isInput && isnan(value)) {
         return { "The input has no reading.", true };
     }
-    if (m_step == STEP_SECOND_POINT && !isnan(value) && !isDifferentFromFirstPoint()) {
+    if (m_step == STEP_SECOND_POINT && isMeterEntered() && !isDifferentFromFirstPoint()) {
         return {
             m_info.isInput ?
                 "The reading is almost the same as at the first point. Apply the value of this point." :
@@ -634,7 +656,7 @@ CalibrationValuePage::Note CalibrationValuePage::getNote() {
             true
         };
     }
-    if (!isnan(value) && fabsf(value - getPoint().level) > range * 0.05f) {
+    if (isMeterEntered() && fabsf(value - getPoint().level) > range * 0.05f) {
         return {
             m_info.isInput ?
                 "The reading is far from the applied value. Check the connection and the value." :
@@ -845,17 +867,16 @@ void data_calibration_connect_text(DataOperationEnum operation, const WidgetCurs
         return;
     }
     const ValueInfo &info = g_valuePage.getInfo();
-    const std::vector<Point> &points = g_valuePage.getPoints();
     std::string terminals = getTerminals(g_valuePage.getValue());
     std::string meter = getMeter(info);
-    std::string levels = formatShort(points[0].level, info) + " and " + formatShort(points[1].level, info);
+    std::string levels = formatShort(g_valuePage.getSuggestedLevel(0), info) + " and " + formatShort(g_valuePage.getSuggestedLevel(1), info);
 
     std::string text = "1. Let the module and the " + meter + " warm up.\n2. Disconnect everything from " + terminals + ".\n3. ";
     if (info.isInput) {
         text += info.unit == UNIT_AMPER ?
             "Connect an adjustable current source to " + terminals + ", with an ammeter in series." :
             "Connect an adjustable voltage source to " + terminals + ", with a voltmeter in parallel.";
-        text += "\n\nYou need about " + levels + ".";
+        text += "\n\nYou need " + levels + ".";
     } else {
         text += "Connect the " + meter + " directly to " + terminals + ", without a load.";
         text += "\n\nThe output is set after you press Next, to " + levels + ".";
@@ -869,11 +890,12 @@ void data_calibration_level_instruction(DataOperationEnum operation, const Widge
     std::string text;
     if (info.isInput) {
         float level = g_valuePage.getSuggestedLevel();
-        std::string about = "about " + formatShort(level, info) + " and enter here exactly what the " + getMeter(info) + " shows.";
+        std::string levelText = formatShort(level, info);
+        std::string enterText = "enter here exactly what the " + std::string(getMeter(info)) + " shows.";
         text =
-            level != 0 ? "Apply " + about :
-            info.unit == UNIT_AMPER ? "Disconnect the source, or apply " + about :
-            "Short the input, or apply " + about;
+            level != 0 ? "Apply " + levelText + " and " + enterText :
+            info.unit == UNIT_AMPER ? "Disconnect the source, or apply " + levelText + ", and " + enterText :
+            "Short the input, or apply " + levelText + ", and " + enterText;
     } else {
         text = "The output is set to this " + std::string(getQuantity(info)) + ". Tap it if you need another one.";
     }
@@ -888,9 +910,13 @@ void data_calibration_value_instruction(DataOperationEnum operation, const Widge
     );
 }
 
+static Value makeEnteredQuantity(float number) {
+    return isnan(number) ? Value("Enter") : makeQuantity(number, g_valuePage.getInfo());
+}
+
 void data_calibration_level(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = makeQuantity(g_valuePage.getLevel(), g_valuePage.getInfo());
+        value = makeEnteredQuantity(g_valuePage.getLevel());
     }
 }
 
@@ -902,14 +928,13 @@ void data_calibration_is_input(DataOperationEnum operation, const WidgetCursor &
 
 void data_calibration_entered_value(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        float enteredValue = g_valuePage.getEnteredValue();
-        value = isnan(enteredValue) ? Value("Enter") : makeQuantity(enteredValue, g_valuePage.getInfo());
+        value = makeEnteredQuantity(g_valuePage.getEnteredValue());
     }
 }
 
 void data_calibration_is_value_entered(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = !isnan(g_valuePage.getEnteredValue());
+        value = g_valuePage.isMeterEntered();
     }
 }
 

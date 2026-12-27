@@ -193,9 +193,13 @@ static float get_max_level(uint8_t channel) {
     return is_ain(channel) ? ain_get_full_scale(channel - CHANNEL_AIN1) : AOUT_MAX;
 }
 
+static bool is_100v(uint8_t channel) {
+    return is_ain(channel) && channel - CHANNEL_AIN1 < AIN_NUM_100V;
+}
+
 void cal_get_value_name(uint8_t channel, uint8_t value, char *name, size_t size) {
     (void)value;
-    snprintf(name, size, "Voltage 0 - %d V", is_ain(channel) && channel - CHANNEL_AIN1 < AIN_NUM_100V ? 100 : 10);
+    snprintf(name, size, "Voltage 0 - %d V", is_100v(channel) ? 100 : 10);
 }
 
 // of the levels and values
@@ -256,17 +260,19 @@ static bool is_complete(const draft_t *draft) {
     return draft->edited && !isnan(draft->points[0].value) && !isnan(draft->points[1].value);
 }
 
-// The levels before the user sets them: 10 % and 90 % of the range, the analog
-// inputs up to 50 V, a safe voltage.
+static const float aout_default_levels[2] = { 0.1f, 9.9f };
+static const float ain_10v_default_levels[2] = { 1, 9 };
+// up to 50 V, a safe voltage
+static const float ain_100v_default_levels[2] = { 5, 50 };
+
+// The levels before the user sets them.
 static void get_default_levels(uint8_t channel, float levels[2]) {
-    if (is_aout(channel)) {
-        levels[0] = 0.1f;
-        levels[1] = 9.9f;
-        return;
-    }
-    float max = get_max_level(channel);
-    levels[0] = max > 50 ? 5 : 0.1f * max;
-    levels[1] = max > 50 ? 50 : 0.9f * max;
+    const float *defaults =
+        is_aout(channel) ? aout_default_levels :
+        is_100v(channel) ? ain_100v_default_levels :
+        ain_10v_default_levels;
+    levels[0] = defaults[0];
+    levels[1] = defaults[1];
 }
 
 // The new points, else the saved ones, else (while calibrating) the default levels.

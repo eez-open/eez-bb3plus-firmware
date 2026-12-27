@@ -2592,8 +2592,8 @@
         "name": "calibration_level",
         "tags": "calibration",
         "description": "the value set, or applied to an input",
-        "type": "float",
-        "defaultValue": "0.1",
+        "type": "string",
+        "defaultValue": "\"0.1000 V\"",
         "native": true
       },
       {
@@ -2618,6 +2618,7 @@
         "objID": "0041fe17-11d8-4838-b594-8bb009d1ed6d",
         "name": "calibration_is_value_entered",
         "tags": "calibration",
+        "description": "what the meter shows is entered: the value of an output, the level of an input",
         "type": "boolean",
         "defaultValue": "false",
         "native": true
@@ -40734,7 +40735,7 @@
                             },
                             {
                               "objID": "b7e326ab-242a-4bf6-ab34-50a540ba869c",
-                              "type": "DisplayData",
+                              "type": "Text",
                               "left": 536,
                               "top": 7,
                               "width": 216,
@@ -40742,6 +40743,13 @@
                               "customInputs": [],
                               "customOutputs": [],
                               "data": "calibration_level",
+                              "variantRules": [
+                                {
+                                  "objID": "c98745f0-b887-4657-b7f4-31de80e0cc3a",
+                                  "variant": "selected",
+                                  "condition": "calibration_is_input && !calibration_is_value_entered"
+                                }
+                              ],
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "b2ac6f69-8efa-41e7-8dfd-55347317c9d8",
@@ -40760,20 +40768,8 @@
                                   "userData": 0
                                 }
                               ],
-                              "displayOption": 0,
-                              "refreshRate": "",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "09ba9473-33cf-443f-8f52-ec8f1a80e08e",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "unitStyle": {
-                                "isStateStyle": false,
-                                "objID": "de83f55e-a873-429c-a775-1529c715f4ce",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
+                              "text": "",
+                              "fitToContent": "none"
                             }
                           ],
                           "layout": "static"

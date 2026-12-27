@@ -109,11 +109,15 @@ test("calibration: the commands need the calibration and a selected value", { sl
     assert.equal(await bb3.queryInt("CAL:VAL?"), NO_VALUE);
     await bb3.expectError("CAL:POIN:LEV 1,1", ERROR_BAD_SEQUENCE);
     await bb3.expectError("CAL:VAL 1", -224);
-    // the levels to start with
-    const suggested = await numbers(bb3, "CAL:POIN:CAT?");
-    assert.equal(suggested.length, 4);
-    assertNear(suggested[0], 0.1);
-    assert.ok(isNaN(suggested[1]) && isNaN(suggested[3]));
+    // the levels to start with: AIN1 (100 V), AIN3 and AIN8 (10 V), AOUT1
+    for (const [channel, first, second] of [[203, 5, 50], [205, 1, 9], [210, 1, 9], [211, 0.1, 9.9]]) {
+        await bb3.write(`INST:SEL (@${channel})`);
+        const suggested = await numbers(bb3, "CAL:POIN:CAT?");
+        assert.equal(suggested.length, 4);
+        assertNear(suggested[0], first);
+        assertNear(suggested[2], second);
+        assert.ok(isNaN(suggested[1]) && isNaN(suggested[3]));
+    }
 
     await bb3.write("CAL:VAL 0");
     assert.equal(await bb3.queryInt("CAL:VAL?"), 0);

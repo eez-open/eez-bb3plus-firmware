@@ -149,23 +149,27 @@ test("calibration GUI: several inputs of the BIO2210 with one remark", { ...opti
     await touch(bb3, NEXT);
     assert.equal(await bb3.queryInt("CAL:VAL?"), 0);
 
-    // the voltmeter shows 1.1 V, the input measures 1 V
+    // Next does nothing until what the voltmeter shows is entered
     await apply(111, 1);
-    await enterOn(bb3, LEVEL, "1.1");
+    await next(bb3);
+    await bb3.write(AIN3);
+    let taken = await points(bb3);
+    assert.ok(isNaN(taken[1]), "the first point is not measured");
+    // the voltmeter shows 1.1023 V, the input measures 1 V
+    await enterOn(bb3, LEVEL, "1.1023");
     await next(bb3);
 
     // the voltage was not changed: Next does nothing
-    await bb3.write(AIN3);
-    await enterOn(bb3, LEVEL, "9.9");
+    await enterOn(bb3, LEVEL, "9.9012");
     await next(bb3);
-    let taken = await points(bb3);
+    taken = await points(bb3);
     assertNear(taken[1], 1, { abs: 0.01 });
     assert.ok(isNaN(taken[3]), "the second point is not measured");
     await apply(111, 9);
     await next(bb3);
     await bb3.write(AIN3);
     taken = await points(bb3);
-    taken.forEach((value, i) => assertNear(value, [1.1, 1, 9.9, 9][i], { abs: 0.01 }));
+    taken.forEach((value, i) => assertNear(value, [1.1023, 1, 9.9012, 9][i], { abs: 0.01 }));
     assert.equal(await bb3.queryInt("CAL:VAL?"), NO_VALUE);
 
     // the next one without going back to the list
@@ -198,6 +202,18 @@ test("calibration GUI: several inputs of the BIO2210 with one remark", { ...opti
     assert.deepEqual(await states(bb3), [CALIBRATED]);
     await touch(bb3, BACK_ICON);
     await expectPage(bb3, PAGE.CALIBRATION, "the calibration of the module");
+
+    // calibrated again: about the same points, but not 1.1023 V, and to be entered again
+    await startCalibration(bb3);
+    await touch(bb3, sessionTile(2));
+    await touch(bb3, NEXT);
+    await bb3.write(AIN3);
+    assertNear(await bb3.queryFloat("CAL:POIN:LEV?"), 1.1);
+    await apply(111, 1);
+    await next(bb3);
+    await bb3.write(AIN3);
+    assert.ok(isNaN((await points(bb3))[1]), "the first point is not measured");
+    await bb3.write('CAL OFF,""');
     assert.deepEqual(await bb3.errors(), []);
 });
 
