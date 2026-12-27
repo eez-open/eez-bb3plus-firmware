@@ -25,7 +25,6 @@
 extern I2C_HandleTypeDef hi2c1;
 
 #define EEPROM_I2C_ADDRESS 0xA0 // 1010 000x
-#define EEPROM_PAGE_SIZE 32
 #define EEPROM_TIMEOUT_MS 20
 
 // The write cycle ends when the EEPROM acknowledges its address again. The
@@ -59,7 +58,7 @@ bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
     const uint8_t *p = (const uint8_t *)data;
     while (size > 0) {
         // a write can't cross a page boundary
-        uint16_t chunk = EEPROM_PAGE_SIZE - (address % EEPROM_PAGE_SIZE);
+        uint16_t chunk = HW_EEPROM_PAGE_SIZE - (address % HW_EEPROM_PAGE_SIZE);
         if (chunk > size) {
             chunk = size;
         }

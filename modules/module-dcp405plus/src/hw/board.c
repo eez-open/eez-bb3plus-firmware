@@ -23,8 +23,20 @@ global_vars_t global_vars;
 ////////////////////////////////////////////////////////////////////////////////
 // Measurements for DIAG:INFO:ADC? and DIAG:INFO:CPU?
 
-// main loop iterations (board_tick), for the CPU load
+// main loop iterations (board_tick), for the CPU load, and the longest one in the
+// second that runs
 static uint32_t main_loop_count;
+static uint32_t longest_loop_cycles;
+
+static void count_loop(void) {
+    static uint32_t last_cycles;
+    uint32_t cycles = DWT->CYCCNT;
+    if (cycles - last_cycles > longest_loop_cycles) {
+        longest_loop_cycles = cycles - last_cycles;
+    }
+    last_cycles = cycles;
+    main_loop_count++;
+}
 
 // Updates the measured rates (the power channel measurement is in channel.c).
 static void update_measurements(void) {
@@ -63,6 +75,8 @@ static void update_measurements(void) {
         global_vars.diag.usb_isr = (uint16_t)((uint64_t)(usb_isr_cycles - last_usb_isr_cycles) * 1000U / cycles);
         global_vars.diag.usb_build = (uint16_t)((uint64_t)(usb_build_cycles - last_usb_build_cycles) * 1000U / cycles);
         global_vars.diag.loops_per_second = (main_loop_count - last_loops) * 1000U / elapsed;
+        global_vars.diag.longest_loop_us = longest_loop_cycles / (SystemCoreClock / 1000000U);
+        longest_loop_cycles = 0;
 
         last_adc_isr_cycles = adc_isr_cycles;
         last_usb_isr_cycles = usb_isr_cycles;
@@ -80,6 +94,8 @@ void board_init(void) {
     DCB->DEMCR |= DCB_DEMCR_TRCENA_Msk;
     DWT->CYCCNT = 0;
     DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+
+    mcu_init();
 
     adc_init(CH_MON_READING_RATE_DEFAULT);
 
@@ -102,7 +118,7 @@ void board_init(void) {
 }
 
 void board_tick(void) {
-    main_loop_count++;
+    count_loop();
 
     ioexp_tick();
 

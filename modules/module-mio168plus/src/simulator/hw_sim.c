@@ -74,10 +74,53 @@ response to the assets request frame.
 //                        at the half of it), default 0 - off
 //   <NAME>_FRAME_LIMIT   at most this many bytes of each frame are used
 //                        (a slower link than the real one), default 0 - all
+//
+// The faults on the Diagnostics page, default 0 - off. They change only what the
+// diagnostics see (hw_get_diag), the EEPROM and the alarms:
+//   <NAME>_NO_AFE        there is no AFE board
+//   <NAME>_DIN_FAULT     1 no answer from the I/O expander of DIN, 2 it lost its
+//                        configuration
+//   <NAME>_DOUT_FAULT    no answer from the switch of DOUT
+//   <NAME>_DAC_ALARM     the alarm of the DAC7760
+//   <NAME>_AFE_FAULT     bits: 1 no answer from the I/O expander of the AFE3+, 2 no
+//                        answer from its relay driver
+//   <NAME>_AMPLIFIER_FAULT  bits: the fault outputs of the isolated amplifiers of 1
+//                        AIN1, 2 AIN2
+//   <NAME>_ADC_FAULT     1 the ADC doesn't take its registers, 2 it is started again
+//                        all the time
+//   <NAME>_EEPROM_FAULT  1 no answer from the EEPROM, 2 it doesn't write
+//   <NAME>_VDDA          the supply of the MCU in V, default 3.3
+//   <NAME>_CRASH         the firmware crashed before the start
 
 static double adc_ppm;
 static double test_sine_hz;
 static double test_din_hz;
+
+static struct {
+    bool no_afe;
+    int din;
+    bool dout;
+    bool dac_alarm;
+    int afe;
+    int amplifiers;
+    int adc;
+    int eeprom;
+    float vdda;
+    bool crash;
+} faults;
+
+static void read_faults(void) {
+    faults.no_afe = bb3_sim_get_env_number("_NO_AFE") != 0;
+    faults.din = (int)bb3_sim_get_env_number("_DIN_FAULT");
+    faults.dout = bb3_sim_get_env_number("_DOUT_FAULT") != 0;
+    faults.dac_alarm = bb3_sim_get_env_number("_DAC_ALARM") != 0;
+    faults.afe = (int)bb3_sim_get_env_number("_AFE_FAULT");
+    faults.amplifiers = (int)bb3_sim_get_env_number("_AMPLIFIER_FAULT");
+    faults.adc = (int)bb3_sim_get_env_number("_ADC_FAULT");
+    faults.eeprom = (int)bb3_sim_get_env_number("_EEPROM_FAULT");
+    faults.vdda = (float)bb3_sim_get_env_number("_VDDA");
+    faults.crash = bb3_sim_get_env_number("_CRASH") != 0;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 // Simulated hardware: replaces the STM32 drivers (the files CMakeLists.txt
@@ -113,8 +156,8 @@ bool hw_adc_set_gain(uint8_t channel, uint8_t gain) {
     return true;
 }
 
-// IOEXP1: DIN, port 1 outputs; AFE3+ is detected (AFE_ID0 = 1, AFE_ID1 = 0),
-// DAC alarm is not active (high)
+// IOEXP1: DIN, port 1 outputs; AFE3+ is detected (AFE_ID0 = 1, AFE_ID1 = 0), or no
+// AFE (both 1), DAC alarm is low active
 static uint8_t din_state;
 static uint8_t ioexp1_outputs;
 
@@ -143,7 +186,7 @@ uint8_t hw_ioexp1_get_outputs(void) {
 }
 
 bool hw_ioexp1_read_inputs(uint8_t *inputs) {
-    *inputs = ioexp1_outputs | IOEXP1_AFE_ID0 | IOEXP1_DAC_ALARM;
+    *inputs = ioexp1_outputs | IOEXP1_AFE_ID0 | (faults.no_afe ? IOEXP1_AFE_ID1 : 0) | (faults.dac_alarm ? 0 : IOEXP1_DAC_ALARM);
     return true;
 }
 
@@ -159,7 +202,7 @@ uint8_t hw_dout_get(void) {
     return dout_state;
 }
 
-// AFE3 IOEXP and relay driver, DIAG inputs high (no fault)
+// AFE3 IOEXP and relay driver, DIAG inputs are low active
 static uint8_t afe3_ioexp_outputs;
 static uint8_t afe3_relay_outputs;
 
@@ -178,7 +221,7 @@ uint8_t hw_afe3_ioexp_get_outputs(void) {
 }
 
 bool hw_afe3_ioexp_read_diag(uint8_t *diag) {
-    *diag = AFE3_IOEXP_DIAG_1 | AFE3_IOEXP_DIAG_2;
+    *diag = (faults.amplifiers & 1 ? 0 : AFE3_IOEXP_DIAG_1) | (faults.amplifiers & 2 ? 0 : AFE3_IOEXP_DIAG_2);
     return true;
 }
 
@@ -203,11 +246,14 @@ static uint8_t eeprom_data[HW_EEPROM_SIZE];
 static bb3_sim_eeprom_t eeprom;
 
 bool hw_eeprom_read(uint16_t address, void *data, uint16_t size) {
-    return bb3_sim_eeprom_read(&eeprom, address, data, size);
+    return faults.eeprom != 1 && bb3_sim_eeprom_read(&eeprom, address, data, size);
 }
 
 bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
-    return bb3_sim_eeprom_write(&eeprom, address, data, size);
+    if (faults.eeprom == 1) {
+        return false;
+    }
+    return faults.eeprom == 2 || bb3_sim_eeprom_write(&eeprom, address, data, size);
 }
 
 // The unique device ID, from the instance name, so the module in each slot
@@ -462,6 +508,64 @@ static void update_inputs(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Diagnostics (diag.c)
+
+// the passes of the main loop (transmit)
+static struct {
+    uint64_t last_us;
+    uint64_t period_start_us;
+    uint32_t count;
+    uint32_t longest_us;
+    uint32_t per_second;
+    uint32_t last_longest_us;
+} loop;
+
+static void count_loop(void) {
+    uint64_t now_us = bb3_sim_time_us();
+    uint32_t us = (uint32_t)(now_us - loop.last_us);
+    loop.last_us = now_us;
+    loop.count++;
+    if (us > loop.longest_us) {
+        loop.longest_us = us;
+    }
+    if (now_us - loop.period_start_us >= 1000000U) {
+        loop.per_second = (uint32_t)((uint64_t)loop.count * 1000000U / (now_us - loop.period_start_us));
+        loop.last_longest_us = loop.longest_us;
+        loop.period_start_us = now_us;
+        loop.count = 0;
+        loop.longest_us = 0;
+    }
+}
+
+void hw_get_diag(hw_diag_t *diag) {
+    static uint32_t num_adc_restarts;
+
+    memset(diag, 0, sizeof(*diag));
+    diag->din_ok = faults.din == 0;
+    diag->din_conf = faults.din == 1 ? 0 : faults.din == 2 ? 0xFF3F : 0xFF38;
+    diag->dac_alarm = faults.dac_alarm;
+    diag->dout_ok = !faults.dout;
+    if (ain_is_afe_present()) {
+        diag->afe_ioexp_ok = !(faults.afe & 1);
+        diag->afe_ioexp_conf = diag->afe_ioexp_ok ? 0xC03F : 0;
+        diag->afe_relays_ok = !(faults.afe & 2);
+        diag->amplifier_faults = diag->afe_ioexp_ok ? (uint8_t)faults.amplifiers : 0;
+    }
+    diag->adc_failed = faults.adc == 1;
+    diag->adc_restarts = faults.adc == 2 ? ++num_adc_restarts : 0;
+    diag->vdda = faults.vdda > 0 ? faults.vdda : 3.3f;
+    diag->temperature = 43.0f;
+    if (faults.crash) {
+        diag->reset = HW_RESET_CRASH;
+        diag->pc = 0x08001234;
+        diag->lr = 0x08005678;
+        diag->fault = 0x00008200;
+    }
+    diag->loops_per_second = loop.per_second;
+    diag->longest_loop_us = loop.last_longest_us;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Module library
 
 // The link with BB3+ (protocol.c, bb3-module.h), and the frame to be sent in
@@ -483,6 +587,7 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     adc_ppm = bb3_sim_get_env_number("_ADC_PPM");
     test_sine_hz = bb3_sim_get_env_number("_TEST_SINE_HZ");
     test_din_hz = bb3_sim_get_env_number("_TEST_DIN_HZ");
+    read_faults();
     double frame_limit = bb3_sim_get_env_number("_FRAME_LIMIT");
     if (frame_limit > 0) {
         sim_link.exchange.frame_limit = (uint32_t)frame_limit;
@@ -501,6 +606,9 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     rate_start_seq = 0;
     reading_seq = 0;
     funcgen_samples = 0;
+    memset(&loop, 0, sizeof(loop));
+    loop.last_us = adc_start_us;
+    loop.period_start_us = adc_start_us;
 
     // the inputs and outputs and the runtime, as on the board (board_init)
     return module_init();
@@ -518,6 +626,7 @@ static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) 
 
     // main loop of the firmware (board_tick), the response goes in the next
     // frame
+    count_loop();
     take_readings(bb3_sim_time_us());
     module_tick();
 

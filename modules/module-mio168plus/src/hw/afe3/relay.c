@@ -37,6 +37,10 @@ bool hw_afe3_relay_init(void) {
     return tle7500x_init(AFE3_RELAY_CS_CODE);
 }
 
+bool afe3_relay_check(void) {
+    return tle7500x_check(AFE3_RELAY_CS_CODE);
+}
+
 bool hw_afe3_relay_set_outputs(uint8_t outputs) {
     outputs &= OUTPUTS_MASK;
     if (!tle7500x_write_outputs(AFE3_RELAY_CS_CODE, outputs)) {

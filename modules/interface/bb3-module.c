@@ -150,12 +150,13 @@ static void (*bb3_traces_put)(bb3_writer_t *writer, bb3_link_t *link);
 //                        value does, and is never 0 after the first
 //                        comparison.
 //   bb3_field_update_ms  when a field with an update period was last
-//                        compared
+//                        compared, the low 16 bits of the time: the periods
+//                        are shorter
 static uint8_t *bb3_fields;
 static uint8_t *bb3_last_fields;
 static const bb3_field_def_t *bb3_field_defs;
 static uint8_t *bb3_field_versions;
-static uint32_t *bb3_field_update_ms;
+static uint16_t *bb3_field_update_ms;
 static uint16_t bb3_num_fields;
 static uint16_t bb3_fields_scan_period_ms;
 static bool bb3_fields_scanned;
@@ -289,10 +290,10 @@ static void bb3_update_fields(void) {
     for (uint16_t i = 0; i < bb3_num_fields; i++) {
         const bb3_field_def_t *def = &bb3_field_defs[i];
         bool first = bb3_field_versions[i] == 0;
-        if (!first && def->update_period_ms != 0 && now - bb3_field_update_ms[i] < def->update_period_ms) {
+        if (!first && def->update_period_ms != 0 && (uint16_t)(now - bb3_field_update_ms[i]) < def->update_period_ms) {
             continue;
         }
-        bb3_field_update_ms[i] = now;
+        bb3_field_update_ms[i] = (uint16_t)now;
 
         uint8_t *p = bb3_field_ptr(i);
         uint8_t *last = bb3_last_field_ptr(i);

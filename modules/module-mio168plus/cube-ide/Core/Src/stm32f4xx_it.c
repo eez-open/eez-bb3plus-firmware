@@ -54,6 +54,11 @@
 
 // the end of the ADC reading, without HAL (mio168/afe3/adc.c)
 void adc_dma_rx_irq(void);
+// fault.c: keeps where the firmware crashed
+void fault_on_nmi(void);
+// The registers of the interrupted code are on the stack: no code of the compiler
+// before they are taken
+void HardFault_Handler(void) __attribute__((naked));
 
 /* USER CODE END 0 */
 
@@ -80,9 +85,7 @@ void NMI_Handler(void)
 
   /* USER CODE END NonMaskableInt_IRQn 0 */
   /* USER CODE BEGIN NonMaskableInt_IRQn 1 */
-   while (1)
-  {
-  }
+  fault_on_nmi();
   /* USER CODE END NonMaskableInt_IRQn 1 */
 }
 
@@ -92,7 +95,12 @@ void NMI_Handler(void)
 void HardFault_Handler(void)
 {
   /* USER CODE BEGIN HardFault_IRQn 0 */
-
+  __asm volatile(
+    "tst lr, #4\n"
+    "ite eq\n"
+    "mrseq r0, msp\n"
+    "mrsne r0, psp\n"
+    "b fault_on_hard_fault\n");
   /* USER CODE END HardFault_IRQn 0 */
   while (1)
   {

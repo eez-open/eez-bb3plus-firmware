@@ -23,12 +23,15 @@
 
 #include "module.h"
 #include "channel.h"
+#include "diag.h"
 
 bool module_init(void) {
     // the runtime, the sample streams and the trigger
     if (!protocol_init()) {
         return false;
     }
+
+    diag_init();
 
     // the channel, with the *RST settings
     channel_init();
@@ -41,4 +44,6 @@ void module_tick(void) {
     bb3_tick();
 
     channel_tick();
+
+    diag_tick();
 }

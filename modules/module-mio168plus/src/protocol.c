@@ -24,6 +24,7 @@
 #include "funcgen.h"
 #include "acan.h"
 #include "cal.h"
+#include "diag.h"
 #include "streams.h"
 
 #include <math.h>
@@ -471,6 +472,17 @@ static void on_all_outputs_off(void) {
     pwm_set_bias(false);
 }
 
+// The module actions (the native actions of the project), from the module GUI
+// pages.
+static void on_action(uint16_t action, int32_t index) {
+    switch (action) {
+    // the Diagnostics page
+    case MODULE_ACTION_DIAG_CHECK:
+        diag_check();
+        break;
+    }
+}
+
 // *RST: the channels to their default settings, the outputs off (BB3+ also
 // sends it after an uncaught module flow error). The line frequency and the
 // calibration are not channel settings.
@@ -527,6 +539,7 @@ static const bb3_callbacks_t callbacks = {
     .on_inhibit = on_inhibit,
     .on_all_outputs_off = on_all_outputs_off,
     .on_reset = on_reset,
+    .on_action = on_action,
     .get_unique_id = hw_get_unique_id,
 };
 

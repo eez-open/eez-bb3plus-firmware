@@ -48,14 +48,15 @@ typedef void (*diag_line_t)(void *ctx, const char *text);
 ////////////////////////////////////////////////////////////////////////////////
 // module.c: the module as the board and the simulator start and run it
 
-// Once at the start: the runtime (protocol_init) and the channel (channel_init).
+// Once at the start: the runtime (protocol_init), the diagnostics (diag_init) and the
+// channel (channel_init).
 // The board calls it after its drivers and before its links (board_init), the
 // simulator from the init of the module library. Returns false if the runtime
 // refused its configuration (bb3_init).
 bool module_init(void);
 
-// From the main loop: the pending SCPI command, the trigger start and the
-// channel.
+// From the main loop: the pending SCPI command, the trigger start, the channel and
+// the diagnostics.
 void module_tick(void);
 
 ////////////////////////////////////////////////////////////////////////////////

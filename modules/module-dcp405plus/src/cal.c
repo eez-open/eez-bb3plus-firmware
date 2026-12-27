@@ -80,7 +80,7 @@ typedef struct {
 #define CAL_CONF_ADDRESS (CAL_EEPROM_ADDRESS + sizeof(cal_record_header_t))
 #define CAL_CRC_ADDRESS (CAL_CONF_ADDRESS + sizeof(channel_cal_conf_t))
 
-_Static_assert(CAL_CRC_ADDRESS + sizeof(uint16_t) <= HW_EEPROM_SIZE, "calibration record doesn't fit in the EEPROM");
+_Static_assert(CAL_CRC_ADDRESS + sizeof(uint16_t) <= HW_EEPROM_TEST_PAGE, "calibration record doesn't fit in the EEPROM");
 
 static void clear_conf(void) {
     memset(&channel_state.cal_conf, 0, sizeof(channel_state.cal_conf));

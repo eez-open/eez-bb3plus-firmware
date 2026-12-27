@@ -45,7 +45,7 @@ const MODULES = {
             cal_enabled: "the simulator has no calibration, the module refuses it"
         },
         // the fields only the module changes
-        owned: [/^(u|i|p)\.mon$/, "u.max", "p.max", "i.max_limit", /^(u|i)\.funcgen\.frequency_max$/, "status", "temperature"],
+        owned: [/^(u|i|p)\.mon$/, "u.max", "p.max", "i.max_limit", /^(u|i)\.funcgen\.frequency_max$/, "status", "temperature", /^diag\./],
         // the other fields set before a field and set back after it
         setup: {}
     },
@@ -65,7 +65,8 @@ const MODULES = {
             /^aout\[[23]\]\.(mode|voltage_range|current_range|current|output_enabled|output_range)$/,
             "cal_valid",
             "cal_enabled",
-            "cal_channel"
+            "cal_channel",
+            /^diag\./
         ],
         // the offset of a function generator (DOUT1..8, then AOUT1..4): not
         // with the DC waveform (an AOUT starts with it, a DOUT with the
@@ -179,8 +180,9 @@ async function setField(bb3, name, value) {
 }
 
 // The time a field only the module changes takes to get its value back: the
-// next update_fields, then its update period (at most 100 ms in the modules).
-const OWNED_MS = 1000;
+// next update_fields, then its update period (at most 100 ms in the modules). The
+// fields diag are updated once per second.
+const OWNED_MS = 2500;
 
 // the failure of a field only the module changes, or null: a value set through
 // BB3+ doesn't stay

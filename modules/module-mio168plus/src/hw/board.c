@@ -38,6 +38,71 @@ void hw_get_unique_id(uint32_t id[3]) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Diagnostics (diag.c)
+
+// the passes of the main loop (board_tick) in the second that runs, and in the last
+// one
+static struct {
+    uint32_t last_cycles;
+    uint32_t start_ms;
+    uint32_t count;
+    uint32_t longest_cycles;
+    uint32_t per_second;
+    uint32_t longest_us;
+} loop;
+
+static void count_loop(void) {
+    uint32_t cycles = DWT->CYCCNT;
+    if (cycles - loop.last_cycles > loop.longest_cycles) {
+        loop.longest_cycles = cycles - loop.last_cycles;
+    }
+    loop.last_cycles = cycles;
+    loop.count++;
+
+    uint32_t elapsed = HAL_GetTick() - loop.start_ms;
+    if (elapsed >= 1000) {
+        loop.per_second = (uint32_t)((uint64_t)loop.count * 1000U / elapsed);
+        loop.longest_us = loop.longest_cycles / (SystemCoreClock / 1000000U);
+        loop.start_ms += elapsed;
+        loop.count = 0;
+        loop.longest_cycles = 0;
+    }
+}
+
+// Each transfer has the IO locked for less than the time between the ADC readings
+// at AIN_READINGS_PER_SECOND, so no reading is lost.
+static void get_chips(hw_diag_t *diag) {
+    diag->din_ok = din_check(&diag->din_conf);
+    uint8_t inputs;
+    diag->dac_alarm = hw_ioexp1_read_inputs(&inputs) && !(inputs & IOEXP1_DAC_ALARM);
+    diag->dout_ok = dout_check();
+
+    diag->afe_ioexp_ok = false;
+    diag->afe_ioexp_conf = 0;
+    diag->afe_relays_ok = false;
+    diag->amplifier_faults = 0;
+    if (ain_is_afe_present()) {
+        diag->afe_ioexp_ok = afe3_ioexp_check(&diag->afe_ioexp_conf);
+        diag->afe_relays_ok = afe3_relay_check();
+        uint8_t outputs;
+        if (diag->afe_ioexp_ok && hw_afe3_ioexp_read_diag(&outputs)) {
+            diag->amplifier_faults = (outputs & AFE3_IOEXP_DIAG_1 ? 0 : 1) | (outputs & AFE3_IOEXP_DIAG_2 ? 0 : 2);
+        }
+    }
+}
+
+void hw_get_diag(hw_diag_t *diag) {
+    if (adc_get_rate() == AIN_READINGS_PER_SECOND) {
+        get_chips(diag);
+    }
+    adc_get_diag(diag);
+    mcu_get_diag(diag);
+    fault_get_diag(diag);
+    diag->loops_per_second = loop.per_second;
+    diag->longest_loop_us = loop.longest_us;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Init, the IO reset and the main loop: the drivers and the links, around the
 // module (module.c)
 
@@ -52,9 +117,12 @@ void board_init(void) {
     delay_init();
     cs_set_code(CS_CODE_NONE);
 
-    bool dout_ok = dout_hw_init();
+    mcu_init();
+
+    // the devices that don't answer are reported by diag.c
+    dout_hw_init();
     // IOEXP1 before the module, the AFE ID is read from it (ain_init)
-    bool din_ok = din_init();
+    din_init();
 
     // the inputs and outputs and the runtime
     if (!module_init()) {
@@ -62,18 +130,15 @@ void board_init(void) {
     }
 
     // after the AFE ranges are set (ain_init)
-    bool adc_ok = ain_is_afe_present() ? adc_init() : true;
+    if (ain_is_afe_present()) {
+        adc_init();
+    }
 
     funcgen_tim7_init();
 
     // after the runtime: the first frame is built in spi_init
     spi_init();
     usb_init();
-
-    // the devices that didn't answer
-    module_report_init_error(dout_ok, CHANNEL_DOUT, "DOUT switch not responding");
-    module_report_init_error(din_ok, CHANNEL_DIN, "DIN IOEXP not responding");
-    module_report_init_error(adc_ok, BB3_SCPI_NO_CHANNEL, "ADC not responding");
 }
 
 void board_io_reset(void) {
@@ -108,6 +173,8 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 }
 
 void board_tick(void) {
+    count_loop();
+
     // the TEST1 test point blinks (1 s period) while the main loop runs
     HAL_GPIO_WritePin(TEST1_GPIO_Port, TEST1_Pin, HAL_GetTick() % 1000 < 500 ? GPIO_PIN_SET : GPIO_PIN_RESET);
 

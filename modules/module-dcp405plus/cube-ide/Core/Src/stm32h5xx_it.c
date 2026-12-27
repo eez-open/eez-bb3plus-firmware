@@ -57,6 +57,11 @@ void adc_drdy_irq(void);
 void adc_spi_irq(void);
 // usb.c: CPU load of the USB interrupt
 void usb_on_irq_cycles(uint32_t cycles);
+// fault.c: keeps where the firmware crashed
+void fault_on_nmi(void);
+// The registers of the interrupted code are on the stack: no code of the compiler
+// before they are taken
+void HardFault_Handler(void) __attribute__((naked));
 /* USER CODE END 0 */
 
 /* External variables --------------------------------------------------------*/
@@ -85,9 +90,8 @@ void NMI_Handler(void)
   /* USER CODE END NonMaskableInt_IRQn 0 */
   HAL_RCC_NMI_IRQHandler();
   /* USER CODE BEGIN NonMaskableInt_IRQn 1 */
-   while (1)
-  {
-  }
+  // not the clock: HAL_RCC_CSSCallback doesn't return
+  fault_on_nmi();
   /* USER CODE END NonMaskableInt_IRQn 1 */
 }
 
@@ -97,7 +101,12 @@ void NMI_Handler(void)
 void HardFault_Handler(void)
 {
   /* USER CODE BEGIN HardFault_IRQn 0 */
-
+  __asm volatile(
+    "tst lr, #4\n"
+    "ite eq\n"
+    "mrseq r0, msp\n"
+    "mrsne r0, psp\n"
+    "b fault_on_hard_fault\n");
   /* USER CODE END HardFault_IRQn 0 */
   while (1)
   {

@@ -27,12 +27,7 @@
 #include "aout.h"
 #include "pwm.h"
 #include "cal.h"
-
-void module_report_init_error(bool ok, uint8_t channel, const char *text) {
-    if (!ok) {
-        bb3_status_push_event(BB3_EVENT_TYPE_ERROR, channel, text);
-    }
-}
+#include "diag.h"
 
 bool module_init(void) {
     // the time base of the field sample streams, before the ranges are set
@@ -46,16 +41,20 @@ bool module_init(void) {
     bool aout_ok = aout_init();
     // the AFE ID is read from IOEXP1, the analog inputs are not available if
     // the AFE is missing
-    bool ain_ok = ain_init();
+    ain_init();
 
     // the runtime, the sample streams and the function generator
     if (!protocol_init()) {
         return false;
     }
 
-    // the devices that didn't answer, a missing AFE is not an error
-    module_report_init_error(aout_ok, BB3_SCPI_NO_CHANNEL, "AOUT DACs not responding");
-    module_report_init_error(ain_ok || !ain_is_afe_present(), BB3_SCPI_NO_CHANNEL, "AFE not responding");
+    // the other devices that didn't answer are reported by diag_tick, the DACs have no
+    // answer to check later
+    if (!aout_ok) {
+        bb3_status_push_event(BB3_EVENT_TYPE_ERROR, BB3_SCPI_NO_CHANNEL, "AOUT DACs not responding");
+    }
+
+    diag_init();
 
     return true;
 }
@@ -66,4 +65,6 @@ void module_tick(void) {
 
     // trigger start after sync pulse (funcgen.c) and pending SCPI command
     bb3_tick();
+
+    diag_tick();
 }

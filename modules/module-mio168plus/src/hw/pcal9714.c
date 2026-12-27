@@ -53,3 +53,14 @@ bool pcal9714_read_reg_unlocked(uint8_t cs_code, uint8_t reg, uint8_t *value) {
     *value = rx[2];
     return true;
 }
+
+bool pcal9714_check_conf(uint8_t cs_code, uint8_t port_0, uint8_t port_1, uint16_t *conf) {
+    uint8_t conf_0;
+    uint8_t conf_1;
+    if (!pcal9714_read_reg(cs_code, PCAL9714_REG_CONF_PORT_0, &conf_0) || !pcal9714_read_reg(cs_code, PCAL9714_REG_CONF_PORT_1, &conf_1)) {
+        *conf = 0;
+        return false;
+    }
+    *conf = (uint16_t)(conf_0 << 8) | (conf_1 & PCAL9714_PORT_1_MASK);
+    return conf_0 == port_0 && ((conf_1 ^ port_1) & PCAL9714_PORT_1_MASK) == 0;
+}

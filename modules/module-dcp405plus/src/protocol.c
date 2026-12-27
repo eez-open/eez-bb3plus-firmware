@@ -23,6 +23,7 @@
 
 #include "module_assets.h"
 #include "channel.h"
+#include "diag.h"
 #include "hw.h"
 #include "module_fields.h"
 #include "module_scpi.h"
@@ -316,12 +317,16 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
 }
 
 // The module actions (the native actions of the project), from the module GUI
-// pages: the Clear buttons of the protection pages, as
-// OUTPut:PROTection:CLEar.
+// pages.
 static void on_action(uint16_t action, int32_t index) {
     switch (action) {
+    // the Clear buttons of the protection pages, as OUTPut:PROTection:CLEar
     case MODULE_ACTION_CLEAR_PROTECTION:
         channel_clear_protection();
+        break;
+    // the Diagnostics page
+    case MODULE_ACTION_DIAG_CHECK:
+        diag_check();
         break;
     }
 }

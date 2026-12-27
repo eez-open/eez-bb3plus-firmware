@@ -176,6 +176,9 @@ void hw_pwm_tim4_write(uint16_t prescaler, uint16_t period, uint32_t pulse1, uin
 // hw/eeprom.c - EEPROM M24C32 (4 KB) on I2C1
 
 #define HW_EEPROM_SIZE 4096
+#define HW_EEPROM_PAGE_SIZE 32
+// the last page, for the write test of diag.c
+#define HW_EEPROM_TEST_PAGE (HW_EEPROM_SIZE - HW_EEPROM_PAGE_SIZE)
 
 // Return false on I2C error. Writes are split into pages and wait for the
 // end of each page write (up to 5 ms per page).
@@ -231,5 +234,65 @@ bool hw_afe3_relay_init(void);
 // Sets outputs (AFE3_RELAY_...), returns false on SPI error.
 bool hw_afe3_relay_set_outputs(uint8_t outputs);
 uint8_t hw_afe3_relay_get_outputs(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// What only the hardware knows about its state, for diag.c
+
+// The last reset of the MCU (hw/fault.c), the values of the field diag.reset
+typedef enum {
+    HW_RESET_POWER,    // power-on or a brown-out
+    HW_RESET_PIN,      // the reset line of BB3+
+    HW_RESET_SOFTWARE, // the MCU itself, e.g. after a firmware update
+    HW_RESET_CRASH     // the firmware crashed before it, see pc, lr and fault
+} hw_reset_t;
+
+typedef struct {
+    // The chips on SPI4, up to amplifier_faults. They are read only at
+    // AIN_READINGS_PER_SECOND and stay as they were at the faster rates, where a
+    // transfer costs ADC readings.
+
+    // IOEXP1: its configuration reads back as written; din_conf is what was read,
+    // port 0 in the high byte, port 1 has 6 pins
+    bool din_ok;
+    uint16_t din_conf;
+    // the alarm of a DAC7760: an open current loop or too hot
+    bool dac_alarm;
+    // the switch of the digital outputs answers
+    bool dout_ok;
+    // the AFE3+, false and 0 without it: its IOEXP as IOEXP1, the relay driver
+    // answers, the fault outputs of the isolated amplifiers (bit 0 - AIN1, bit 1 -
+    // AIN2)
+    bool afe_ioexp_ok;
+    uint16_t afe_ioexp_conf;
+    bool afe_relays_ok;
+    uint8_t amplifier_faults;
+
+    // the ADC didn't take its registers at the last start
+    bool adc_failed;
+    // since the start: the readings lost, and how many times the ADC stopped
+    // converting and was started again
+    uint32_t adc_lost;
+    uint32_t adc_restarts;
+
+    // the supply of the MCU (V) and its temperature (oC), measured with its
+    // internal reference, NAN if not measured
+    float vdda;
+    float temperature;
+
+    hw_reset_t reset;
+    // HW_RESET_CRASH: the program counter, the link register and the fault status
+    // register (CFSR)
+    uint32_t pc;
+    uint32_t lr;
+    uint32_t fault;
+
+    // the main loop: the passes per second and the longest pass (us) in the last
+    // second
+    uint32_t loops_per_second;
+    uint32_t longest_loop_us;
+} hw_diag_t;
+
+// Reads the chips and measures the supply, takes less than 1 ms.
+void hw_get_diag(hw_diag_t *diag);
 
 #endif // HW_H

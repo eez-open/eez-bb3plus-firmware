@@ -66,6 +66,7 @@ typedef struct {
         uint16_t usb_isr;
         uint16_t usb_build;
         uint32_t loops_per_second;
+        uint32_t longest_loop_us;
         uint32_t usb_frames_per_second;
         uint32_t adc_busy;
         uint32_t adc_errors;
@@ -202,6 +203,10 @@ bool ioexp_init(void);
 void ioexp_tick(void);
 // the IOEXP answered at the last ioexp_init
 bool ioexp_is_ok(void);
+// Reads the configuration again, true if it is still the written one: after a loss
+// of its power, too short for PWRGOOD, all its pins are inputs. conf: port 0 in the
+// highest of the 3 bytes.
+bool ioexp_check(uint32_t *conf);
 // IOEXP=OK|NOT_FOUND CONF=<read back> IN=<input port> OUT=<output ports>
 // (DIAGnostic:INFOrmation:REGS?)
 void ioexp_diag_line(char *buffer, size_t size);
@@ -227,6 +232,26 @@ bool analog_is_up(void);
 bool analog_failed(void);
 // ANALOG=UP|POWERING|DOWN POWER_UPS=<n> FAILED=<n> (DIAGnostic:INFOrmation:REGS?)
 void analog_diag_line(char *buffer, size_t size);
+
+////////////////////////////////////////////////////////////////////////////////
+// fault.c: why the MCU was reset
+
+// The first step of the start (main.c).
+void fault_init(void);
+// From HardFault_Handler (stm32h5xx_it.c), with the registers that the exception put
+// on the stack, and from NMI_Handler: keep them for the report. The module stays
+// stopped until BB3+ resets it.
+void fault_on_hard_fault(const uint32_t *frame) __attribute__((noreturn));
+void fault_on_nmi(void) __attribute__((noreturn));
+// reset, pc, lr and fault
+void fault_get_diag(hw_diag_t *diag);
+
+////////////////////////////////////////////////////////////////////////////////
+// mcu.c: the supply and the temperature of the MCU
+
+void mcu_init(void);
+// vdda and temperature
+void mcu_get_diag(hw_diag_t *diag);
 
 ////////////////////////////////////////////////////////////////////////////////
 // spi3.c: SPI3 is shared by the IOEXP and the DAC, each sets it up for itself

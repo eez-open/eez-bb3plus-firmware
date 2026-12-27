@@ -25,7 +25,7 @@
 // HAL handles, the links with BB3+, the chip select decoder, the SPI4 devices)
 // is in hw/board.h, and the logic reaches the hardware through the functions
 // of hw.h. Each part of the logic has its own header: afe3/ain.h, readings.h,
-// aout.h, pwm.h, funcgen.h, acan.h, cal.h and streams.h.
+// aout.h, pwm.h, funcgen.h, acan.h, cal.h, streams.h and diag.h.
 //
 // BB3_MODULE_SIMULATOR: built as a dynamic library for the BB3+ simulator
 // (simulator/CMakeLists.txt): src/ without src/hw/.
@@ -63,13 +63,9 @@
 // refused its configuration (bb3_init).
 bool module_init(void);
 
-// From the main loop: the readings, the pending SCPI command and the trigger
-// start.
+// From the main loop: the readings, the pending SCPI command, the trigger start and
+// the diagnostics.
 void module_tick(void);
-
-// A device that didn't answer at the start (ok false), to the BB3+ event log.
-// After protocol_init, which starts the runtime.
-void module_report_init_error(bool ok, uint8_t channel, const char *text);
 
 ////////////////////////////////////////////////////////////////////////////////
 // protocol.c

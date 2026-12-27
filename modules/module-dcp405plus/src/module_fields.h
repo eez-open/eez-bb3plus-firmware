@@ -120,9 +120,26 @@ enum ModuleFieldIndex {
     // 83 coupling.u_mon: float [volt]
     // 84 coupling.i_mon: float [amper]
     // 85 coupling.status: integer
+    // 86 diag.errors: integer
+    // 87 diag.warnings: integer
+    // 88 diag.not_checked: integer
+    // 89 diag.power: integer
+    // 90 diag.ioexp_conf: integer
+    // 91 diag.sensor_id: integer
+    // 92 diag.adc_rate: integer
+    // 93 diag.adc_errors: integer
+    // 94 diag.eeprom: integer
+    // 95 diag.vdda: float [volt]
+    // 96 diag.temperature: float
+    // 97 diag.reset: integer
+    // 98 diag.fault_pc: integer
+    // 99 diag.fault_lr: integer
+    // 100 diag.fault_status: integer
+    // 101 diag.loops_per_second: integer
+    // 102 diag.longest_loop: integer
 };
 
-#define MODULE_NUM_FIELDS 86
+#define MODULE_NUM_FIELDS 103
 
 // The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
 // position of the member in one element (the field index of a field in a
@@ -311,6 +328,45 @@ typedef struct {
 #define MODULE_COUPLING_STATUS 21
 #define MODULE_COUPLING_NUM_FIELDS 22
 
+// structure diag
+typedef struct {
+    int32_t errors;
+    int32_t warnings;
+    int32_t not_checked;
+    int32_t power;
+    int32_t ioexp_conf;
+    int32_t sensor_id;
+    int32_t adc_rate;
+    int32_t adc_errors;
+    int32_t eeprom;
+    float vdda;
+    float temperature;
+    int32_t reset;
+    int32_t fault_pc;
+    int32_t fault_lr;
+    int32_t fault_status;
+    int32_t loops_per_second;
+    int32_t longest_loop;
+} module_diag_t;
+#define MODULE_DIAG_ERRORS 0
+#define MODULE_DIAG_WARNINGS 1
+#define MODULE_DIAG_NOT_CHECKED 2
+#define MODULE_DIAG_POWER 3
+#define MODULE_DIAG_IOEXP_CONF 4
+#define MODULE_DIAG_SENSOR_ID 5
+#define MODULE_DIAG_ADC_RATE 6
+#define MODULE_DIAG_ADC_ERRORS 7
+#define MODULE_DIAG_EEPROM 8
+#define MODULE_DIAG_VDDA 9
+#define MODULE_DIAG_TEMPERATURE 10
+#define MODULE_DIAG_RESET 11
+#define MODULE_DIAG_FAULT_PC 12
+#define MODULE_DIAG_FAULT_LR 13
+#define MODULE_DIAG_FAULT_STATUS 14
+#define MODULE_DIAG_LOOPS_PER_SECOND 15
+#define MODULE_DIAG_LONGEST_LOOP 16
+#define MODULE_DIAG_NUM_FIELDS 17
+
 // The groups: the index of the first and the last field, the number of
 // elements of an array and the index macro of the fields, e.g.
 // MODULE_FIELD_<GROUP>(i, MODULE_<STRUCTURE>_<MEMBER>).
@@ -360,6 +416,11 @@ typedef struct {
 #define MODULE_FIELD_COUPLING_FIRST 64
 #define MODULE_FIELD_COUPLING(field) (MODULE_FIELD_COUPLING_FIRST + (field))
 #define MODULE_FIELD_COUPLING_LAST 85
+
+// diag: struct:diag
+#define MODULE_FIELD_DIAG_FIRST 86
+#define MODULE_FIELD_DIAG(field) (MODULE_FIELD_DIAG_FIRST + (field))
+#define MODULE_FIELD_DIAG_LAST 102
 
 // The enums of the project (Variables): the values of the fields that hold
 // one, the same values the flows of the project use.
@@ -427,6 +488,7 @@ typedef struct {
     int32_t status;
     float temperature;
     module_coupling_t coupling;
+    module_diag_t diag;
 } module_fields_t;
 
 // The field values. The module writes the fields it changes on its own (in
@@ -445,9 +507,10 @@ extern const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS];
 
 enum ModuleActionIndex {
     MODULE_ACTION_CLEAR_PROTECTION = 0,
+    MODULE_ACTION_DIAG_CHECK = 1,
 };
 
-#define MODULE_NUM_ACTIONS 1
+#define MODULE_NUM_ACTIONS 2
 
 ////////////////////////////////////////////////////////////////////////////////
 // The members of bb3_config_t for what EEZ Studio generates from the project:

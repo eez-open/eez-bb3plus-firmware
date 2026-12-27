@@ -50,14 +50,19 @@ bool tle7500x_init(uint8_t cs_code) {
         return false;
     }
 
-    // Test communication: the response to a read comes with the next frame,
-    // so the read INST command is sent twice.
+    return tle7500x_check(cs_code);
+}
+
+bool tle7500x_check(uint8_t cs_code) {
+    // The response to a read comes with the next frame, so the read INST command is
+    // sent twice, and the function generator interrupt can't write the outputs in
+    // between.
     uint8_t rx[2] = { 0 };
-    if (transfer(cs_code, CMD_READ_INST, CMD_READ_INST_DATA, NULL) != HAL_OK ||
-        transfer(cs_code, CMD_READ_INST, CMD_READ_INST_DATA, rx) != HAL_OK) {
-        return false;
-    }
-    return rx[0] == RESPONSE_INST;
+    hw_io_lock();
+    bool ok = transfer(cs_code, CMD_READ_INST, CMD_READ_INST_DATA, NULL) == HAL_OK &&
+        transfer(cs_code, CMD_READ_INST, CMD_READ_INST_DATA, rx) == HAL_OK;
+    hw_io_unlock();
+    return ok && rx[0] == RESPONSE_INST;
 }
 
 bool tle7500x_write_outputs(uint8_t cs_code, uint8_t outputs) {

@@ -32,6 +32,10 @@
 //   P0_5: ISEL_MID#4
 #define OUTPUTS_MASK 0x3F
 
+// P0_0 .. P0_5 outputs, P0_6, P0_7 and port 1 stay inputs
+#define PORT_0_CONF ((uint8_t)~OUTPUTS_MASK)
+#define PORT_1_CONF 0xFF
+
 static uint8_t ioexp_outputs;
 
 static bool write_reg(uint8_t reg, uint8_t value) {
@@ -51,15 +55,17 @@ bool hw_afe3_ioexp_init(void) {
         return false;
     }
 
-    // P0_0 .. P0_5 outputs, P0_6, P0_7 and port 1 stay inputs
-    uint8_t conf = (uint8_t)~OUTPUTS_MASK;
-    if (!write_reg(PCAL9714_REG_CONF_PORT_0, conf)) {
+    if (!write_reg(PCAL9714_REG_CONF_PORT_0, PORT_0_CONF)) {
         return false;
     }
 
     // verify that the IOEXP is there
     uint8_t value;
-    return read_reg(PCAL9714_REG_CONF_PORT_0, &value) && value == conf;
+    return read_reg(PCAL9714_REG_CONF_PORT_0, &value) && value == PORT_0_CONF;
+}
+
+bool afe3_ioexp_check(uint16_t *conf) {
+    return pcal9714_check_conf(AFE3_IOEXP_CS_CODE, PORT_0_CONF, PORT_1_CONF, conf);
 }
 
 bool hw_afe3_ioexp_set_outputs(uint8_t outputs) {

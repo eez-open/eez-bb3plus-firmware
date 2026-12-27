@@ -88,7 +88,7 @@ typedef struct {
 } cal_record_t;
 
 _Static_assert(sizeof(cal_record_t) == CAL_RECORD_SIZE, "calibration record is not CAL_RECORD_SIZE bytes");
-_Static_assert(CAL_EEPROM_ADDRESS + NUM_CONFS * CAL_RECORD_SIZE <= HW_EEPROM_SIZE, "calibration records don't fit in the EEPROM");
+_Static_assert(CAL_EEPROM_ADDRESS + NUM_CONFS * CAL_RECORD_SIZE <= HW_EEPROM_TEST_PAGE, "calibration records don't fit in the EEPROM");
 
 static bool load_conf(uint8_t index) {
     cal_record_t record;

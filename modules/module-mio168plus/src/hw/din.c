@@ -61,6 +61,10 @@ bool din_init(void) {
     return result && value == INPUTS_MASK;
 }
 
+bool din_check(uint16_t *conf) {
+    return pcal9714_check_conf(DIN_IOEXP_CS_CODE, INPUTS_MASK, PORT_1_CONF, conf);
+}
+
 bool hw_din_read(uint8_t *state) {
     if (adc_is_started()) {
         // read at the end of each window (readings.c), a read on SPI4 here

@@ -247,9 +247,28 @@ enum ModuleFieldIndex {
     MODULE_FIELD_CAL_ENABLED = 210, // integer
     MODULE_FIELD_CAL_CHANNEL = 211, // integer
     MODULE_FIELD_YT_VIEW_RATE = 212, // persistent, float, 0.001 .. 300
+    // 213 diag.errors: integer
+    // 214 diag.warnings: integer
+    // 215 diag.not_checked: integer
+    // 216 diag.din_conf: integer
+    // 217 diag.afe: integer
+    // 218 diag.afe_conf: integer
+    // 219 diag.amplifier_faults: integer
+    // 220 diag.adc_rate: integer
+    // 221 diag.adc_lost: integer
+    // 222 diag.adc_restarts: integer
+    // 223 diag.eeprom: integer
+    // 224 diag.vdda: float [volt]
+    // 225 diag.temperature: float
+    // 226 diag.reset: integer
+    // 227 diag.fault_pc: integer
+    // 228 diag.fault_lr: integer
+    // 229 diag.fault_status: integer
+    // 230 diag.loops_per_second: integer
+    // 231 diag.longest_loop: integer
 };
 
-#define MODULE_NUM_FIELDS 213
+#define MODULE_NUM_FIELDS 232
 
 // The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
 // position of the member in one element (the field index of a field in a
@@ -363,6 +382,49 @@ typedef struct {
 #define MODULE_PWM_STATE 1
 #define MODULE_PWM_NUM_FIELDS 2
 
+// structure diag
+typedef struct {
+    int32_t errors;
+    int32_t warnings;
+    int32_t not_checked;
+    int32_t din_conf;
+    int32_t afe;
+    int32_t afe_conf;
+    int32_t amplifier_faults;
+    int32_t adc_rate;
+    int32_t adc_lost;
+    int32_t adc_restarts;
+    int32_t eeprom;
+    float vdda;
+    float temperature;
+    int32_t reset;
+    int32_t fault_pc;
+    int32_t fault_lr;
+    int32_t fault_status;
+    int32_t loops_per_second;
+    int32_t longest_loop;
+} module_diag_t;
+#define MODULE_DIAG_ERRORS 0
+#define MODULE_DIAG_WARNINGS 1
+#define MODULE_DIAG_NOT_CHECKED 2
+#define MODULE_DIAG_DIN_CONF 3
+#define MODULE_DIAG_AFE 4
+#define MODULE_DIAG_AFE_CONF 5
+#define MODULE_DIAG_AMPLIFIER_FAULTS 6
+#define MODULE_DIAG_ADC_RATE 7
+#define MODULE_DIAG_ADC_LOST 8
+#define MODULE_DIAG_ADC_RESTARTS 9
+#define MODULE_DIAG_EEPROM 10
+#define MODULE_DIAG_VDDA 11
+#define MODULE_DIAG_TEMPERATURE 12
+#define MODULE_DIAG_RESET 13
+#define MODULE_DIAG_FAULT_PC 14
+#define MODULE_DIAG_FAULT_LR 15
+#define MODULE_DIAG_FAULT_STATUS 16
+#define MODULE_DIAG_LOOPS_PER_SECOND 17
+#define MODULE_DIAG_LONGEST_LOOP 18
+#define MODULE_DIAG_NUM_FIELDS 19
+
 // The groups: the index of the first and the last field, the number of
 // elements of an array and the index macro of the fields, e.g.
 // MODULE_FIELD_<GROUP>(i, MODULE_<STRUCTURE>_<MEMBER>).
@@ -396,6 +458,11 @@ typedef struct {
 #define MODULE_FIELD_PWM(i, field) (MODULE_FIELD_PWM_FIRST + (i) * MODULE_PWM_NUM_FIELDS + (field))
 #define MODULE_FIELD_PWM_LAST 207
 
+// diag: struct:diag
+#define MODULE_FIELD_DIAG_FIRST 213
+#define MODULE_FIELD_DIAG(field) (MODULE_FIELD_DIAG_FIRST + (field))
+#define MODULE_FIELD_DIAG_LAST 231
+
 // The enums of the project (Variables): the values of the fields that hold
 // one, the same values the flows of the project use.
 
@@ -427,6 +494,7 @@ typedef struct {
     int32_t cal_enabled;
     int32_t cal_channel;
     float yt_view_rate;
+    module_diag_t diag;
 } module_fields_t;
 
 // The field values. The module writes the fields it changes on its own (in
@@ -437,6 +505,17 @@ extern module_fields_t module_fields;
 // type, flags, size, offset, update period, min and max of each field, for
 // the runtime
 extern const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS];
+
+////////////////////////////////////////////////////////////////////////////////
+// Module actions: the native actions of the project. A GUI page of the module
+// runs one, and the runtime calls the on_action callback with its id (see
+// bb3-module.h).
+
+enum ModuleActionIndex {
+    MODULE_ACTION_DIAG_CHECK = 0,
+};
+
+#define MODULE_NUM_ACTIONS 1
 
 ////////////////////////////////////////////////////////////////////////////////
 // The members of bb3_config_t for what EEZ Studio generates from the project:

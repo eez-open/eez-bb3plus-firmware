@@ -323,6 +323,23 @@ void hw_get_unique_id(uint32_t id[3]) {
 ////////////////////////////////////////////////////////////////////////////////
 // Diagnostics (global_vars.diag, see update_measurements in board.c)
 
+void hw_get_diag(hw_diag_t *diag) {
+    diag->ioexp_ok = ioexp_check(&diag->ioexp_conf);
+    diag->power_good = diag->ioexp_ok && (ioexp_get_inputs() & INPUT_PWRGOOD) != 0;
+    diag->sensor_ok = tmp126_check_id();
+    diag->sensor_id = tmp126.device_id;
+
+    diag->adc_failed = analog_failed();
+    diag->adc_rate = global_vars.measured_reading_rate;
+    diag->adc_errors = global_vars.diag.adc_busy + global_vars.diag.adc_errors;
+    diag->adc_restarts = global_vars.diag.adc_stalls;
+
+    mcu_get_diag(diag);
+    fault_get_diag(diag);
+    diag->loops_per_second = global_vars.diag.loops_per_second;
+    diag->longest_loop_us = global_vars.diag.longest_loop_us;
+}
+
 void hw_diag_adc_lines(diag_line_t line, void *ctx) {
     char buffer[64];
 
@@ -386,7 +403,6 @@ void hw_diag_regs_lines(diag_line_t line, void *ctx) {
 // EEPROM (M24C32 on I2C1)
 
 #define EEPROM_ADDRESS 0b10100000 // 0xA0
-#define EEPROM_PAGE_SIZE 32
 #define EEPROM_NRETRIES 10
 #define EEPROM_WRITE_TIMEOUT_MS 20 // the write cycle takes up to 5 ms
 
@@ -436,7 +452,7 @@ static bool eeprom_write_page(uint16_t address, const uint8_t *data, uint16_t si
 bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
     const uint8_t *p = (const uint8_t *)data;
     while (size > 0) {
-        uint16_t n = EEPROM_PAGE_SIZE - address % EEPROM_PAGE_SIZE;
+        uint16_t n = HW_EEPROM_PAGE_SIZE - address % HW_EEPROM_PAGE_SIZE;
         if (n > size) {
             n = size;
         }

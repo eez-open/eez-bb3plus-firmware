@@ -164,9 +164,65 @@ void hw_diag_adc_lines(diag_line_t line, void *ctx);
 void hw_diag_cpu_lines(diag_line_t line, void *ctx);
 void hw_diag_regs_lines(diag_line_t line, void *ctx);
 
-// EEPROM (M24C32, 4 KB), return false on error
+// EEPROM (M24C32, 4 KB), return false on error. The last page is for the write test
+// of diag.c.
 #define HW_EEPROM_SIZE 4096
+#define HW_EEPROM_PAGE_SIZE 32
+#define HW_EEPROM_TEST_PAGE (HW_EEPROM_SIZE - HW_EEPROM_PAGE_SIZE)
 bool hw_eeprom_read(uint16_t address, void *data, uint16_t size);
 bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size);
+
+////////////////////////////////////////////////////////////////////////////////
+// What only the hardware knows about its state, for diag.c
+
+// The last reset of the MCU (hw/fault.c), the values of the field diag.reset
+typedef enum {
+    HW_RESET_POWER,     // power-on or a brown-out
+    HW_RESET_PIN,       // the reset line of BB3+
+    HW_RESET_SOFTWARE,  // the MCU itself, e.g. after a firmware update
+    HW_RESET_CRASH,     // the firmware crashed before it, see pc, lr and fault
+    HW_RESET_CLOCK_LOST // the 25 MHz clock stopped before it
+} hw_reset_t;
+
+typedef struct {
+    // The isolated side has power only while the module has AC power, without it
+    // neither chip on it answers. The IOEXP: its configuration reads back as
+    // written; ioexp_conf is what was read, port 0 in the highest of the 3 bytes.
+    bool ioexp_ok;
+    uint32_t ioexp_conf;
+    // PWRGOOD of the pre-regulator, false without the IOEXP
+    bool power_good;
+    // the temperature sensor, by its device ID
+    bool sensor_ok;
+    uint16_t sensor_id;
+
+    // the ADC didn't answer at the last power-up
+    bool adc_failed;
+    // the readings in the last second; since the start the lost ones with the
+    // failed transfers, and how many times the capture was restarted
+    uint32_t adc_rate;
+    uint32_t adc_errors;
+    uint32_t adc_restarts;
+
+    // the supply of the MCU (V) and its temperature (oC), measured with its
+    // internal reference, NAN if not measured
+    float vdda;
+    float temperature;
+
+    hw_reset_t reset;
+    // HW_RESET_CRASH: the program counter, the link register and the fault status
+    // register (CFSR)
+    uint32_t pc;
+    uint32_t lr;
+    uint32_t fault;
+
+    // the main loop: the passes per second and the longest pass (us) in the last
+    // second
+    uint32_t loops_per_second;
+    uint32_t longest_loop_us;
+} hw_diag_t;
+
+// Reads the chips and measures the supply, takes less than 1 ms.
+void hw_get_diag(hw_diag_t *diag);
 
 #endif // HW_H

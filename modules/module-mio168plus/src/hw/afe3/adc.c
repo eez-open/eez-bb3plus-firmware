@@ -153,6 +153,8 @@ static uint8_t channel_gain[AIN_NUM_CHANNELS] = { 1, 1, 1, 1 };
 
 // registers can be written after the power-on reset, adc_start()
 static volatile bool adc_started;
+// the registers couldn't be written at the last start
+static bool adc_failed;
 
 static bool get_gain_bits(uint8_t gain, uint8_t *bits) {
     switch (gain) {
@@ -395,8 +397,8 @@ static uint32_t drdy_on_time_cycles;
 static uint32_t t_update_cycles;
 static uint32_t t_sccs_cycles;
 
-// Diagnostics, read with the debugger (SWD) while the module runs: the
-// conversions that were not read and why.
+// Diagnostics (adc_get_diag), also read with the debugger (SWD) while the module
+// runs: the conversions that were not read and why.
 volatile struct {
     uint32_t missed;  // DRDY edge missed, the interrupt came too late
     uint32_t late;    // the reading ended after the output register update
@@ -836,6 +838,7 @@ static bool adc_start(void) {
 
     read_data_time = HAL_GetTick();
     adc_started = true;
+    adc_failed = !ok;
 
     return ok;
 }
@@ -914,6 +917,17 @@ void hw_adc_rate_switch_end(void) {
 
 bool adc_is_started(void) {
     return adc_started;
+}
+
+uint32_t adc_get_rate(void) {
+    return adc_rate;
+}
+
+void adc_get_diag(hw_diag_t *diag) {
+    diag->adc_failed = adc_failed;
+    // not locked: these are read at the unlock
+    diag->adc_lost = adc_diag.missed + adc_diag.late + adc_diag.busy + adc_diag.invalid + adc_diag.aborts;
+    diag->adc_restarts = adc_diag.resets;
 }
 
 bb3_sample_format_t hw_adc_get_raw_format(uint32_t rate) {

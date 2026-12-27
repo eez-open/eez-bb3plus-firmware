@@ -135,6 +135,16 @@ static void write_outputs(void) {
     }
 }
 
+// one register per read, like the input port
+static bool read_conf(void) {
+    for (uint8_t i = 0; i < sizeof(conf_read); i++) {
+        if (read_register((uint8_t)(REG_CONF_PORT_0 + i), &conf_read[i]) != HAL_OK) {
+            return false;
+        }
+    }
+    return memcmp(conf_read, conf_written, sizeof(conf_written)) == 0;
+}
+
 // At every power-up of the isolated side (analog.c), as long as the IOEXP
 // doesn't answer: the output ports first, as set (after its power-up all pins
 // are inputs and the output ports high), then the pins. Its configuration
@@ -173,13 +183,7 @@ bool ioexp_init(void) {
         return false;
     }
 
-    // one register per read, like the input port
-    for (uint8_t i = 0; i < sizeof(conf_read); i++) {
-        if (read_register((uint8_t)(REG_CONF_PORT_0 + i), &conf_read[i]) != HAL_OK) {
-            return false;
-        }
-    }
-    if (memcmp(conf_read, conf_written, sizeof(conf_written)) != 0) {
+    if (!read_conf()) {
         return false;
     }
 
@@ -194,7 +198,13 @@ bool ioexp_is_ok(void) {
     return ioexp_ok;
 }
 
-// The configuration read back at init, the input port (read now, also when
+bool ioexp_check(uint32_t *conf) {
+    bool ok = read_conf();
+    *conf = (uint32_t)conf_read[0] << 16 | (uint32_t)conf_read[1] << 8 | conf_read[2];
+    return ok && ioexp_ok;
+}
+
+// The configuration as last read back, the input port (read now, also when
 // the IOEXP didn't answer at init) and the output ports as last written.
 void ioexp_diag_line(char *buffer, size_t size) {
     uint8_t input;

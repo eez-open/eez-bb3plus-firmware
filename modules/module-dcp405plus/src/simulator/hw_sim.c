@@ -131,11 +131,40 @@ uint32_t hw_tick_us(void) {
 //   <NAME>_U_OFFSET      the power stage outputs this many volts more than
 //                        set (a module that pushes more than its share in a
 //                        coupled pair, the balancing), default 0
+//
+// The faults on the Diagnostics page, default 0 - off. They change only what the
+// diagnostics see (hw_get_diag) and the EEPROM:
+//   <NAME>_IOEXP_FAULT   1 no answer from the I/O expander, 2 it lost its
+//                        configuration
+//   <NAME>_SENSOR_FAULT  no answer from the temperature sensor
+//   <NAME>_ADC_FAULT     1 no answer from the ADC, 2 its capture is restarted all
+//                        the time
+//   <NAME>_EEPROM_FAULT  1 no answer from the EEPROM, 2 it doesn't write
+//   <NAME>_VDDA          the supply of the MCU in V, default 3.3
+//   <NAME>_CRASH         the firmware crashed before the start
 
 static double adc_ppm;
 static double test_sine_hz;
 static uint32_t raw_kept = RAW_RING_SIZE;
 static float u_offset;
+
+static struct {
+    int ioexp;
+    bool sensor;
+    int adc;
+    int eeprom;
+    float vdda;
+    bool crash;
+} faults;
+
+static void read_faults(void) {
+    faults.ioexp = (int)bb3_sim_get_env_number("_IOEXP_FAULT");
+    faults.sensor = bb3_sim_get_env_number("_SENSOR_FAULT") != 0;
+    faults.adc = (int)bb3_sim_get_env_number("_ADC_FAULT");
+    faults.eeprom = (int)bb3_sim_get_env_number("_EEPROM_FAULT");
+    faults.vdda = (float)bb3_sim_get_env_number("_VDDA");
+    faults.crash = bb3_sim_get_env_number("_CRASH") != 0;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 // Simulated hardware
@@ -425,6 +454,61 @@ void hw_diag_regs_lines(diag_line_t line, void *ctx) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Diagnostics (diag.c). SIMUlator:PWRGood makes only PWRGOOD low, the chips of the
+// isolated side still answer.
+
+// the passes of the main loop (transmit)
+static struct {
+    uint64_t last_us;
+    uint64_t period_start_us;
+    uint32_t count;
+    uint32_t longest_us;
+    uint32_t per_second;
+    uint32_t last_longest_us;
+} loop;
+
+static void count_loop(void) {
+    uint64_t now_us = bb3_sim_time_us();
+    uint32_t us = (uint32_t)(now_us - loop.last_us);
+    loop.last_us = now_us;
+    loop.count++;
+    if (us > loop.longest_us) {
+        loop.longest_us = us;
+    }
+    if (now_us - loop.period_start_us >= 1000000U) {
+        loop.per_second = (uint32_t)((uint64_t)loop.count * 1000000U / (now_us - loop.period_start_us));
+        loop.last_longest_us = loop.longest_us;
+        loop.period_start_us = now_us;
+        loop.count = 0;
+        loop.longest_us = 0;
+    }
+}
+
+void hw_get_diag(hw_diag_t *diag) {
+    static uint32_t num_adc_restarts;
+
+    memset(diag, 0, sizeof(*diag));
+    diag->ioexp_ok = faults.ioexp == 0;
+    diag->ioexp_conf = faults.ioexp == 1 ? 0 : faults.ioexp == 2 ? 0xFFFFFF : 0x00003F;
+    diag->power_good = diag->ioexp_ok && sim_power_good;
+    diag->sensor_ok = !faults.sensor;
+    diag->sensor_id = faults.sensor ? 0 : 0x126;
+    diag->adc_failed = faults.adc == 1;
+    diag->adc_rate = adc_nominal_rate;
+    diag->adc_restarts = faults.adc == 2 ? ++num_adc_restarts : 0;
+    diag->vdda = faults.vdda > 0 ? faults.vdda : 3.3f;
+    diag->temperature = 41.0f;
+    if (faults.crash) {
+        diag->reset = HW_RESET_CRASH;
+        diag->pc = 0x08001234;
+        diag->lr = 0x08005678;
+        diag->fault = 0x00008200;
+    }
+    diag->loops_per_second = loop.per_second;
+    diag->longest_loop_us = loop.last_longest_us;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // EEPROM: kept in the file <instance name>-eeprom.bin (e.g.
 // dcp405plus-slot1-eeprom.bin) in the current directory (the BB3+ simulator
 // directory), loaded when the module context is created
@@ -433,11 +517,14 @@ static uint8_t eeprom_data[HW_EEPROM_SIZE];
 static bb3_sim_eeprom_t eeprom;
 
 bool hw_eeprom_read(uint16_t address, void *data, uint16_t size) {
-    return bb3_sim_eeprom_read(&eeprom, address, data, size);
+    return faults.eeprom != 1 && bb3_sim_eeprom_read(&eeprom, address, data, size);
 }
 
 bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
-    return bb3_sim_eeprom_write(&eeprom, address, data, size);
+    if (faults.eeprom == 1) {
+        return false;
+    }
+    return faults.eeprom == 2 || bb3_sim_eeprom_write(&eeprom, address, data, size);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -665,6 +752,7 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     adc_ppm = bb3_sim_get_env_number("_ADC_PPM");
     test_sine_hz = bb3_sim_get_env_number("_TEST_SINE_HZ");
     u_offset = (float)bb3_sim_get_env_number("_U_OFFSET");
+    read_faults();
     double frame_limit = bb3_sim_get_env_number("_FRAME_LIMIT");
     sim_link.exchange.frame_limit = frame_limit > 0 && frame_limit < BB3_SIM_FRAME_SIZE ? (uint32_t)frame_limit : 0;
     double kept = bb3_sim_get_env_number("_RAW_KEPT");
@@ -682,6 +770,9 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     raw_write_seq = 0;
     mon_read_seq = 0;
     memset(&hw, 0, sizeof(hw));
+    memset(&loop, 0, sizeof(loop));
+    loop.last_us = now_us;
+    loop.period_start_us = now_us;
 
     // the runtime and the channel, as on the board (board_init)
     return module_init();
@@ -695,6 +786,7 @@ static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) 
     }
 
     // main loop of the firmware (board_tick)
+    count_loop();
     update_model();
     module_tick();
     module_tick_us = last_update_us;

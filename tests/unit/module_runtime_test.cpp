@@ -18,9 +18,9 @@
 
 /*
  * Unit tests of the module runtime (modules/interface/bb3-module.c): what
- * bb3_init accepts, the runtime commands of the status and the events, what
- * BB3+ gets for the result of a handler, and the parameter checks of the
- * generated dispatch (bb3_scpi_read_params). The test is the BB3+ side of one
+ * bb3_init accepts, the update period of a field, the runtime commands of the
+ * status and the events, what BB3+ gets for the result of a handler, and the
+ * parameter checks of the generated dispatch (bb3_scpi_read_params). The test is the BB3+ side of one
  * link.
  */
 
@@ -45,8 +45,10 @@ struct Fields {
     int32_t b;
 };
 
+uint32_t nowMs = 0;
+
 uint32_t tickMs() {
-    return 0;
+    return nowMs;
 }
 
 bb3_callbacks_t callbacks;
@@ -57,7 +59,7 @@ Fields fields;
 Fields fieldsLast;
 bb3_field_def_t fieldDefs[NUM_FIELDS];
 uint8_t fieldVersions[NUM_FIELDS];
-uint32_t fieldUpdateMs[NUM_FIELDS];
+uint16_t fieldUpdateMs[NUM_FIELDS];
 
 const bb3_channel_type_t channelTypes[NUM_CHANNELS] = { BB3_CHANNEL_TYPE_POWER, BB3_CHANNEL_TYPE_DIGITAL_INPUT };
 bb3_channel_status_t statusChannels[NUM_CHANNELS];
@@ -468,6 +470,35 @@ TEST(module_runtime_no_frames_after_refused_init) {
     CHECK(bb3_init(&config));
     initLink();
     CHECK_EQ(queryInt(BB3_RUNTIME_COMMAND_STB), 0);
+}
+
+// A field with an update period, also when the 16 bits of the stored time wrap
+// around.
+TEST(module_runtime_field_update_period) {
+    uint8_t frame[FRAME_SIZE];
+
+    bb3_config_t config = validConfig();
+    fieldDefs[1].update_period_ms = 100;
+    nowMs = 65500;
+    CHECK(bb3_init(&config));
+    initLink();
+    buildFrame(frame);
+    uint8_t versionA = fieldVersions[0];
+    uint8_t versionB = fieldVersions[1];
+
+    fields.a++;
+    fields.b++;
+    nowMs = 65599;
+    buildFrame(frame);
+    CHECK(fieldVersions[0] != versionA);
+    CHECK_EQ(fieldVersions[1], versionB);
+
+    nowMs = 65600;
+    buildFrame(frame);
+    CHECK(fieldVersions[1] != versionB);
+    CHECK_EQ(fieldsLast.b, fields.b);
+
+    nowMs = 0;
 }
 
 // The assets after a request: the firmware info and the chunk at the offset 0

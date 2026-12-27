@@ -119,17 +119,24 @@ HAL_StatusTypeDef spi4_transfer_unlocked(uint8_t cs_code, uint32_t clk_phase, co
 #define PCAL9714_REG_OUTPUT_PORT_1 0x03
 #define PCAL9714_REG_CONF_PORT_0   0x06
 #define PCAL9714_REG_CONF_PORT_1   0x07
+// P1_0 .. P1_5
+#define PCAL9714_PORT_1_MASK 0x3F
 
 bool pcal9714_write_reg(uint8_t cs_code, uint8_t reg, uint8_t value);
 bool pcal9714_read_reg(uint8_t cs_code, uint8_t reg, uint8_t *value);
 // without the IO lock: in the ADC interrupt, or with the IO already locked
 bool pcal9714_read_reg_unlocked(uint8_t cs_code, uint8_t reg, uint8_t *value);
+// Reads the configuration of both ports to conf (port 0 in the high byte, 0 on SPI
+// error), true if it is the expected one.
+bool pcal9714_check_conf(uint8_t cs_code, uint8_t port_0, uint8_t port_1, uint16_t *conf);
 
 ////////////////////////////////////////////////////////////////////////////////
 // tle7500x.c - switch TLE7500x on SPI4 (dout.c, afe3/relay.c)
 
 // Resets the switch (all outputs off), returns false if it doesn't respond.
 bool tle7500x_init(uint8_t cs_code);
+// Returns false if the switch doesn't respond, the outputs stay as they are.
+bool tle7500x_check(uint8_t cs_code);
 // Sets the outputs (bit 0 - OUT0), returns false on SPI error.
 bool tle7500x_write_outputs(uint8_t cs_code, uint8_t outputs);
 
@@ -143,6 +150,10 @@ bool tle7500x_write_outputs(uint8_t cs_code, uint8_t outputs);
 bool adc_init(void);
 // the conversion is started (adc_init), until the ADC stops converting
 bool adc_is_started(void);
+// the rate it is set to
+uint32_t adc_get_rate(void);
+// adc_failed, adc_lost and adc_restarts
+void adc_get_diag(hw_diag_t *diag);
 // DIN is not read at AIN_MAX_READINGS_PER_SECOND: SPI4 takes longer than the
 // time between the ADC readings (they share the chip select decoder), the DIN
 // state stays the last one read.
@@ -168,6 +179,9 @@ void adc_on_io_unlock(void);
 // set with hw_ioexp1_set_outputs, all zero after power-up), returns false if the
 // IOEXP doesn't respond.
 bool din_init(void);
+// Reads the configuration of both ports again (port 0 in the high byte), true if it is
+// still the written one: after a loss of its power all the pins are inputs.
+bool din_check(uint16_t *conf);
 // Reads the inputs without the IO lock (ADC interrupt, adc_on_io_unlock).
 bool din_read_unlocked(uint8_t *state);
 
@@ -177,6 +191,14 @@ bool din_read_unlocked(uint8_t *state);
 // Resets the TLE75008 (all outputs off), returns false if it doesn't
 // respond.
 bool dout_hw_init(void);
+bool dout_check(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// afe3/ioexp.c and afe3/relay.c, besides the functions in hw.h: as din_check and
+// dout_check
+
+bool afe3_ioexp_check(uint16_t *conf);
+bool afe3_relay_check(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // pwm_tim4.c, besides hw_pwm_tim4_write (hw.h)
@@ -188,5 +210,25 @@ void pwm_tim4_init(void);
 // funcgen_tim7.c, besides hw_funcgen_tim7_enable (hw.h)
 
 void funcgen_tim7_init(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// fault.c: why the MCU was reset
+
+// The first step of the start (main.c).
+void fault_init(void);
+// From HardFault_Handler (stm32f4xx_it.c), with the registers that the exception put
+// on the stack, and from NMI_Handler: keep them for the report. The module stays
+// stopped until BB3+ resets it.
+void fault_on_hard_fault(const uint32_t *frame) __attribute__((noreturn));
+void fault_on_nmi(void) __attribute__((noreturn));
+// reset, pc, lr and fault
+void fault_get_diag(hw_diag_t *diag);
+
+////////////////////////////////////////////////////////////////////////////////
+// mcu.c: the supply and the temperature of the MCU
+
+void mcu_init(void);
+// vdda and temperature
+void mcu_get_diag(hw_diag_t *diag);
 
 #endif // BOARD_H
