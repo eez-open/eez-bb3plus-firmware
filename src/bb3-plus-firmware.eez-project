@@ -20821,7 +20821,7 @@
           "height": 56,
           "customInputs": [],
           "customOutputs": [],
-          "data": "keypad_option3_enabled",
+          "data": "keypad_option3_enabled && keypad_sign_enabled",
           "style": {
             "isStateStyle": false,
             "objID": "2752c3f1-a266-48fa-402a-4b779c383222",
@@ -21070,33 +21070,85 @@
           "enabled": "keypad_dot_enabled"
         },
         {
-          "objID": "882e562c-e7c9-4ec7-8022-7843f81c1048",
-          "type": "Button",
+          "objID": "12fda216-40c4-40dc-96b7-89aa8c9555c8",
+          "type": "Select",
           "left": 204,
           "top": 312,
           "width": 86,
           "height": 56,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"-\"",
+          "data": "keypad_option3_enabled && !keypad_sign_enabled",
           "style": {
             "isStateStyle": false,
-            "objID": "9dbaf241-e8b1-a858-ac81-fdaf80b69cfb",
-            "useStyle": "ui_key_icon",
+            "objID": "1ee42e9e-1cfc-49af-b44b-bd32ee8a907a",
+            "useStyle": "ui_text",
             "conditionalStyles": [],
             "childStyles": []
           },
           "timeline": [],
-          "eventHandlers": [
+          "eventHandlers": [],
+          "widgets": [
             {
-              "objID": "25bff9ca-0987-46bc-a53c-78d6dd3f2c10",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_sign",
-              "userData": 0
+              "objID": "882e562c-e7c9-4ec7-8022-7843f81c1048",
+              "type": "Button",
+              "left": 0,
+              "top": 0,
+              "width": 86,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"-\"",
+              "style": {
+                "isStateStyle": false,
+                "objID": "9dbaf241-e8b1-a858-ac81-fdaf80b69cfb",
+                "useStyle": "ui_key_icon",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "25bff9ca-0987-46bc-a53c-78d6dd3f2c10",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "keypad_sign",
+                  "userData": 0
+                }
+              ],
+              "enabled": "keypad_sign_enabled"
+            },
+            {
+              "objID": "4a0bd629-2b80-4873-bfd2-204fecbc342c",
+              "type": "Button",
+              "left": 0,
+              "top": 0,
+              "width": 86,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "keypad_option3_text",
+              "style": {
+                "isStateStyle": false,
+                "objID": "41c12830-f467-4f03-a138-edb09246b693",
+                "useStyle": "ui_key",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "2bd47d73-b514-4e59-8944-48ee4b732779",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "keypad_option3",
+                  "userData": 0
+                }
+              ],
+              "text": "",
+              "enabled": "keypad_option3_enabled"
             }
-          ],
-          "enabled": "keypad_sign_enabled"
+          ]
         },
         {
           "objID": "7f722865-77fd-4045-b4b9-8b11f89937f9",

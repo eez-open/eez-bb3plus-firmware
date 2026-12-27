@@ -98,13 +98,14 @@ void DeviceNumericKeypad::init(
 		keypadOptions.enableDefButton();
 	}
 
-	// the third key is in the place of the unit key: the value is entered in its
-	// own unit (s), not in the one that fits the start value (ms)
-	if (keypadOptions.option3Action != NUMERIC_KEYPAD_OPTION_ACTION_NONE) {
+	keypadOptions.flags.signButtonEnabled = options.min < 0;
+
+	// The third key is in the place of +/- if that one has nothing to do, otherwise
+	// in the place of the unit key: the value is then entered in its own unit (s),
+	// not in the one that fits the start value (ms).
+	if (keypadOptions.option3Action != NUMERIC_KEYPAD_OPTION_ACTION_NONE && keypadOptions.flags.signButtonEnabled) {
 		keypadOptions.flags.unitChangeEnabled = false;
 	}
-
-	keypadOptions.flags.signButtonEnabled = options.min < 0;
 
 	NumericKeypad::init(appContext, label, value, keypadOptions, okFloat, okUint32, cancel);
 }

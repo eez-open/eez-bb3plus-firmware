@@ -17,7 +17,8 @@
  */
 
 // The keys of the numeric keypad that follow from the range of the value: min, max (∞ without an upper
-// limit) and +/- (DeviceNumericKeypad::init in src/bb3/gui/keypad.cpp).
+// limit) and +/-, with def in the place of a +/- that has nothing to do (DeviceNumericKeypad::init in
+// src/bb3/gui/keypad.cpp).
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -26,10 +27,11 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
 import {
-    KEYPAD, KEYPAD_OK, MENU_START_RECORDING, MENU_TRIGGER, PAGE, activePage, openMainMenu, touch, waitForPage
+    KEYPAD, KEYPAD_OK, MENU_SETTINGS, MENU_START_RECORDING, MENU_TRIGGER, PAGE, activePage, openMainMenu, touch, waitForPage
 } from "../lib/gui.mjs";
 
 // display coordinates: the keys of the numeric keypad
+const KEY_UNIT = [541, 224];
 const KEY_MAX = [541, 288];
 const KEY_MIN = [541, 352];
 const KEY_SIGN = [447, 352];
@@ -114,5 +116,37 @@ test("numeric keypad: min, max and no sign of the trigger delay", { slots, simOn
     assert.equal(await set("max", KEY_MAX), 3600);
     assert.equal(await set("min", KEY_MIN), 0);
     assert.equal(await set("sign", KEYPAD[7], KEY_SIGN, KEYPAD_OK), 7);
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("numeric keypad: def in the place of +/-, next to the unit key", { slots, simOnly: true }, async bb3 => {
+    const SETTINGS_TEMPERATURE = [106, 161];
+    // the row Trip delay of the SYSMCU, 0 to 300 s
+    const TRIP_DELAY = [400, 416];
+    const delay = () => bb3.queryFloat("SYST:TEMP:PROT:DEL? SYSMCU");
+    const isTemperaturePage = page => page === PAGE.SYS_SETTINGS_TEMPERATURE;
+    const defaultDelay = await delay();
+
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_SETTINGS);
+    await touch(bb3, SETTINGS_TEMPERATURE);
+    await waitForPage(bb3, isTemperaturePage, "the temperature settings");
+
+    // s -> ms
+    await openKeypad(bb3, TRIP_DELAY);
+    await picture(bb3, "trip-delay");
+    await touch(bb3, KEY_UNIT);
+    for (const key of [KEYPAD[5], KEYPAD[0], KEYPAD[0]]) {
+        await touch(bb3, key);
+    }
+    await picture(bb3, "trip-delay-ms");
+    await touch(bb3, KEYPAD_OK);
+    await waitForPage(bb3, isTemperaturePage, "OK");
+    assert.equal(await delay(), 0.5);
+
+    await openKeypad(bb3, TRIP_DELAY);
+    await touch(bb3, KEY_SIGN);
+    await waitForPage(bb3, isTemperaturePage, "the def key");
+    assert.equal(await delay(), defaultDelay);
     assert.deepEqual(await bb3.errors(), []);
 });
