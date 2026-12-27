@@ -50,13 +50,18 @@ void editValue(int16_t dataId);
 // true while the keypad of editValue is open (its value is the edit target)
 bool isEditingValue();
 
+// The options of the keypad for the ranges of an Input (NumericKeypadOptions::
+// numRanges); a widget without ranges doesn't change them. Returns the title of
+// the keypad with ranges: the label of the Input.
+Value initKeypadRanges(const WidgetCursor &widgetCursor, NumericKeypadOptions &options);
+
 } // namespace edit_mode
 
 ////////////////////////////////////////////////////////////////////////////////
 
 namespace edit_mode_keypad {
 
-void enter(const Value &editValue, bool allowZero, const Value &minValue, const Value &maxValue, const Value &precision);
+void enter(const WidgetCursor &widgetCursor, const Value &editValue, bool allowZero, const Value &minValue, const Value &maxValue, const Value &precision);
 
 } // namespace edit_mode_keypad
 

@@ -28,7 +28,7 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { enterOnKeypad, showAllOnMainPage, touch, waitForGui } from "../lib/gui.mjs";
+import { enterOnKeypad, inKeypadWithRanges, showAllOnMainPage, touch, waitForGui } from "../lib/gui.mjs";
 
 const options = {
     slots: { 1: "mio168plus" },
@@ -54,7 +54,7 @@ for (const [from, to, keypad, query, expected] of [
         await bb3.write(`SOUR:FUNC ${to},(@108)`);
         await sleep(1000);
         await touch(bb3, AOUT2_SET);
-        await enterOnKeypad(bb3, keypad);
+        await enterOnKeypad(bb3, keypad, inKeypadWithRanges);
 
         await bb3.write("INST:SEL (@108)");
         assertNear(await bb3.queryFloat(query), expected);

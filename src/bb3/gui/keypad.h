@@ -50,7 +50,8 @@ public:
 
 	float getPrecision() override;
 
-	// numeric_keypad page header
+	// The text above the value: what the value is and its limits. With ranges the
+	// label (keypad_label) is the title of the keypad instead of a part of it.
 	void getInfoText(char *text, int count);
 
 	// started by the edit mode (edit_mode_keypad::enter): the keypad shows the
@@ -59,10 +60,17 @@ public:
 
 private:
 	bool getText(char *text, size_t count) override;
+	void onLimitsChanged() override;
 	void showLessThanMinErrorMessage() override;
 	void showGreaterThanMaxErrorMessage() override;
 };
 
+// The numeric keypad has a page without and a page with the keys of the ranges of
+// the value (NumericKeypadOptions::numRanges).
+bool isNumericKeypadPage(int pageId);
+int getNumericKeypadPageId(int numRanges);
+
+// opens options.pageId, or the page with the ranges if the options have them
 DeviceNumericKeypad *startNumericKeypad(
 	AppContext *appContext,
 	const char *label,

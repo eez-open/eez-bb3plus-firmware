@@ -1039,7 +1039,7 @@ bool getFocusedEditValue(const WidgetCursor &widgetCursor, int16_t dataId, Value
         value = g_focusEditValue;
         return true;
     }
-    if (getActivePageId() == PAGE_ID_NUMERIC_KEYPAD && g_numericKeypad.isEditing()) {
+    if (isNumericKeypadPage(getActivePageId()) && g_numericKeypad.isEditing()) {
         data_keypad_text(DATA_OPERATION_GET, widgetCursor, value);
         return true;
     }
@@ -1502,7 +1502,7 @@ void onEncoder(int counter, bool clicked) {
             }
         }
 
-        if (activePageId == PAGE_ID_NUMERIC_KEYPAD) {
+        if (isNumericKeypadPage(activePageId)) {
             ((DeviceNumericKeypad *)getActiveKeypad())->onEncoder(counter);
         }
 #if defined(EEZ_PLATFORM_SIMULATOR)
@@ -1532,7 +1532,7 @@ void onEncoder(int counter, bool clicked) {
             sound::playClick();
         } else {
             int activePageId = getActivePageId();
-            if (activePageId == PAGE_ID_NUMERIC_KEYPAD) {
+            if (isNumericKeypadPage(activePageId)) {
                 ((DeviceNumericKeypad *)getActiveKeypad())->onEncoderClicked();
             }
 #if defined(EEZ_PLATFORM_SIMULATOR)
@@ -1613,6 +1613,7 @@ static bool styleGetSmallerFontHook(font::Font &font) {
     } SMALLER_FONTS[] = {
         { FONT_ID_ROBOTO_CONDENSED_MEDIUM46, FONT_ID_ROBOTO_CONDENSED_MEDIUM29 },
         { FONT_ID_ROBOTO_CONDENSED_MEDIUM29, FONT_ID_ROBOTO_CONDENSED_MEDIUM18 },
+        { FONT_ID_ROBOTO_CONDENSED_MEDIUM22, FONT_ID_ROBOTO_CONDENSED_MEDIUM18 },
         { FONT_ID_ROBOTO_CONDENSED_MEDIUM18, FONT_ID_ROBOTO_CONDENSED_MEDIUM14 },
         { FONT_ID_ROBOTO_CONDENSED_MEDIUM14, FONT_ID_ROBOTO_CONDENSED_MEDIUM11 },
         { FONT_ID_ROBOTO_MEDIUM20, FONT_ID_ROBOTO_MEDIUM17 },

@@ -54,17 +54,20 @@ _Static_assert(MODULE_FIELD_AOUT_COUNT == AOUT_NUM_CHANNELS, "aout fields");
 _Static_assert(MODULE_FIELD_PWM_COUNT == PWM_NUM_CHANNELS, "pwm fields");
 
 // AOUT output_range: the mode, the range and the output enabled of AOUT1/2 in
-// one field (the option of the GUI dropdown), 0 .. 3 voltage ranges, 4 .. 6
-// current ranges, AOUT_OUTPUT_RANGE_OFF output disabled
-#define AOUT_OUTPUT_RANGE_OFF (AOUT_NUM_VOLTAGE_RANGES + AOUT_NUM_CURRENT_RANGES)
+// one field (the option of the GUI dropdown and the range in the numeric
+// keypad): output disabled, then the voltage ranges, then the current ranges
+#define AOUT_OUTPUT_RANGE_OFF 0
+#define AOUT_OUTPUT_RANGE_VOLTAGE_FIRST 1
+#define AOUT_OUTPUT_RANGE_CURRENT_FIRST (AOUT_OUTPUT_RANGE_VOLTAGE_FIRST + AOUT_NUM_VOLTAGE_RANGES)
+#define AOUT_NUM_OUTPUT_RANGES (AOUT_OUTPUT_RANGE_CURRENT_FIRST + AOUT_NUM_CURRENT_RANGES)
 
 static int32_t get_aout_output_range(uint8_t aout) {
     if (!aout_is_output_enabled(aout)) {
         return AOUT_OUTPUT_RANGE_OFF;
     }
     return aout_get_mode(aout) == AOUT_MODE_VOLTAGE ?
-        aout_get_voltage_range(aout) :
-        AOUT_NUM_VOLTAGE_RANGES + aout_get_current_range(aout);
+        AOUT_OUTPUT_RANGE_VOLTAGE_FIRST + aout_get_voltage_range(aout) :
+        AOUT_OUTPUT_RANGE_CURRENT_FIRST + aout_get_current_range(aout);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -200,13 +203,13 @@ static bool on_aout_field(uint8_t aout, uint16_t member, bb3_field_value_t *valu
         break;
     case MODULE_AOUT_OUTPUT_RANGE:
         // as the separate fields, in their order: mode, range, output enabled
-        if (i >= 0 && i <= AOUT_OUTPUT_RANGE_OFF && i != get_aout_output_range(aout)) {
+        if (i >= 0 && i < AOUT_NUM_OUTPUT_RANGES && i != get_aout_output_range(aout)) {
             bb3_field_value_t part;
-            if (i < AOUT_OUTPUT_RANGE_OFF) {
-                bool voltage = i < AOUT_NUM_VOLTAGE_RANGES;
+            if (i != AOUT_OUTPUT_RANGE_OFF) {
+                bool voltage = i < AOUT_OUTPUT_RANGE_CURRENT_FIRST;
                 part.i32 = voltage ? AOUT_MODE_VOLTAGE : AOUT_MODE_CURRENT;
                 on_aout_field(aout, MODULE_AOUT_MODE, &part);
-                part.i32 = voltage ? i : i - AOUT_NUM_VOLTAGE_RANGES;
+                part.i32 = i - (voltage ? AOUT_OUTPUT_RANGE_VOLTAGE_FIRST : AOUT_OUTPUT_RANGE_CURRENT_FIRST);
                 on_aout_field(aout, voltage ? MODULE_AOUT_VOLTAGE_RANGE : MODULE_AOUT_CURRENT_RANGE, &part);
             }
             part.b = i != AOUT_OUTPUT_RANGE_OFF;

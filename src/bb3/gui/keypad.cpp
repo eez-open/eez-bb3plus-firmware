@@ -66,6 +66,45 @@ void startTextKeypadWithReplacePage(const char *label, const char *text, int min
 
 ////////////////////////////////////////////////////////////////////////////////
 
+bool isNumericKeypadPage(int pageId) {
+	return pageId == PAGE_ID_NUMERIC_KEYPAD || pageId == PAGE_ID_NUMERIC_KEYPAD_WITH_RANGES;
+}
+
+int getNumericKeypadPageId(int numRanges) {
+	return numRanges > 0 ? PAGE_ID_NUMERIC_KEYPAD_WITH_RANGES : PAGE_ID_NUMERIC_KEYPAD;
+}
+
+// the keys max, min, def, +/- and the unit key for the limits of the options
+static void chooseKeys(NumericKeypadOptions &options) {
+	bool hasDefButton =
+		options.option2Action == NUMERIC_KEYPAD_OPTION_ACTION_DEF ||
+		options.option3Action == NUMERIC_KEYPAD_OPTION_ACTION_DEF;
+
+	options.option1Action = NUMERIC_KEYPAD_OPTION_ACTION_NONE;
+	options.option2Action = NUMERIC_KEYPAD_OPTION_ACTION_NONE;
+	options.option3Action = NUMERIC_KEYPAD_OPTION_ACTION_NONE;
+
+	if (!isnan(options.max)) {
+		options.enableMaxButton();
+		if (isinf(options.max)) {
+			options.option1ButtonText = INFINITY_SYMBOL;
+		}
+	}
+	if (isfinite(options.min)) {
+		options.enableMinButton();
+	}
+	if (hasDefButton) {
+		options.enableDefButton();
+	}
+
+	options.flags.signButtonEnabled = options.min < 0;
+
+	// The third key is in the place of +/- if that one has nothing to do, otherwise
+	// in the place of the unit key: the value is then entered in its own unit (s),
+	// not in the one that fits the start value (ms).
+	options.flags.unitChangeEnabled = options.option3Action == NUMERIC_KEYPAD_OPTION_ACTION_NONE || !options.flags.signButtonEnabled;
+}
+
 void DeviceNumericKeypad::init(
 	AppContext *appContext,
 	const char *label,
@@ -76,42 +115,16 @@ void DeviceNumericKeypad::init(
 	void(*cancel)()
 ) {
 	NumericKeypadOptions keypadOptions = options;
-
-	bool hasDefButton =
-		options.option2Action == NUMERIC_KEYPAD_OPTION_ACTION_DEF ||
-		options.option3Action == NUMERIC_KEYPAD_OPTION_ACTION_DEF;
-
-	keypadOptions.option1Action = NUMERIC_KEYPAD_OPTION_ACTION_NONE;
-	keypadOptions.option2Action = NUMERIC_KEYPAD_OPTION_ACTION_NONE;
-	keypadOptions.option3Action = NUMERIC_KEYPAD_OPTION_ACTION_NONE;
-
-	if (!isnan(options.max)) {
-		keypadOptions.enableMaxButton();
-		if (isinf(options.max)) {
-			keypadOptions.option1ButtonText = INFINITY_SYMBOL;
-		}
-	}
-	if (isfinite(options.min)) {
-		keypadOptions.enableMinButton();
-	}
-	if (hasDefButton) {
-		keypadOptions.enableDefButton();
-	}
-
-	keypadOptions.flags.signButtonEnabled = options.min < 0;
-
-	// The third key is in the place of +/- if that one has nothing to do, otherwise
-	// in the place of the unit key: the value is then entered in its own unit (s),
-	// not in the one that fits the start value (ms).
-	if (keypadOptions.option3Action != NUMERIC_KEYPAD_OPTION_ACTION_NONE && keypadOptions.flags.signButtonEnabled) {
-		keypadOptions.flags.unitChangeEnabled = false;
-	}
-
+	chooseKeys(keypadOptions);
 	NumericKeypad::init(appContext, label, value, keypadOptions, okFloat, okUint32, cancel);
 }
 
+void DeviceNumericKeypad::onLimitsChanged() {
+	chooseKeys(m_options);
+}
+
 bool DeviceNumericKeypad::getText(char *text, size_t count) {
-	if (m_state == START && m_editMode && m_appContext->getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
+	if (m_state == START && m_editMode && !isRangeChanged() && isNumericKeypadPage(m_appContext->getActivePageId())) {
 		edit_mode::getCurrentValue().toText(text, (int)count);
 		return false;
 	}
@@ -123,18 +136,29 @@ bool DeviceNumericKeypad::getText(char *text, size_t count) {
 // and the range of the keypad (e.g. ShowKeypad in a flow, DISP:INPUT?, a native
 // action): never the value with the encoder focus, which this keypad doesn't edit.
 void DeviceNumericKeypad::getInfoText(char *text, int count) {
-	if (m_editMode || (!*m_label && edit_mode::isEditingValue())) {
+	bool hasRanges = m_options.numRanges > 0;
+
+	if (!hasRanges && (m_editMode || (!*m_label && edit_mode::isEditingValue()))) {
 		edit_mode::getInfoText(text, count);
 		return;
 	}
 
-	stringCopy(text, count, m_label);
+	const char *name = m_label;
+	NumericKeypadRange range;
+	if (hasRanges) {
+		if (m_options.range >= 0) {
+			m_options.getRange(m_options.range, range);
+		}
+		name = range.info.isString() ? range.info.getString() : "";
+	}
+
+	stringCopy(text, count, name);
 
 	if (!isnan(m_options.min) && !isnan(m_options.max)) {
 		Value minValue = m_startValue.isFloat() ? Value(m_options.min, m_startValue.getUnit()) : Value((int)m_options.min);
 		Value maxValue = m_startValue.isFloat() ? Value(m_options.max, m_startValue.getUnit()) : Value((int)m_options.max);
 		edit_mode::appendRangeText(text, count, minValue, maxValue);
-		if (!*m_label) {
+		if (!*name) {
 			// only the range: without the space before it
 			memmove(text, text + 1, strlen(text));
 		}
@@ -183,7 +207,7 @@ float DeviceNumericKeypad::getPrecision() {
 
 void DeviceNumericKeypad::onEncoder(int counter) {
 	if (m_state == START) {
-		if (m_appContext->getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
+		if (isNumericKeypadPage(m_appContext->getActivePageId())) {
 			return;
 		}
 
@@ -232,7 +256,7 @@ DeviceNumericKeypad *startNumericKeypad(
 #endif
 	numericKeypad->init(appContext, label, value, options, okFloat, okUint32, cancel);
 	numericKeypad->m_editMode = false;
-	appContext->pushPage(options.pageId, PAGE_ANIMATION_FADE, numericKeypad);
+	appContext->pushPage(options.numRanges > 0 ? getNumericKeypadPageId(options.numRanges) : options.pageId, PAGE_ANIMATION_FADE, numericKeypad);
 	return numericKeypad;
 }
 
@@ -277,7 +301,7 @@ Keypad *getActiveKeypad() {
         return &g_keypad;
     }
     
-    if (getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
+    if (isNumericKeypadPage(getActivePageId())) {
         return &g_numericKeypad;
     }
 
@@ -291,7 +315,7 @@ NumericKeypad *getActiveNumericKeypad() {
     }
 #endif
 
-    if (getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
+    if (isNumericKeypadPage(getActivePageId())) {
         // not getActivePage(): the edit mode opens the page without a page object
         return &g_numericKeypad;
     }

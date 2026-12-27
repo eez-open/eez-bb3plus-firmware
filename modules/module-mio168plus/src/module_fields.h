@@ -196,10 +196,10 @@ enum ModuleFieldIndex {
     // 159 aout[0].mode: persistent, integer, 0 .. 1
     // 160 aout[0].voltage_range: persistent, integer, 0 .. 3
     // 161 aout[0].current_range: persistent, integer, 0 .. 2
-    // 162 aout[0].voltage: persistent, float [volt]
-    // 163 aout[0].current: persistent, float [amper]
-    // 164 aout[0].output_enabled: boolean
-    // 165 aout[0].output_range: integer, 0 .. 7
+    // 162 aout[0].output_range: integer, 0 .. 7
+    // 163 aout[0].voltage: persistent, float [volt]
+    // 164 aout[0].current: persistent, float [amper]
+    // 165 aout[0].output_enabled: boolean
     // 166 aout[0].u_min: float [volt]
     // 167 aout[0].u_max: float [volt]
     // 168 aout[0].i_min: float [amper]
@@ -207,10 +207,10 @@ enum ModuleFieldIndex {
     // 170 aout[1].mode: persistent, integer, 0 .. 1
     // 171 aout[1].voltage_range: persistent, integer, 0 .. 3
     // 172 aout[1].current_range: persistent, integer, 0 .. 2
-    // 173 aout[1].voltage: persistent, float [volt]
-    // 174 aout[1].current: persistent, float [amper]
-    // 175 aout[1].output_enabled: boolean
-    // 176 aout[1].output_range: integer, 0 .. 7
+    // 173 aout[1].output_range: integer, 0 .. 7
+    // 174 aout[1].voltage: persistent, float [volt]
+    // 175 aout[1].current: persistent, float [amper]
+    // 176 aout[1].output_enabled: boolean
     // 177 aout[1].u_min: float [volt]
     // 178 aout[1].u_max: float [volt]
     // 179 aout[1].i_min: float [amper]
@@ -218,10 +218,10 @@ enum ModuleFieldIndex {
     // 181 aout[2].mode: integer, 0 .. 1
     // 182 aout[2].voltage_range: integer, 0 .. 3
     // 183 aout[2].current_range: integer, 0 .. 2
-    // 184 aout[2].voltage: persistent, float [volt]
-    // 185 aout[2].current: float [amper]
-    // 186 aout[2].output_enabled: boolean
-    // 187 aout[2].output_range: integer, 0 .. 7
+    // 184 aout[2].output_range: integer, 0 .. 7
+    // 185 aout[2].voltage: persistent, float [volt]
+    // 186 aout[2].current: float [amper]
+    // 187 aout[2].output_enabled: boolean
     // 188 aout[2].u_min: float [volt]
     // 189 aout[2].u_max: float [volt]
     // 190 aout[2].i_min: float [amper]
@@ -229,10 +229,10 @@ enum ModuleFieldIndex {
     // 192 aout[3].mode: integer, 0 .. 1
     // 193 aout[3].voltage_range: integer, 0 .. 3
     // 194 aout[3].current_range: integer, 0 .. 2
-    // 195 aout[3].voltage: persistent, float [volt]
-    // 196 aout[3].current: float [amper]
-    // 197 aout[3].output_enabled: boolean
-    // 198 aout[3].output_range: integer, 0 .. 7
+    // 195 aout[3].output_range: integer, 0 .. 7
+    // 196 aout[3].voltage: persistent, float [volt]
+    // 197 aout[3].current: float [amper]
+    // 198 aout[3].output_enabled: boolean
     // 199 aout[3].u_min: float [volt]
     // 200 aout[3].u_max: float [volt]
     // 201 aout[3].i_min: float [amper]
@@ -332,10 +332,10 @@ typedef struct {
     int32_t mode;
     int32_t voltage_range;
     int32_t current_range;
+    int32_t output_range;
     float voltage;
     float current;
     bool output_enabled;
-    int32_t output_range;
     float u_min;
     float u_max;
     float i_min;
@@ -344,10 +344,10 @@ typedef struct {
 #define MODULE_AOUT_MODE 0
 #define MODULE_AOUT_VOLTAGE_RANGE 1
 #define MODULE_AOUT_CURRENT_RANGE 2
-#define MODULE_AOUT_VOLTAGE 3
-#define MODULE_AOUT_CURRENT 4
-#define MODULE_AOUT_OUTPUT_ENABLED 5
-#define MODULE_AOUT_OUTPUT_RANGE 6
+#define MODULE_AOUT_OUTPUT_RANGE 3
+#define MODULE_AOUT_VOLTAGE 4
+#define MODULE_AOUT_CURRENT 5
+#define MODULE_AOUT_OUTPUT_ENABLED 6
 #define MODULE_AOUT_U_MIN 7
 #define MODULE_AOUT_U_MAX 8
 #define MODULE_AOUT_I_MIN 9

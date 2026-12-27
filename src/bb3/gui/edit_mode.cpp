@@ -71,7 +71,7 @@ static void getEditTarget(WidgetCursor &widgetCursor, int16_t &dataId) {
 ////////////////////////////////////////////////////////////////////////////////
 
 bool isActive(AppContext *appContext) {
-    return appContext->getActivePageId() == PAGE_ID_NUMERIC_KEYPAD;
+    return isNumericKeypadPage(appContext->getActivePageId());
 }
 
 void initEditValue(WidgetCursor &widgetCursor, int16_t dataId) {
@@ -84,6 +84,50 @@ void initEditValue(WidgetCursor &widgetCursor, int16_t dataId) {
 static void clearEditValue() {
     g_editValueWidgetCursor = WidgetCursor();
     g_editValueDataId = DATA_ID_NONE;
+}
+
+// the ranges the value of the widget can be set in, 0: it has none
+static int getNumRanges(const WidgetCursor &widgetCursor) {
+    return widgetCursor.widget->type == WIDGET_TYPE_INPUT ? getInputWidgetNumRanges(widgetCursor) : 0;
+}
+
+static void getKeypadRange(int range, NumericKeypadRange &keypadRange) {
+    WidgetCursor widgetCursor;
+    int16_t dataId;
+    getEditTarget(widgetCursor, dataId);
+
+    keypadRange.name = getInputWidgetRangeName(widgetCursor, range);
+    keypadRange.info = getInputWidgetInfo(widgetCursor, range);
+    keypadRange.min = getInputWidgetMin(widgetCursor, range).toFloat();
+    keypadRange.max = getInputWidgetMax(widgetCursor, range).toFloat();
+    keypadRange.def = getInputWidgetDefaultValue(widgetCursor, range).toFloat();
+    keypadRange.unit = getBaseUnit(getInputWidgetUnit(widgetCursor, range));
+    keypadRange.precision = getInputWidgetPrecision(widgetCursor, range).toFloat();
+}
+
+// The value set after it is a value in the new range: the data of the Input can be
+// another value there (a current instead of a voltage).
+static void setKeypadRange(int range) {
+    WidgetCursor widgetCursor;
+    int16_t dataId;
+    getEditTarget(widgetCursor, dataId);
+
+    setInputWidgetRange(widgetCursor, range);
+    update(widgetCursor, dataId);
+}
+
+Value initKeypadRanges(const WidgetCursor &widgetCursor, NumericKeypadOptions &options) {
+    int numRanges = getNumRanges(widgetCursor);
+    if (numRanges == 0) {
+        return Value();
+    }
+    options.numRanges = numRanges;
+    options.range = getInputWidgetRange(widgetCursor);
+    options.getRange = getKeypadRange;
+    options.setRange = setKeypadRange;
+
+    auto input = (const InputWidget *)widgetCursor.widget;
+    return input->label ? get(widgetCursor, input->label) : Value();
 }
 
 bool isEditingValue() {
@@ -113,10 +157,10 @@ void enter(bool setFocus) {
     update(widgetCursor, newDataId);
 
     if (!isActive(&g_deviceAppContext)) {
-        pushPage(PAGE_ID_NUMERIC_KEYPAD);
+        pushPage(getNumericKeypadPageId(getNumRanges(widgetCursor)));
     }
 
-    edit_mode_keypad::enter(g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue, getPrecision(widgetCursor, g_focusDataId));
+    edit_mode_keypad::enter(widgetCursor, g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue, getPrecision(widgetCursor, g_focusDataId));
 }
 
 const Value &getEditValue() {
@@ -318,7 +362,8 @@ void editValue(int16_t dataId) {
 
         options.flags.dotButtonEnabled = true;
 
-        startNumericKeypad(0, value, options, onSetFloatValue, 0, onCancel);
+        Value label = initKeypadRanges(g_editValueWidgetCursor, options);
+        startNumericKeypad(label.isString() ? label.getString() : 0, value, options, onSetFloatValue, 0, onCancel);
     }
 }
 
@@ -333,7 +378,7 @@ void onKeypadOk(float value) {
     g_numericKeypad.getAppContext()->popPage();
 }
 
-void enter(const Value &editValue, bool allowZero, const Value &minValue, const Value &maxValue, const Value &precision) {
+void enter(const WidgetCursor &widgetCursor, const Value &editValue, bool allowZero, const Value &minValue, const Value &maxValue, const Value &precision) {
     NumericKeypadOptions options;
 
     if (editValue.getType() == VALUE_TYPE_FLOAT) {
@@ -356,7 +401,8 @@ void enter(const Value &editValue, bool allowZero, const Value &minValue, const 
     }
     options.flags.dotButtonEnabled = true;
 
-    g_numericKeypad.init(&g_deviceAppContext, 0, editValue, options, onKeypadOk, 0, 0);
+    Value label = edit_mode::initKeypadRanges(widgetCursor, options);
+    g_numericKeypad.init(&g_deviceAppContext, label.isString() ? label.getString() : 0, editValue, options, onKeypadOk, 0, 0);
     g_numericKeypad.m_editMode = true;
 }
 

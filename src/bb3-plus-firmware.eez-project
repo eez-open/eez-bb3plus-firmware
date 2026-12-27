@@ -222,6 +222,42 @@
         "native": true
       },
       {
+        "objID": "d0e20967-0ebc-43e0-9e71-20261a57e173",
+        "name": "keypad_label",
+        "tags": "keypad",
+        "description": "The title of the numeric keypad with ranges",
+        "type": "string",
+        "defaultValue": "\"AOUT1\"",
+        "native": true
+      },
+      {
+        "objID": "a91c9a1d-a669-472e-be5f-bca6cfaa89f3",
+        "name": "keypad_ranges",
+        "tags": "keypad",
+        "description": "The number of ranges of the value edited in the numeric keypad",
+        "type": "integer",
+        "defaultValue": "8",
+        "native": true
+      },
+      {
+        "objID": "83909094-3989-47ae-b3ef-5553cb4cbce3",
+        "name": "keypad_range_name",
+        "tags": "keypad",
+        "description": "The name of the range $index",
+        "type": "string",
+        "defaultValue": "\"±10 V\"",
+        "native": true
+      },
+      {
+        "objID": "28904cc8-d6bf-424e-8158-1328a1c8b01a",
+        "name": "keypad_range",
+        "tags": "keypad",
+        "description": "The selected range",
+        "type": "integer",
+        "defaultValue": "3",
+        "native": true
+      },
+      {
         "objID": "7a79e3d0-e93b-554e-69d1-bb0b53101a75",
         "name": "event_queue_last_event_type",
         "tags": "event-queue",
@@ -7984,6 +8020,17 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "keypad_option3",
+      "tags": "keypad",
+      "implementationType": "native"
+    },
+    {
+      "objID": "657ca77f-2fc2-48c2-a2a7-7543dda79e09",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "keypad_range",
       "tags": "keypad",
       "implementationType": "native"
     },
@@ -20542,702 +20589,28 @@
       "objID": "95226fb4-690b-140a-f393-7e5d01950ad7",
       "components": [
         {
-          "objID": "3320fd5f-8c6e-4658-b3ff-05422cf32f04",
-          "type": "DisplayData",
+          "objID": "944fdc55-5647-43df-a844-ef6fb3740262",
+          "type": "UserWidgetWidget",
           "left": 16,
           "top": 12,
           "width": 368,
-          "height": 28,
+          "height": 428,
           "customInputs": [],
           "customOutputs": [],
-          "data": "edit_info",
           "style": {
             "isStateStyle": false,
-            "objID": "9bb6ff1f-d78c-ab80-1e9b-c8e6cf460fc4",
-            "useStyle": "ui_body_muted",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "displayOption": 0,
-          "refreshRate": "0",
-          "labelStyle": {
-            "isStateStyle": false,
-            "objID": "2bf2a56b-74d4-489a-6c2e-4b19f8f84276",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "unitStyle": {
-            "isStateStyle": false,
-            "objID": "0d027602-a2f9-f4e3-d45a-cc98938c7279",
-            "conditionalStyles": [],
-            "childStyles": []
-          }
-        },
-        {
-          "objID": "65aef8a3-77dd-4233-bb40-e3e53914240a",
-          "type": "DisplayData",
-          "left": 16,
-          "top": 44,
-          "width": 368,
-          "height": 64,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "keypad_text",
-          "style": {
-            "isStateStyle": false,
-            "objID": "3fa7d5b3-2200-52db-b679-190838b7df9a",
-            "useStyle": "ui_keypad_value",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "displayOption": 0,
-          "refreshRate": "0",
-          "labelStyle": {
-            "isStateStyle": false,
-            "objID": "4d227afc-a688-4025-6c5e-dac00d96870c",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "unitStyle": {
-            "isStateStyle": false,
-            "objID": "2fd1403b-801c-2b91-e0a7-518f83dde88f",
-            "conditionalStyles": [],
-            "childStyles": []
-          }
-        },
-        {
-          "objID": "37e448c9-fc25-4e7d-aa01-813da0265d33",
-          "type": "Text",
-          "left": 16,
-          "top": 120,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"7\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "d9b84a89-1531-1ad1-2c4e-a288dace3053",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "4ce8f150-92e5-4672-b43d-8620c335efb0",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "22012c78-7581-4517-9b4d-b45dfcb5b452",
-          "type": "Text",
-          "left": 110,
-          "top": 120,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"8\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "6c9425de-692e-8adc-9467-75c461deeca9",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "5ac9d849-4a62-4bdf-884f-eea073446297",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "bfd62406-4708-4bda-882c-bf75287aaef7",
-          "type": "Text",
-          "left": 204,
-          "top": 120,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"9\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "dedaa347-f669-8b3f-7b11-b693d78f17c2",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "cdcb270e-b35c-4391-9299-23df2ba1650a",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "2c61ab09-8070-40fa-907d-c83043be1f2c",
-          "type": "Text",
-          "left": 298,
-          "top": 120,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"<\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "96e68fee-0337-551b-ff47-d2a0c44ec572",
-            "useStyle": "ui_key_icon",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "482f823a-d511-4d6d-927b-13b62c788388",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_back",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "5539b2dc-f101-4eeb-a6d4-b93b8890f2fb",
-          "type": "Text",
-          "left": 16,
-          "top": 184,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"4\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "e3608554-5f24-ca86-60d5-912cfe65f85f",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "ad31c7e6-e0c7-4323-a0ce-55183fda2a66",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "468ca80b-7154-4622-a887-7bf6213d1145",
-          "type": "Text",
-          "left": 110,
-          "top": 184,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"5\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "5708f001-a7cf-4901-3fad-4f9d13bdcee0",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "076d1fc9-3a3b-4a13-9dad-7e1fa6364427",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "c0209b42-f8b9-4317-961d-ff30b7664e67",
-          "type": "Text",
-          "left": 204,
-          "top": 184,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"6\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "56843777-d5f5-d183-8ae2-65da67075655",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "589ce812-65a1-4b7a-b8a5-b1704bae485c",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "4b912cf8-cc41-4aab-9ffd-93bdfa5cb905",
-          "type": "Select",
-          "left": 298,
-          "top": 184,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "keypad_option3_enabled && keypad_sign_enabled",
-          "style": {
-            "isStateStyle": false,
-            "objID": "2752c3f1-a266-48fa-402a-4b779c383222",
+            "objID": "c6b11d79-3747-4299-9e55-5361f0e28320",
             "useStyle": "ui_text",
             "conditionalStyles": [],
             "childStyles": []
           },
           "timeline": [],
           "eventHandlers": [],
-          "widgets": [
-            {
-              "objID": "816786f5-fd11-4b9b-b385-449127dfe017",
-              "type": "Button",
-              "left": 0,
-              "top": 0,
-              "width": 86,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "keypad_edit_unit",
-              "style": {
-                "isStateStyle": false,
-                "objID": "bb957bd0-8388-c098-c3ca-c77764cd2318",
-                "useStyle": "ui_key",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "0fa89a25-9cb5-4b07-9483-1d142aef847b",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "keypad_unit",
-                  "userData": 0
-                }
-              ],
-              "enabled": "keypad_unit_enabled"
-            },
-            {
-              "objID": "ce9347df-68a9-4d37-85ad-93a7443bf689",
-              "type": "Button",
-              "left": 0,
-              "top": 0,
-              "width": 86,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "keypad_option3_text",
-              "style": {
-                "isStateStyle": false,
-                "objID": "4782b3f4-fa37-5973-087d-1ab1846307b2",
-                "useStyle": "ui_key",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "c363e6ff-3c1e-4525-b972-d3e7c4e46ff1",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "keypad_option3",
-                  "userData": 0
-                }
-              ],
-              "text": "",
-              "enabled": "keypad_option3_enabled"
-            }
-          ]
-        },
-        {
-          "objID": "7d38fb48-3dcc-4c22-a341-43ee0a8213c4",
-          "type": "Text",
-          "left": 16,
-          "top": 248,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"1\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "0bfcfa04-ec46-2b6e-b0f3-828b4206ac20",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "877317f9-64e7-40f2-b1a6-22d8de6a2d26",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "35ad778a-cf23-4c38-981e-e3dc37d71391",
-          "type": "Text",
-          "left": 110,
-          "top": 248,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"2\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "05d68e76-dc3e-dace-1866-8c7871b4348b",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "8b372db3-fc8c-454d-b9d5-bd1ad4c14910",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "98d80d16-283b-4ecb-93ac-380ecdfcd73e",
-          "type": "Text",
-          "left": 204,
-          "top": 248,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"3\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "902ff473-2858-d629-f6e8-72c7dc9e2754",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "a0b58a6a-63e7-4569-97b0-4a2f61d355b5",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "9fdc220e-24c2-49eb-84ab-123423ebf6fd",
-          "type": "Button",
-          "left": 298,
-          "top": 248,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "keypad_option1_text",
-          "visible": "keypad_option1_enabled",
-          "style": {
-            "isStateStyle": false,
-            "objID": "a94d96e1-de5e-0302-21ac-e9c4b5ceabfb",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "e99f1879-d0f4-4e82-8427-549f5edb22df",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_option1",
-              "userData": 0
-            }
-          ],
-          "text": "",
-          "enabled": "keypad_option1_enabled"
-        },
-        {
-          "objID": "3472bbd6-d4dc-4672-b2cf-967988f152bf",
-          "type": "Text",
-          "left": 16,
-          "top": 312,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"0\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "e1584973-4c50-f449-b0ed-75e9003817bf",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "6107be16-453b-4eca-a795-2e0d841c376e",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "4bd9bab1-0ad6-4ec1-9177-b4a2271bb723",
-          "type": "Button",
-          "left": 110,
-          "top": 312,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\".\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "d19162ec-2472-34c4-e6ca-cb28b6c91965",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "d9881091-dacc-47a7-8dd0-a96e7a74a87c",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_key",
-              "userData": 0
-            }
-          ],
-          "enabled": "keypad_dot_enabled"
-        },
-        {
-          "objID": "12fda216-40c4-40dc-96b7-89aa8c9555c8",
-          "type": "Select",
-          "left": 204,
-          "top": 312,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "keypad_option3_enabled && !keypad_sign_enabled",
-          "style": {
-            "isStateStyle": false,
-            "objID": "1ee42e9e-1cfc-49af-b44b-bd32ee8a907a",
-            "useStyle": "ui_text",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "widgets": [
-            {
-              "objID": "882e562c-e7c9-4ec7-8022-7843f81c1048",
-              "type": "Button",
-              "left": 0,
-              "top": 0,
-              "width": 86,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"-\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "9dbaf241-e8b1-a858-ac81-fdaf80b69cfb",
-                "useStyle": "ui_key_icon",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "25bff9ca-0987-46bc-a53c-78d6dd3f2c10",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "keypad_sign",
-                  "userData": 0
-                }
-              ],
-              "enabled": "keypad_sign_enabled"
-            },
-            {
-              "objID": "4a0bd629-2b80-4873-bfd2-204fecbc342c",
-              "type": "Button",
-              "left": 0,
-              "top": 0,
-              "width": 86,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "keypad_option3_text",
-              "style": {
-                "isStateStyle": false,
-                "objID": "41c12830-f467-4f03-a138-edb09246b693",
-                "useStyle": "ui_key",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "2bd47d73-b514-4e59-8944-48ee4b732779",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "keypad_option3",
-                  "userData": 0
-                }
-              ],
-              "text": "",
-              "enabled": "keypad_option3_enabled"
-            }
-          ]
-        },
-        {
-          "objID": "7f722865-77fd-4045-b4b9-8b11f89937f9",
-          "type": "Button",
-          "left": 298,
-          "top": 312,
-          "width": 86,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "keypad_option2_text",
-          "visible": "keypad_option2_enabled",
-          "style": {
-            "isStateStyle": false,
-            "objID": "dc171d64-82ae-f480-f3ec-bc5a3cffb623",
-            "useStyle": "ui_key",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "400b772f-e802-4ddd-813a-b48732ed0162",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_option2",
-              "userData": 0
-            }
-          ],
-          "text": "",
-          "enabled": "keypad_option2_enabled"
-        },
-        {
-          "objID": "df9f90ff-3bcc-4c0f-955d-c24ca7572a6f",
-          "type": "Text",
-          "left": 16,
-          "top": 384,
-          "width": 180,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"Cancel\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "bc1855f1-9920-733c-3722-9f4fa009d890",
-            "useStyle": "ui_button",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "b7edb915-3ca8-48c2-887a-29a4943283f9",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_cancel",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "3b32c643-c515-4d19-8449-79d4ce340171",
-          "type": "Text",
-          "left": 204,
-          "top": 384,
-          "width": 180,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"OK\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "128e834a-13ea-b58c-edb3-b256e3d6a49b",
-            "useStyle": "ui_button_primary",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "8621df01-efb7-4170-8b2c-e694ba53b593",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "keypad_ok",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
+          "userWidgetPageName": "numeric_keypad_keys",
+          "userPropertyValues": {
+            "objID": "ec1646f0-09f5-4f31-8c42-363ca65b9a8c",
+            "values": {}
+          }
         }
       ],
       "connectionLines": [],
@@ -21251,6 +20624,371 @@
       "left": 200,
       "top": 12,
       "width": 400,
+      "height": 456,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    },
+    {
+      "objID": "06fe8359-2bdf-4afe-8ec9-dbcea3cf0fe8",
+      "components": [
+        {
+          "objID": "a5132186-95b8-45ca-a930-727d23707802",
+          "type": "Text",
+          "left": 16,
+          "top": 12,
+          "width": 256,
+          "height": 28,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "keypad_label",
+          "style": {
+            "isStateStyle": false,
+            "objID": "6b7f3285-da55-4706-b5ea-063479a2f344",
+            "useStyle": "ui_title",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "e88bb8f4-192d-4acb-b33b-0f27e180fd6a",
+          "type": "Text",
+          "left": 16,
+          "top": 84,
+          "width": 256,
+          "height": 28,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Range\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "e3eeaafd-19f8-43e9-af95-d3b02d42b954",
+            "useStyle": "ui_body_muted",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "fc64d78c-ab08-4e90-a6ec-1e64895312df",
+          "type": "Select",
+          "left": 16,
+          "top": 120,
+          "width": 264,
+          "height": 328,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "keypad_ranges > 5 ? 1 : 0",
+          "style": {
+            "isStateStyle": false,
+            "objID": "955d0343-0b08-4267-b189-93e3ddd1456f",
+            "useStyle": "ui_text",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "c04b4e8a-17ad-4e8d-8a08-f8bbe0eb0e0f",
+              "type": "List",
+              "left": 0,
+              "top": 0,
+              "width": 264,
+              "height": 328,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "keypad_ranges",
+              "style": {
+                "isStateStyle": false,
+                "objID": "9a141a1e-1a91-4519-b38a-b214d34c405b",
+                "useStyle": "ui_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "itemWidget": {
+                "objID": "f10cdaa3-5539-4ecc-82a1-d07105f4701b",
+                "type": "Container",
+                "left": 0,
+                "top": 0,
+                "width": 264,
+                "height": 64,
+                "customInputs": [],
+                "customOutputs": [],
+                "style": {
+                  "isStateStyle": false,
+                  "objID": "606f8635-01f2-40d0-bb7b-75146194991d",
+                  "useStyle": "ui_text",
+                  "conditionalStyles": [],
+                  "childStyles": []
+                },
+                "timeline": [],
+                "eventHandlers": [],
+                "widgets": [
+                  {
+                    "objID": "5653383d-1391-4f26-babd-f219f7326a77",
+                    "type": "Text",
+                    "left": 0,
+                    "top": 0,
+                    "width": 256,
+                    "height": 56,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "data": "keypad_range_name",
+                    "visible": "$index % 5 != 4",
+                    "variantRules": [
+                      {
+                        "objID": "45dcd629-24d0-47aa-a995-1527e3d33290",
+                        "variant": "selected",
+                        "condition": "keypad_range == $index"
+                      }
+                    ],
+                    "style": {
+                      "isStateStyle": false,
+                      "objID": "bd79ae2a-d0fd-417d-8def-d5c3ae28b419",
+                      "useStyle": "ui_key",
+                      "conditionalStyles": [],
+                      "childStyles": [],
+                      "font": "RobotoMedium17"
+                    },
+                    "timeline": [],
+                    "eventHandlers": [
+                      {
+                        "objID": "1a95bce9-249c-43c6-86ae-de6d4c6bb732",
+                        "eventName": "CLICKED",
+                        "handlerType": "action",
+                        "action": "keypad_range",
+                        "userData": 0
+                      }
+                    ],
+                    "fitToContent": "none"
+                  },
+                  {
+                    "objID": "c2eb704a-21b9-4adb-a192-9b41ad123bb3",
+                    "type": "Text",
+                    "left": 0,
+                    "top": 8,
+                    "width": 256,
+                    "height": 56,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "data": "keypad_range_name",
+                    "visible": "$index % 5 == 4",
+                    "variantRules": [
+                      {
+                        "objID": "e7656f45-b08e-4ddb-867d-a7bcac9e239d",
+                        "variant": "selected",
+                        "condition": "keypad_range == $index"
+                      }
+                    ],
+                    "style": {
+                      "isStateStyle": false,
+                      "objID": "676bbd28-4e80-4226-b024-15dd491a524f",
+                      "useStyle": "ui_key",
+                      "conditionalStyles": [],
+                      "childStyles": [],
+                      "font": "RobotoMedium17"
+                    },
+                    "timeline": [],
+                    "eventHandlers": [
+                      {
+                        "objID": "99e19cda-c08a-4b97-8204-d339883fdede",
+                        "eventName": "CLICKED",
+                        "handlerType": "action",
+                        "action": "keypad_range",
+                        "userData": 0
+                      }
+                    ],
+                    "fitToContent": "none"
+                  }
+                ],
+                "layout": "static"
+              },
+              "listType": "vertical",
+              "gap": 0
+            },
+            {
+              "objID": "2966f5c8-564a-42d2-b99c-73798c2fe350",
+              "type": "Grid",
+              "left": 0,
+              "top": 0,
+              "width": 264,
+              "height": 328,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "keypad_ranges",
+              "style": {
+                "isStateStyle": false,
+                "objID": "40464224-a91f-4831-b801-8c1c85b9ffff",
+                "useStyle": "ui_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "itemWidget": {
+                "objID": "206be072-b884-4f8a-af2e-5e5108f1c967",
+                "type": "Container",
+                "left": 0,
+                "top": 0,
+                "width": 132,
+                "height": 64,
+                "customInputs": [],
+                "customOutputs": [],
+                "style": {
+                  "isStateStyle": false,
+                  "objID": "941137fa-209a-43a5-b363-95cd070a697e",
+                  "useStyle": "ui_text",
+                  "conditionalStyles": [],
+                  "childStyles": []
+                },
+                "timeline": [],
+                "eventHandlers": [],
+                "widgets": [
+                  {
+                    "objID": "b933d061-e5bc-4f11-8284-78a510161104",
+                    "type": "Text",
+                    "left": 0,
+                    "top": 0,
+                    "width": 124,
+                    "height": 56,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "data": "keypad_range_name",
+                    "visible": "$index % 5 != 4",
+                    "variantRules": [
+                      {
+                        "objID": "dd2153e6-d934-4b9d-ba0b-9d2c058c070f",
+                        "variant": "selected",
+                        "condition": "keypad_range == $index"
+                      }
+                    ],
+                    "style": {
+                      "isStateStyle": false,
+                      "objID": "f1a7d776-fd55-4644-8241-ee592b1ea34b",
+                      "useStyle": "ui_key",
+                      "conditionalStyles": [],
+                      "childStyles": [],
+                      "font": "RobotoMedium17"
+                    },
+                    "timeline": [],
+                    "eventHandlers": [
+                      {
+                        "objID": "30466c8e-3d75-44ff-9fd1-46a0ddea2b03",
+                        "eventName": "CLICKED",
+                        "handlerType": "action",
+                        "action": "keypad_range",
+                        "userData": 0
+                      }
+                    ],
+                    "fitToContent": "none"
+                  },
+                  {
+                    "objID": "579e31e4-b020-4b27-96c7-90ec0b0ec247",
+                    "type": "Text",
+                    "left": 0,
+                    "top": 8,
+                    "width": 124,
+                    "height": 56,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "data": "keypad_range_name",
+                    "visible": "$index % 5 == 4",
+                    "variantRules": [
+                      {
+                        "objID": "542e8f0d-1e40-4ebe-880c-ff79dc1d2682",
+                        "variant": "selected",
+                        "condition": "keypad_range == $index"
+                      }
+                    ],
+                    "style": {
+                      "isStateStyle": false,
+                      "objID": "b85905bc-1c3d-4264-94e3-c7d1b29513d6",
+                      "useStyle": "ui_key",
+                      "conditionalStyles": [],
+                      "childStyles": [],
+                      "font": "RobotoMedium17"
+                    },
+                    "timeline": [],
+                    "eventHandlers": [
+                      {
+                        "objID": "2e6da153-acb9-4e0a-8411-58216d46c1bd",
+                        "eventName": "CLICKED",
+                        "handlerType": "action",
+                        "action": "keypad_range",
+                        "userData": 0
+                      }
+                    ],
+                    "fitToContent": "none"
+                  }
+                ],
+                "layout": "static"
+              },
+              "gridFlow": "column"
+            }
+          ]
+        },
+        {
+          "objID": "9db3c8f5-d4d1-41c9-8bcf-d1d0691dd477",
+          "type": "Rectangle",
+          "left": 288,
+          "top": 16,
+          "width": 1,
+          "height": 424,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "isStateStyle": false,
+            "objID": "a2ccfaca-2dc6-4276-9144-0f78054eb351",
+            "useStyle": "ui_divider",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": []
+        },
+        {
+          "objID": "3179773e-ac7f-4e3a-8c5b-b3220af14890",
+          "type": "UserWidgetWidget",
+          "left": 304,
+          "top": 12,
+          "width": 368,
+          "height": 428,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "isStateStyle": false,
+            "objID": "c037bc59-69b7-4d4c-85f9-2853e8668edd",
+            "useStyle": "ui_text",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "userWidgetPageName": "numeric_keypad_keys",
+          "userPropertyValues": {
+            "objID": "a5337e0c-c49b-4dde-801d-168672050496",
+            "values": {}
+          }
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "numeric_keypad_with_ranges",
+      "tags": "keypad",
+      "description": "Enter a numeric value and select its range",
+      "style": "ui_dialog",
+      "left": 56,
+      "top": 12,
+      "width": 688,
       "height": 456,
       "createAtStart": true,
       "deleteOnScreenUnload": false
@@ -64577,6 +64315,724 @@
       "isUsedAsUserWidget": true,
       "createAtStart": true,
       "deleteOnScreenUnload": false
+    },
+    {
+      "objID": "d9863017-8f45-4324-a339-653e1794c0a7",
+      "components": [
+        {
+          "objID": "3320fd5f-8c6e-4658-b3ff-05422cf32f04",
+          "type": "DisplayData",
+          "left": 0,
+          "top": 0,
+          "width": 368,
+          "height": 28,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "edit_info",
+          "style": {
+            "isStateStyle": false,
+            "objID": "9bb6ff1f-d78c-ab80-1e9b-c8e6cf460fc4",
+            "useStyle": "ui_body_muted",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "displayOption": 0,
+          "refreshRate": "0",
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "2bf2a56b-74d4-489a-6c2e-4b19f8f84276",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "unitStyle": {
+            "isStateStyle": false,
+            "objID": "0d027602-a2f9-f4e3-d45a-cc98938c7279",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
+        },
+        {
+          "objID": "65aef8a3-77dd-4233-bb40-e3e53914240a",
+          "type": "DisplayData",
+          "left": 0,
+          "top": 32,
+          "width": 368,
+          "height": 64,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "keypad_text",
+          "style": {
+            "isStateStyle": false,
+            "objID": "3fa7d5b3-2200-52db-b679-190838b7df9a",
+            "useStyle": "ui_keypad_value",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "displayOption": 0,
+          "refreshRate": "0",
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "4d227afc-a688-4025-6c5e-dac00d96870c",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "unitStyle": {
+            "isStateStyle": false,
+            "objID": "2fd1403b-801c-2b91-e0a7-518f83dde88f",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
+        },
+        {
+          "objID": "37e448c9-fc25-4e7d-aa01-813da0265d33",
+          "type": "Text",
+          "left": 0,
+          "top": 108,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"7\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "d9b84a89-1531-1ad1-2c4e-a288dace3053",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "4ce8f150-92e5-4672-b43d-8620c335efb0",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_key",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "22012c78-7581-4517-9b4d-b45dfcb5b452",
+          "type": "Text",
+          "left": 94,
+          "top": 108,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"8\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "6c9425de-692e-8adc-9467-75c461deeca9",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "5ac9d849-4a62-4bdf-884f-eea073446297",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_key",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "bfd62406-4708-4bda-882c-bf75287aaef7",
+          "type": "Text",
+          "left": 188,
+          "top": 108,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"9\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "dedaa347-f669-8b3f-7b11-b693d78f17c2",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "cdcb270e-b35c-4391-9299-23df2ba1650a",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_key",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "2c61ab09-8070-40fa-907d-c83043be1f2c",
+          "type": "Text",
+          "left": 282,
+          "top": 108,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"<\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "96e68fee-0337-551b-ff47-d2a0c44ec572",
+            "useStyle": "ui_key_icon",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "482f823a-d511-4d6d-927b-13b62c788388",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_back",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "5539b2dc-f101-4eeb-a6d4-b93b8890f2fb",
+          "type": "Text",
+          "left": 0,
+          "top": 172,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"4\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "e3608554-5f24-ca86-60d5-912cfe65f85f",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "ad31c7e6-e0c7-4323-a0ce-55183fda2a66",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_key",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "468ca80b-7154-4622-a887-7bf6213d1145",
+          "type": "Text",
+          "left": 94,
+          "top": 172,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"5\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "5708f001-a7cf-4901-3fad-4f9d13bdcee0",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "076d1fc9-3a3b-4a13-9dad-7e1fa6364427",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_key",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "c0209b42-f8b9-4317-961d-ff30b7664e67",
+          "type": "Text",
+          "left": 188,
+          "top": 172,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"6\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "56843777-d5f5-d183-8ae2-65da67075655",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "589ce812-65a1-4b7a-b8a5-b1704bae485c",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_key",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "4b912cf8-cc41-4aab-9ffd-93bdfa5cb905",
+          "type": "Select",
+          "left": 282,
+          "top": 172,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "keypad_option3_enabled && keypad_sign_enabled",
+          "style": {
+            "isStateStyle": false,
+            "objID": "2752c3f1-a266-48fa-402a-4b779c383222",
+            "useStyle": "ui_text",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "816786f5-fd11-4b9b-b385-449127dfe017",
+              "type": "Button",
+              "left": 0,
+              "top": 0,
+              "width": 86,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "keypad_edit_unit",
+              "style": {
+                "isStateStyle": false,
+                "objID": "bb957bd0-8388-c098-c3ca-c77764cd2318",
+                "useStyle": "ui_key",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "0fa89a25-9cb5-4b07-9483-1d142aef847b",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "keypad_unit",
+                  "userData": 0
+                }
+              ],
+              "enabled": "keypad_unit_enabled"
+            },
+            {
+              "objID": "ce9347df-68a9-4d37-85ad-93a7443bf689",
+              "type": "Button",
+              "left": 0,
+              "top": 0,
+              "width": 86,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "keypad_option3_text",
+              "style": {
+                "isStateStyle": false,
+                "objID": "4782b3f4-fa37-5973-087d-1ab1846307b2",
+                "useStyle": "ui_key",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "c363e6ff-3c1e-4525-b972-d3e7c4e46ff1",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "keypad_option3",
+                  "userData": 0
+                }
+              ],
+              "text": "",
+              "enabled": "keypad_option3_enabled"
+            }
+          ]
+        },
+        {
+          "objID": "7d38fb48-3dcc-4c22-a341-43ee0a8213c4",
+          "type": "Text",
+          "left": 0,
+          "top": 236,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"1\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "0bfcfa04-ec46-2b6e-b0f3-828b4206ac20",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "877317f9-64e7-40f2-b1a6-22d8de6a2d26",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_key",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "35ad778a-cf23-4c38-981e-e3dc37d71391",
+          "type": "Text",
+          "left": 94,
+          "top": 236,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"2\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "05d68e76-dc3e-dace-1866-8c7871b4348b",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "8b372db3-fc8c-454d-b9d5-bd1ad4c14910",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_key",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "98d80d16-283b-4ecb-93ac-380ecdfcd73e",
+          "type": "Text",
+          "left": 188,
+          "top": 236,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"3\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "902ff473-2858-d629-f6e8-72c7dc9e2754",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "a0b58a6a-63e7-4569-97b0-4a2f61d355b5",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_key",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "9fdc220e-24c2-49eb-84ab-123423ebf6fd",
+          "type": "Button",
+          "left": 282,
+          "top": 236,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "keypad_option1_text",
+          "visible": "keypad_option1_enabled",
+          "style": {
+            "isStateStyle": false,
+            "objID": "a94d96e1-de5e-0302-21ac-e9c4b5ceabfb",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "e99f1879-d0f4-4e82-8427-549f5edb22df",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_option1",
+              "userData": 0
+            }
+          ],
+          "text": "",
+          "enabled": "keypad_option1_enabled"
+        },
+        {
+          "objID": "3472bbd6-d4dc-4672-b2cf-967988f152bf",
+          "type": "Text",
+          "left": 0,
+          "top": 300,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"0\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "e1584973-4c50-f449-b0ed-75e9003817bf",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "6107be16-453b-4eca-a795-2e0d841c376e",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_key",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "4bd9bab1-0ad6-4ec1-9177-b4a2271bb723",
+          "type": "Button",
+          "left": 94,
+          "top": 300,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\".\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "d19162ec-2472-34c4-e6ca-cb28b6c91965",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "d9881091-dacc-47a7-8dd0-a96e7a74a87c",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_key",
+              "userData": 0
+            }
+          ],
+          "enabled": "keypad_dot_enabled"
+        },
+        {
+          "objID": "12fda216-40c4-40dc-96b7-89aa8c9555c8",
+          "type": "Select",
+          "left": 188,
+          "top": 300,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "keypad_option3_enabled && !keypad_sign_enabled",
+          "style": {
+            "isStateStyle": false,
+            "objID": "1ee42e9e-1cfc-49af-b44b-bd32ee8a907a",
+            "useStyle": "ui_text",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "882e562c-e7c9-4ec7-8022-7843f81c1048",
+              "type": "Button",
+              "left": 0,
+              "top": 0,
+              "width": 86,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"-\"",
+              "style": {
+                "isStateStyle": false,
+                "objID": "9dbaf241-e8b1-a858-ac81-fdaf80b69cfb",
+                "useStyle": "ui_key_icon",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "25bff9ca-0987-46bc-a53c-78d6dd3f2c10",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "keypad_sign",
+                  "userData": 0
+                }
+              ],
+              "enabled": "keypad_sign_enabled"
+            },
+            {
+              "objID": "4a0bd629-2b80-4873-bfd2-204fecbc342c",
+              "type": "Button",
+              "left": 0,
+              "top": 0,
+              "width": 86,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "keypad_option3_text",
+              "style": {
+                "isStateStyle": false,
+                "objID": "41c12830-f467-4f03-a138-edb09246b693",
+                "useStyle": "ui_key",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "2bd47d73-b514-4e59-8944-48ee4b732779",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "keypad_option3",
+                  "userData": 0
+                }
+              ],
+              "text": "",
+              "enabled": "keypad_option3_enabled"
+            }
+          ]
+        },
+        {
+          "objID": "7f722865-77fd-4045-b4b9-8b11f89937f9",
+          "type": "Button",
+          "left": 282,
+          "top": 300,
+          "width": 86,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "keypad_option2_text",
+          "visible": "keypad_option2_enabled",
+          "style": {
+            "isStateStyle": false,
+            "objID": "dc171d64-82ae-f480-f3ec-bc5a3cffb623",
+            "useStyle": "ui_key",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "400b772f-e802-4ddd-813a-b48732ed0162",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_option2",
+              "userData": 0
+            }
+          ],
+          "text": "",
+          "enabled": "keypad_option2_enabled"
+        },
+        {
+          "objID": "df9f90ff-3bcc-4c0f-955d-c24ca7572a6f",
+          "type": "Text",
+          "left": 0,
+          "top": 372,
+          "width": 180,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Cancel\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "bc1855f1-9920-733c-3722-9f4fa009d890",
+            "useStyle": "ui_button",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "b7edb915-3ca8-48c2-887a-29a4943283f9",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_cancel",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "3b32c643-c515-4d19-8449-79d4ce340171",
+          "type": "Text",
+          "left": 188,
+          "top": 372,
+          "width": 180,
+          "height": 56,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"OK\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "128e834a-13ea-b58c-edb3-b256e3d6a49b",
+            "useStyle": "ui_button_primary",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "8621df01-efb7-4170-8b2c-e694ba53b593",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "keypad_ok",
+              "userData": 0
+            }
+          ],
+          "fitToContent": "none"
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "numeric_keypad_keys",
+      "tags": "keypad",
+      "description": "The value and the keys of the numeric keypad pages",
+      "style": "ui_text",
+      "left": 0,
+      "top": 0,
+      "width": 368,
+      "height": 428,
+      "isUsedAsUserWidget": true,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
     }
   ],
   "styles": [
@@ -64976,6 +65432,34 @@
       "childStyles": [],
       "color": "fg_disabled",
       "borderColor": "line"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "d0a9e9ca-2f75-416a-b196-8048df1913d0",
+      "name": "ui_key_selected",
+      "tags": "design",
+      "description": "the selected one of the ranges",
+      "useStyle": "ui_key",
+      "variant": "selected",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "on_focus",
+      "backgroundColor": "focus",
+      "borderColor": "focus"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "66ff245f-f972-4aa7-8b8b-25914e55a9d4",
+      "name": "ui_key_selected_pressed",
+      "tags": "design",
+      "useStyle": "ui_key",
+      "state": "pressed",
+      "variant": "selected",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "on_focus",
+      "backgroundColor": "focus",
+      "borderColor": "focus"
     },
     {
       "isStateStyle": false,

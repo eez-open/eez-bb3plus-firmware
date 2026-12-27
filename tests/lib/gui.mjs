@@ -72,6 +72,33 @@ export const KEYPAD = {
 export const KEYPAD_OK = [493, 424];
 export const KEYPAD_CANCEL = [305, 424];
 
+// the numeric keypad with ranges: range i of more than five (two columns), the
+// keys are 144 px more to the right
+export const keypadRange = i => [134 + 132 * Math.floor(i / 5), [160, 224, 288, 352, 424][i % 5]];
+export const inKeypadWithRanges = ([x, y]) => [x + 144, y];
+
+// The menu of the sections (Overview, Digital inputs, ...) in the views of slot
+// 1 of the MIO168+ and the BIO2210, by the layout of the main page: points that
+// open it, the x of its items.
+export const SECTION_MENU = {
+    0: { menu: [[24, 55], [100, 55], [100, 82], [232, 66]], itemX: 150 },
+    2: { menu: [[26, 65], [26, 101]], itemX: 130 },
+    4: { menu: [[400, 73], [488, 73]], itemX: 400 }
+};
+
+export async function openSectionMenu(bb3, point) {
+    await touch(bb3, point);
+    await waitForPage(bb3, page => page === INTERNAL_PAGE.SELECT_FROM_ENUM, `the menu of the sections, from ${point}`);
+}
+
+export async function selectSection(bb3, layout, section, point = SECTION_MENU[layout].menu[0]) {
+    await openSectionMenu(bb3, point);
+    // the menu ends 30 px above the bottom of the display, its padding is 8 px
+    // and its 7 items are 56 px high
+    await touch(bb3, [SECTION_MENU[layout].itemX, 480 - 30 - 8 - (7 - section) * 56 + 28]);
+    await waitForPage(bb3, page => page === PAGE.MAIN, "the main page");
+}
+
 // The front panel (window coordinates).
 export async function touchWindow(bb3, [x, y]) {
     await bb3.write(`SIMU:TOUCH ${x},${y}`);
@@ -90,12 +117,13 @@ export async function drag(bb3, [x1, y1], [x2, y2], durationMs = 300) {
     await sleep(durationMs + 1000);
 }
 
-// Types the number on the open numeric keypad and takes it.
-export async function enterOnKeypad(bb3, text) {
+// Types the number on the open numeric keypad and takes it. The place of the keys:
+// inKeypadWithRanges for the keypad with ranges.
+export async function enterOnKeypad(bb3, text, place = point => point) {
     for (const ch of text) {
-        await touch(bb3, KEYPAD[ch]);
+        await touch(bb3, place(KEYPAD[ch]));
     }
-    await touch(bb3, KEYPAD_OK);
+    await touch(bb3, place(KEYPAD_OK));
 }
 
 // The ids of the BB3+ pages by name, e.g. PAGE.MAIN_MENU: PAGE_ID_MAIN_MENU of
