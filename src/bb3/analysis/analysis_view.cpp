@@ -31,8 +31,10 @@
 #include <bb3/datetime.h>
 #include <bb3/firmware.h>
 #include <bb3/analysis/analysis.h>
+#include <bb3/analysis/live_average.h>
 #include <bb3/analysis/live_stream.h>
 #include <bb3/analysis/matched_samples.h>
+#include <bb3/analysis/pacer.h>
 #include <bb3/analysis/recorded_samples.h>
 #include <bb3/analysis/samples_file.h>
 #include <bb3/gui/app_context.h>
@@ -51,8 +53,13 @@ namespace analysis_view {
 // what is read sooner is shown without a message before it
 static const uint32_t READING_MESSAGE_DELAY = 500; // ms
 
-// live, ms: the time between the starts of two analyses, longer if one takes longer
-static const uint32_t LIVE_PERIOD = 250;
+// live, ms: the least time between the starts of two analyses
+static const uint32_t LIVE_PERIOD = 100;
+// It is at least that many times as long as an analysis takes: the longest ones use half of a
+// core, and the analyses over SCPI are in the same thread.
+static const uint32_t MIN_PERIOD_PER_DURATION = 2;
+// live, seconds: the numbers change less often than the chart, so they can be read
+static const double VALUES_PERIOD = 0.25;
 // without samples that long the last result is not shown any more
 static const uint32_t MAX_TIME_WITHOUT_SAMPLES = 2000;
 // if the page isn't shown that long the stream is stopped
@@ -92,6 +99,9 @@ static bool g_isZoomRestored;
 
 static std::shared_ptr<const Signal> g_signal;
 static std::shared_ptr<const Result> g_result;
+// of the numbers: g_result, live it can be one before it
+static std::shared_ptr<const Result> g_valuesResult;
+static Pacer g_valuesPacer;
 static bool g_isMessageSet; // of the samples
 static std::string g_message;
 static uint32_t g_openTime;
@@ -125,7 +135,7 @@ struct Live {
     LiveStream stream;
     // only in the thread of the analysis
     LiveSamples samples;
-    SpectrumAverager averager;
+    LiveAverager averager;
     // nullptr: without the voltage
     std::unique_ptr<LiveStream> voltageStream;
     LiveSamples voltageSamples;
@@ -159,6 +169,8 @@ static uint32_t g_updateTime;
 // the start of the last live analysis, and of the last one with samples
 static uint32_t g_liveAnalysisTime;
 static uint32_t g_liveSamplesTime;
+// how long the last live analysis took, ms
+static std::atomic<uint32_t> g_liveAnalysisDuration;
 static bool g_isAnalysing;
 static bool g_restartAverage;
 
@@ -301,11 +313,17 @@ static void readSamples(uint32_t request) {
     }
 }
 
+static void clearResult() {
+    g_signal.reset();
+    g_result.reset();
+    g_valuesResult.reset();
+    g_valuesPacer.reset();
+}
+
 // Forgets the samples and gets other ones, recorded or live.
 static void restart() {
     stopStream();
-    g_signal.reset();
-    g_result.reset();
+    clearResult();
     g_isMessageSet = false;
     g_message.clear();
     g_openTime = millis();
@@ -483,7 +501,8 @@ static void setAnalysisResult(uint32_t request, std::shared_ptr<const Result> re
     g_analysisResult = { request, std::move(result), isWithoutValue };
 }
 
-static void addToAverage(SpectrumAverager &averager, const Average &average, Result &result) {
+// time: of the start of the analysis, ms
+static void addToAverage(LiveAverager &averager, const Average &average, uint32_t time, Result &result) {
     if (!average.isOn || !result.hasSpectrum) {
         averager.reset();
         return;
@@ -493,7 +512,7 @@ static void addToAverage(SpectrumAverager &averager, const Average &average, Res
         return;
     }
     SpectrumResult averaged;
-    averager.add(result.spectrum, average.mode, average.count, averaged);
+    averager.add(result.spectrum, average.mode, average.count, time / 1000.0, result.signal->getLength(), averaged);
     result.spectrum = std::move(averaged);
     result.noiseFloor = getNoiseFloor(result.spectrum.rms);
     result.averageCount = average.mode == AVERAGE_PEAK_HOLD ? averager.getCount() : std::min(averager.getCount(), average.count);
@@ -546,6 +565,7 @@ static void analyzeLive() {
         if (restartAverage) {
             live->averager.reset();
         }
+        uint32_t startTime = millis();
         SignalSamples samples = takeLiveSamples(*live, length);
         size_t count = samples.samples.values.size();
         if (count < MIN_LIVE_SAMPLES) {
@@ -555,7 +575,8 @@ static void analyzeLive() {
         bool isGrowing = count < live->samples.getCount(length);
         auto result = makeResult(analyzer, makeSignal(std::move(samples)), options);
         result->isGrowing = isGrowing;
-        addToAverage(live->averager, average, *result);
+        addToAverage(live->averager, average, startTime, *result);
+        g_liveAnalysisDuration = millis() - startTime;
         setAnalysisResult(request, result);
     });
 }
@@ -588,6 +609,7 @@ void setHeld(bool isHeld) {
         g_isHeld = isHeld;
         if (isHeld) {
             stopStream();
+            g_valuesResult = g_result;
         }
         g_revision++;
     }
@@ -600,6 +622,7 @@ bool canRestartAverage() {
 void restartAverage() {
     if (canRestartAverage()) {
         g_restartAverage = true;
+        g_valuesPacer.reset();
         analyzeLive();
     }
 }
@@ -618,10 +641,14 @@ static bool findLiveVoltage(LiveField &field) {
     return !g_voltage.name.empty() && findLiveField(g_voltage.slotIndex, g_voltage.fieldName, field);
 }
 
+static bool isLiveAnalysisDue() {
+    uint32_t period = std::max(LIVE_PERIOD, MIN_PERIOD_PER_DURATION * g_liveAnalysisDuration);
+    return !g_isAnalysing && millis() - g_liveAnalysisTime >= period;
+}
+
 static void updateLive() {
     LiveField voltageField;
-    bool isAnalysisDue = !g_isAnalysing && millis() - g_liveAnalysisTime >= LIVE_PERIOD;
-    if (g_live && (g_live->isLost() || (isAnalysisDue && !g_live->voltageStream && findLiveVoltage(voltageField)))) {
+    if (g_live && (g_live->isLost() || (isLiveAnalysisDue() && !g_live->voltageStream && findLiveVoltage(voltageField)))) {
         stopStream();
     }
     if (!g_live) {
@@ -629,8 +656,7 @@ static void updateLive() {
         LiveField field;
         if (!findLiveField(g_trace.slotIndex, g_trace.fieldName, field)) {
             if (!g_isMessageSet) {
-                g_result.reset();
-                g_signal.reset();
+                clearResult();
                 setMessage("The module is not ready");
             }
             return;
@@ -644,7 +670,7 @@ static void updateLive() {
         g_restartAverage = false;
         g_liveAnalysisTime = g_liveSamplesTime = millis();
     }
-    if (!g_isAnalysing && millis() - g_liveAnalysisTime >= LIVE_PERIOD) {
+    if (isLiveAnalysisDue()) {
         analyzeLive();
     }
 }
@@ -889,8 +915,7 @@ static void takeSamples(SamplesResult &result) {
 static void takeNoSamples(bool isWithoutValue) {
     // a restart of the stream takes some time
     if (isWithoutValue || millis() - g_liveSamplesTime >= MAX_TIME_WITHOUT_SAMPLES) {
-        g_result.reset();
-        g_signal.reset();
+        clearResult();
         setMessage(isWithoutValue ? "There is no value now, e.g. the output is off" : "No samples from the module");
     }
 }
@@ -960,6 +985,9 @@ static void takeAnalysis(const AnalysisResult &result) {
     static double g_shownSampleRate;
     g_result = result.result;
     g_signal = g_result->signal;
+    if (!g_isLive || g_isHeld || g_valuesPacer.take(millis() / 1000.0, VALUES_PERIOD)) {
+        g_valuesResult = g_result;
+    }
     g_liveSamplesTime = millis();
     g_restartAverage = false;
     g_isMessageSet = false;
@@ -1032,6 +1060,10 @@ const Result *getResult() {
     return g_result.get();
 }
 
+const Result *getValuesResult() {
+    return g_valuesResult.get();
+}
+
 const Measurements &getMeasurements() {
     return g_isPartOfRange || !g_result ? g_rangeMeasurements : g_result->signal->measurements;
 }
@@ -1058,30 +1090,42 @@ uint32_t getRevision() {
     return g_revision;
 }
 
-const LimitCheck *getLimitCheck() {
-    static LimitCheck g_check;
-    static uint32_t g_checkRevision;
+struct ShownLimitCheck {
+    LimitCheck check;
+    uint32_t revision = 0;
+};
+
+static const LimitCheck *checkResult(const Result *result, ShownLimitCheck &shown) {
     LimitOptions options;
     options.limitClass = (LimitClass)getSettings().limitClass;
-    if (options.limitClass == LIMIT_CLASS_NONE || !isCurrent() || !g_result || !g_result->hasSpectrum) {
+    if (options.limitClass == LIMIT_CLASS_NONE || !isCurrent() || !result || !result->hasSpectrum) {
         return nullptr;
     }
-    if (g_checkRevision != g_revision) {
-        g_checkRevision = g_revision;
+    if (shown.revision != g_revision) {
+        shown.revision = g_revision;
         if (!getVoltageName().empty()) {
-            options.power = g_result->spectrum.power.active;
-            options.powerFactor = g_result->spectrum.power.powerFactor;
+            options.power = result->spectrum.power.active;
+            options.powerFactor = result->spectrum.power.powerFactor;
         } else {
             options.power = getSettings().power > 0 ? getSettings().power : NAN;
             options.powerFactor = getSettings().powerFactor > 0 ? getSettings().powerFactor : NAN;
         }
-        g_check = checkLimits(g_result->spectrum, options);
+        shown.check = checkLimits(result->spectrum, options);
     }
-    return &g_check;
+    return &shown.check;
 }
 
-const HarmonicLimit *getHarmonicLimit(int number) {
-    const LimitCheck *check = getLimitCheck();
+const LimitCheck *getLimitCheck() {
+    static ShownLimitCheck g_shown;
+    return checkResult(g_result.get(), g_shown);
+}
+
+const LimitCheck *getValuesLimitCheck() {
+    static ShownLimitCheck g_shown;
+    return checkResult(g_valuesResult.get(), g_shown);
+}
+
+const HarmonicLimit *getHarmonicLimit(const LimitCheck *check, int number) {
     // from the second harmonic
     int index = number - 2;
     if (!check || index < 0 || index >= (int)check->harmonics.size() || check->harmonics[index].status == LIMIT_STATUS_NONE) {
@@ -1113,6 +1157,7 @@ void setSettings(const persist_conf::AnalysisView &settings) {
         g_resetSpectrumRange = g_resetSpectrumRange || isOtherRange || isOtherAxis;
         if (g_live) {
             g_restartAverage = true;
+            g_valuesPacer.reset();
             analyzeLive();
         } else if (g_signal && !g_isReading) {
             analyze(nullptr);
@@ -1129,6 +1174,7 @@ void setSettings(const persist_conf::AnalysisView &settings) {
         g_live->setSampleRate(getLiveSampleRate());
     }
     if (isOtherLive && g_live) {
+        g_valuesPacer.reset();
         analyzeLive();
     } else if (isOtherLive && g_isLive && g_signal) {
         // held: the newest samples without the average
@@ -1254,16 +1300,16 @@ double getCursorFrequency() {
     return g_cursorFrequency;
 }
 
-double getCursorRms() {
-    if (!g_result || !g_result->hasSpectrum || isNaN(g_cursorFrequency)) {
+double getCursorRms(const Result &result) {
+    if (!result.hasSpectrum || isNaN(g_cursorFrequency)) {
         return NAN;
     }
-    const Harmonic *harmonic = g_result->getHarmonic(g_selectedHarmonic);
+    const Harmonic *harmonic = result.getHarmonic(g_selectedHarmonic);
     if (harmonic) {
         return harmonic->rms;
     }
-    const auto &rms = g_result->spectrum.rms;
-    size_t bin = (size_t)round(g_cursorFrequency / g_result->spectrum.binWidth);
+    const auto &rms = result.spectrum.rms;
+    size_t bin = (size_t)round(g_cursorFrequency / result.spectrum.binWidth);
     return bin < rms.size() ? rms[bin] : NAN;
 }
 

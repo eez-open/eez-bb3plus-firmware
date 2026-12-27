@@ -137,8 +137,10 @@ bool canBeVoltage(const history_view::Trace &trace);
 void setVoltage(int traceIndex);
 // Of the result with the class of the settings, nullptr: there is no class or no result.
 const analysis::LimitCheck *getLimitCheck();
-// nullptr: it has no limit
-const analysis::HarmonicLimit *getHarmonicLimit(int number);
+// of getValuesResult
+const analysis::LimitCheck *getValuesLimitCheck();
+// nullptr: it has no limit, or there is no check
+const analysis::HarmonicLimit *getHarmonicLimit(const analysis::LimitCheck *check, int number);
 
 // Live: the field is sampled now and analysed several times a second. Otherwise the samples are
 // the recorded ones.
@@ -161,6 +163,8 @@ void update();
 void tick();
 // nullptr: getMessage is shown, or nothing yet
 const Result *getResult();
+// The one for the numbers: live it changes less often than getResult, so they can be read.
+const Result *getValuesResult();
 // Of all the samples in the range, the result can have only a part of them. Without values until they are measured.
 const analysis::Measurements &getMeasurements();
 // also of a view that can't show the result
@@ -215,7 +219,7 @@ void clearCursor();
 void moveCursor(int steps);
 // Hz, of the spectrum
 double getCursorFrequency();
-double getCursorRms();
+double getCursorRms(const Result &result);
 // 0: none, the same one in the spectrum and in the harmonics
 int getSelectedHarmonic();
 void selectHarmonic(int number);

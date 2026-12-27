@@ -187,9 +187,13 @@ int SpectrumAverager::getCount() const {
     return m_implementation->count;
 }
 
+bool SpectrumAverager::isContinuedBy(const SpectrumResult &result, AverageMode mode, int count) const {
+    return m_implementation->isSame(result, mode, std::max(count, 1));
+}
+
 void SpectrumAverager::add(const SpectrumResult &result, AverageMode mode, int count, SpectrumResult &average) {
     count = std::max(count, 1);
-    if (!m_implementation->isSame(result, mode, count)) {
+    if (!isContinuedBy(result, mode, count)) {
         reset();
         m_implementation->mode = mode;
         m_implementation->maxCount = count;

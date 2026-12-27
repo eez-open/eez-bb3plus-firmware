@@ -70,6 +70,8 @@ add_library(bb3 OBJECT
     ${SRC}/bb3/analysis/spectrum_average.cpp
     ${SRC}/bb3/analysis/spectrum_limits.cpp
     ${SRC}/bb3/analysis/analysis.cpp
+    live_average_test.cpp
+    ${SRC}/bb3/analysis/live_average.cpp
     live_samples_test.cpp
     ${SRC}/bb3/analysis/live_samples.cpp
     ${SRC}/bb3/analysis/matched_samples.cpp

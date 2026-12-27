@@ -181,7 +181,7 @@ static std::string getAverageText(const Result &result) {
 // "Live · 16 kSPS · 1.000 s · avg 7/16"
 void data_analysis_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        const Result *result = getResult();
+        const Result *result = getValuesResult();
         if (!result) {
             value = "";
             return;
@@ -376,12 +376,12 @@ enum DrawerContent {
 };
 
 static const SpectrumResult *getSpectrum() {
-    const Result *result = getResult();
+    const Result *result = getValuesResult();
     return result && result->hasSpectrum ? &result->spectrum : nullptr;
 }
 
 static int getNumHarmonics() {
-    return getSpectrum() ? getResult()->getNumHarmonics() : 0;
+    return getSpectrum() ? getValuesResult()->getNumHarmonics() : 0;
 }
 
 static DrawerContent getDrawerContent() {
@@ -391,7 +391,7 @@ static DrawerContent getDrawerContent() {
     if (getView() != VIEW_HARMONICS || getNumHarmonics() == 0) {
         return DRAWER_CONTENT_VALUES;
     }
-    const LimitCheck *check = getLimitCheck();
+    const LimitCheck *check = getValuesLimitCheck();
     if (!check) {
         return DRAWER_CONTENT_HARMONICS;
     }
@@ -482,7 +482,7 @@ static void addPowerRows(std::vector<Row> &rows, const Result &result) {
 
 static void addSignalRows(std::vector<Row> &rows, const Result &result) {
     const Signal &signal = *result.signal;
-    const Measurements &m = getMeasurements();
+    const Measurements &m = isLive() ? signal.measurements : getMeasurements();
     Unit unit = getTrace().unit;
     int decimals = getDecimals(isNaN(m.mean) ? signal.measurements : m);
     double period = signal.samples.period;
@@ -537,7 +537,7 @@ static void addSpectrumRows(std::vector<Row> &rows, const Result &result) {
     const Harmonic *fundamental = result.getHarmonic(1);
 
     if (!isNaN(getCursorFrequency())) {
-        double rms = getCursorRms();
+        double rms = getCursorRms(result);
         int number = getSelectedHarmonic();
         rows.push_back({ ROW_HEADING, number > 0 ? "CURSOR: H" + std::to_string(number) : "CURSOR" });
         rows.push_back({ ROW_VALUE, "Frequency", formatFrequency(getCursorFrequency()) });
@@ -620,9 +620,9 @@ static const std::vector<Row> &getRows() {
         g_shownRevision = getRevision();
         g_isLimitsShown = isLimitsShown;
         g_rows.clear();
-        const Result *result = getResult();
+        const Result *result = getValuesResult();
         if (isLimitsShown) {
-            addLimitRows(g_rows, *result, *getLimitCheck());
+            addLimitRows(g_rows, *result, *getValuesLimitCheck());
         } else if (result && getView() == VIEW_SIGNAL) {
             addSignalRows(g_rows, *result);
         } else if (result && result->hasSpectrum) {
@@ -774,7 +774,7 @@ void data_analysis_rms_title(DataOperationEnum operation, const WidgetCursor &wi
 void data_analysis_harmonic_rms(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         const Harmonic *harmonic = getRowHarmonic(widgetCursor);
-        const Harmonic *fundamental = harmonic ? getResult()->getHarmonic(1) : nullptr;
+        const Harmonic *fundamental = harmonic ? getValuesResult()->getHarmonic(1) : nullptr;
         if (fundamental && !isNaN(harmonic->rms)) {
             // all with the same decimals: five digits of the largest one, or four beside the limits
             static const int MAX_DECIMALS = 6;
@@ -790,13 +790,13 @@ void data_analysis_harmonic_rms(DataOperationEnum operation, const WidgetCursor 
 void data_analysis_harmonic_limit(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         static const int LIMIT_DECIMALS = 4;
-        const HarmonicLimit *limit = getHarmonicLimit(widgetCursor.cursor + 1);
+        const HarmonicLimit *limit = getHarmonicLimit(getValuesLimitCheck(), widgetCursor.cursor + 1);
         value = limit ? makeText(history::formatValue(limit->limit, UNIT_NONE, LIMIT_DECIMALS), 0x6a11c00f) : Value("---");
     }
 }
 
 void data_analysis_harmonic_limit_percent(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    const HarmonicLimit *limit = getHarmonicLimit(widgetCursor.cursor + 1);
+    const HarmonicLimit *limit = getHarmonicLimit(getValuesLimitCheck(), widgetCursor.cursor + 1);
     if (operation == DATA_OPERATION_GET) {
         value = limit ? makeText(formatPercent(limit->percent, 0), 0x6a11c010) : Value("---");
     } else if (operation == DATA_OPERATION_GET_COLOR && limit && limit->number != getSelectedHarmonic()) {
@@ -819,7 +819,7 @@ void data_analysis_limit_class(DataOperationEnum operation, const WidgetCursor &
 }
 
 void data_analysis_limit_verdict(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    const LimitCheck *check = getLimitCheck();
+    const LimitCheck *check = getValuesLimitCheck();
     LimitVerdict verdict = check ? check->verdict : LIMIT_VERDICT_NONE;
     if (operation == DATA_OPERATION_GET) {
         value = getVerdictName(verdict);
@@ -830,7 +830,7 @@ void data_analysis_limit_verdict(DataOperationEnum operation, const WidgetCursor
 
 void data_analysis_limit_worst(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        const LimitCheck *check = getLimitCheck();
+        const LimitCheck *check = getValuesLimitCheck();
         value = check ? makeText(getWorstText(*check), 0x6a11c012) : Value("");
     }
 }

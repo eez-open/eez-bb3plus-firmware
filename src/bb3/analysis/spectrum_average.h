@@ -53,6 +53,8 @@ public:
     // the count or the bins change. A result without a fundamental leaves the harmonics as
     // they are.
     void add(const SpectrumResult &result, AverageMode mode, int count, SpectrumResult &average);
+    // False: the average would start again with this result.
+    bool isContinuedBy(const SpectrumResult &result, AverageMode mode, int count) const;
     // of the analyses added since the start
     int getCount() const;
 

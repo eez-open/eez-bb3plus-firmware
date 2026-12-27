@@ -413,7 +413,7 @@ void ChartSource::addLimitedHarmonics(gui::chart::Scene::Lane &lane, const Resul
 
     const Harmonic *selected = result.getHarmonic(getSelectedHarmonic());
     if (selected) {
-        const HarmonicLimit *limit = getHarmonicLimit(selected->number);
+        const HarmonicLimit *limit = getHarmonicLimit(getLimitCheck(), selected->number);
         lane.titles.push_back({
             "H" + std::to_string(selected->number) + "  " + formatFrequency(selected->frequency),
             limit ? formatPercent(limit->percent, 1) + " of the limit" : "no limit",
