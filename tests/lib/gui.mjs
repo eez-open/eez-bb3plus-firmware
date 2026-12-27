@@ -202,8 +202,8 @@ export const isModulePage = page => page < 0;
 // Opens the settings page of the slot with a swipe from the slot on the main
 // page: up in the layouts of columns, left in the layouts of rows, from the
 // point `from`; or up from the point `title`, the title of the slot in a layout
-// of columns (a swipe from the MIO168+ view moves its pager). By default from
-// the title of the slot in the layout of 3 columns. Returns the page id.
+// of columns. By default from the title of the slot in the layout of 3 columns.
+// Returns the page id.
 const SLOT_TITLE_IN_3_COLUMNS = { 1: [133, 26], 2: [400, 26], 3: [667, 26] };
 export async function openSlotSettings(bb3, slot, { from, left = false, title = SLOT_TITLE_IN_3_COLUMNS[slot] } = {}) {
     await waitForGui(bb3);

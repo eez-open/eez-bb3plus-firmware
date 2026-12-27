@@ -100,9 +100,8 @@ async function backToMainPage(bb3, userSwitch) {
     await waitForPage(bb3, page => page === PAGE.MAIN, "the main page");
 }
 
-// The id of the settings page of the only module, by user switch 3 (a swipe
-// from the slot would move the pager of the MIO168+). The main page is shown
-// again.
+// The id of the settings page of the only module, by user switch 3. The main
+// page is shown again.
 async function onlyModuleSettingsPage(bb3) {
     await touchWindow(bb3, USER_SWITCH_3);
     const page = await waitForPage(bb3, isModulePage, "the settings of the module");
@@ -378,76 +377,45 @@ test("no swipe while the front panel is locked", { slots: TWO_MODULES, simOnly: 
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("the pager of the MIO168+ view takes the swipes it can scroll with", {
+// The section of the MIO168+ view is chosen in the menu of its title: a swipe
+// that starts on the section doesn't scroll to another one, and a swipe that
+// starts on the title doesn't open the menu.
+test("a swipe from the MIO168+ view opens the main menu and the settings", {
     slots: { 1: "mio168plus" },
     simOnly: true,
     beforeStart: slotView(LAYOUT_2_ROWS),
 }, async bb3 => {
     await waitForGui(bb3);
     const slot1 = await onlyModuleSettingsPage(bb3);
-
-    // the pages of the pager are side by side, the finger is on it
-    const PAGER = [500, 150];
-    // the left part of the row, with the slot number, is outside of the pager
-    const SLOT_NUMBER = [40, 150];
-
-    // the pager is at its first page: nothing to scroll to with a swipe right
-    await swipeRight(bb3, PAGER);
-    await expectPage(bb3, PAGE.MAIN_MENU, "the main menu, the pager at its first page");
-    await backToMainPage(bb3, USER_SWITCH_1);
-
-    // a swipe left moves the pager, at its last page it opens the settings
-    let swipes = 0;
-    for (; (await activePage(bb3)) === PAGE.MAIN; swipes++) {
-        assert.ok(swipes < 12, "the settings never open");
-        await swipeLeft(bb3, PAGER);
+    for (const [from, what] of [[[400, 150], "the section"], [[26, 100], "the menu icon"]]) {
+        await swipeRight(bb3, from);
+        await expectPage(bb3, PAGE.MAIN_MENU, `the main menu, from ${what}`);
+        await backToMainPage(bb3, USER_SWITCH_1);
+        // (a flick from the icon, which is near the left edge of the display)
+        await drag(bb3, from, [from[0] - Math.min(300, from[0]), from[1]], 60);
+        if (from[0] >= 300) {
+            await expectPage(bb3, slot1, `the settings of slot 1, from ${what}`);
+            await backToMainPage(bb3, USER_SWITCH_3);
+        }
     }
-    assert.ok(swipes > 1, "the first swipe left moves the pager");
-    await expectPage(bb3, slot1, "the settings of slot 1, the pager at its last page");
-    await backToMainPage(bb3, USER_SWITCH_3);
-
-    // a swipe right moves the pager back now
-    await swipeRight(bb3, PAGER);
-    await expectPage(bb3, PAGE.MAIN, "a swipe right on the pager that is not at its first page");
-
-    // outside of the pager nothing scrolls
-    await swipeRight(bb3, SLOT_NUMBER);
-    await expectPage(bb3, PAGE.MAIN_MENU, "the main menu, from the slot number");
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("the pager of the MIO168+ column view takes the swipes up and down", {
+test("a swipe from the MIO168+ column view opens the main menu and the settings", {
     slots: { 1: "mio168plus" },
     simOnly: true,
     beforeStart: slotView(LAYOUT_3_COLUMNS),
 }, async bb3 => {
     await waitForGui(bb3);
     const slot1 = await onlyModuleSettingsPage(bb3);
-
-    // the pages of the pager are one below the other
-    const PAGER = [130, 300];
-    // the title of the slot is outside of the pager
-    const TITLE = [130, 26];
-
-    await swipeDown(bb3, PAGER);
-    await expectPage(bb3, PAGE.MAIN_MENU, "the main menu, the pager at its first page");
-    await backToMainPage(bb3, USER_SWITCH_1);
-
-    await swipeUp(bb3, PAGER);
-    await expectPage(bb3, PAGE.MAIN, "a swipe up moves the pager");
-    await swipeDown(bb3, PAGER);
-    await expectPage(bb3, PAGE.MAIN, "a swipe down moves the pager back");
-
-    await swipeUp(bb3, PAGER);
-    await expectPage(bb3, PAGE.MAIN, "a swipe up moves the pager again");
-
-    // a flick up from the title, which is near the top of the display
-    await drag(bb3, TITLE, [TITLE[0], TITLE[1] - 60], 100);
-    await expectPage(bb3, slot1, "the settings of slot 1, from the title");
-    await backToMainPage(bb3, USER_SWITCH_3);
-
-    await swipeDown(bb3, TITLE);
-    await expectPage(bb3, PAGE.MAIN_MENU, "the main menu, from the title");
+    for (const [from, up, what] of [[[130, 340], 300, "the section"], [[130, 60], 60, "the title"]]) {
+        await swipeDown(bb3, [from[0], Math.min(from[1], 170)]);
+        await expectPage(bb3, PAGE.MAIN_MENU, `the main menu, from ${what}`);
+        await backToMainPage(bb3, USER_SWITCH_1);
+        await drag(bb3, from, [from[0], from[1] - up], up);
+        await expectPage(bb3, slot1, `the settings of slot 1, from ${what}`);
+        await backToMainPage(bb3, USER_SWITCH_3);
+    }
     assert.deepEqual(await bb3.errors(), []);
 });
 
