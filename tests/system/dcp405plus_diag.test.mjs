@@ -80,11 +80,11 @@ testDiag("the I/O expander lost its configuration", { DCP405PLUS_IOEXP_FAULT: "2
 });
 
 testDiag("no temperature sensor and no answer from the ADC", { DCP405PLUS_SENSOR_FAULT: "1", DCP405PLUS_ADC_FAULT: "1" }, async (bb3, diag) => {
-    await diag.waitForState({ errors: ["ADC", "SENSOR"] });
+    await diag.waitForState({ errors: ["ADC"], warnings: ["SENSOR"] });
     assert.equal(await diag.get("adc_rate"), 0);
     // the events are 10 s apart
-    await waitForEvent(bb3, "ADC doesn't work");
-    await waitForEvent(bb3, "No temperature sensor", 20000);
+    assert.equal((await waitForEvent(bb3, "ADC doesn't work")).sev, "error");
+    assert.equal((await waitForEvent(bb3, "No temperature sensor", 20000)).sev, "warning");
 });
 
 testDiag("the ADC is started again all the time, a low supply", { DCP405PLUS_ADC_FAULT: "2", DCP405PLUS_VDDA: "2.9" }, async (bb3, diag) => {

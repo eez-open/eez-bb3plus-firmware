@@ -152,7 +152,9 @@ static void update(void) {
     if (power == POWER_NO_ANSWER) {
         not_checked |= BIT(DIAG_IOEXP) | BIT(DIAG_SENSOR);
     } else {
-        errors |= (hw.ioexp_ok ? 0 : BIT(DIAG_IOEXP)) | (hw.sensor_ok ? 0 : BIT(DIAG_SENSOR));
+        errors |= hw.ioexp_ok ? 0 : BIT(DIAG_IOEXP);
+        // only the over-temperature protection needs it
+        warnings |= hw.sensor_ok ? 0 : BIT(DIAG_SENSOR);
     }
 
     // the ADC starts with PWRGOOD

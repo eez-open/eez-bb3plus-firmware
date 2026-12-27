@@ -38,6 +38,10 @@
 #define CHANNEL_TEMPERATURE 16U
 #define CHANNEL_VREFINT 17U
 
+// The ADC adds up so many conversions of a channel: a single one has a noise of some
+// degrees.
+#define OVERSAMPLING 16U
+
 static struct {
     uint16_t vrefint;
     uint16_t temperature_1;
@@ -62,6 +66,11 @@ static bool wait_bits(const volatile uint32_t *reg, uint32_t bits, uint32_t valu
     return true;
 }
 
+// Both channels, 0.7 ms. The results are in JDR1 and JDR2.
+static void start_conversions(void) {
+    ADC1->CR = ADC_CR_ADVREGEN | ADC_CR_JADSTART;
+}
+
 // The DWT cycle counter runs already (board_init).
 void mcu_init(void) {
     // not cacheable, as the UID (hw_get_unique_id)
@@ -81,6 +90,7 @@ void mcu_init(void) {
     // sensor needs 5 us
     ADC12_COMMON->CCR = ADC_CCR_PRESC_2 | ADC_CCR_VREFEN | ADC_CCR_TSEN;
     ADC1->SMPR2 = ADC_SMPR2_SMP16 | ADC_SMPR2_SMP17;
+    ADC1->CFGR2 = ADC_CFGR2_JOVSE | ADC_CFGR2_OVSR_1 | ADC_CFGR2_OVSR_0; // OVERSAMPLING
 
     ADC1->CR = ADC_CR_ADVREGEN | ADC_CR_ADCAL;
     if (!wait_bits(&ADC1->CR, ADC_CR_ADCAL, 0)) {
@@ -93,20 +103,13 @@ void mcu_init(void) {
     if (!wait_bits(&ADC1->ISR, ADC_ISR_ADRDY, ADC_ISR_ADRDY)) {
         return;
     }
-    // the sensor and the reference have settled until the first conversion, a second
-    // later (diag.c)
-    mcu.is_started = true;
-}
 
-// 21 us, 0 if it failed
-static uint32_t convert(uint32_t channel) {
-    ADC1->SQR1 = channel << ADC_SQR1_SQ1_Pos;
-    ADC1->ISR = ADC_ISR_EOC | ADC_ISR_EOS | ADC_ISR_OVR;
-    ADC1->CR = ADC_CR_ADVREGEN | ADC_CR_ADSTART;
-    if (!wait_bits(&ADC1->CR, ADC_CR_ADSTART, 0) || !(ADC1->ISR & ADC_ISR_EOC)) {
-        return 0;
-    }
-    return ADC1->DR;
+    // a sequence of two injected conversions: each has its own data register
+    ADC1->JSQR = ADC_JSQR_JL_0 | (CHANNEL_VREFINT << ADC_JSQR_JSQ1_Pos) | (CHANNEL_TEMPERATURE << ADC_JSQR_JSQ2_Pos);
+    // the sensor settles in 26 us
+    delay_us(30);
+    start_conversions();
+    mcu.is_started = true;
 }
 
 void mcu_get_diag(hw_diag_t *diag) {
@@ -116,8 +119,13 @@ void mcu_get_diag(hw_diag_t *diag) {
         return;
     }
 
-    uint32_t vrefint = convert(CHANNEL_VREFINT);
-    uint32_t temperature = convert(CHANNEL_TEMPERATURE);
+    // of the conversions that the last call started, a second ago: no wait here
+    if (!wait_bits(&ADC1->CR, ADC_CR_JADSTART, 0)) {
+        return;
+    }
+    float vrefint = (float)ADC1->JDR1 / OVERSAMPLING;
+    float temperature = (float)ADC1->JDR2 / OVERSAMPLING;
+    start_conversions();
     if (vrefint == 0 || temperature == 0) {
         return;
     }
