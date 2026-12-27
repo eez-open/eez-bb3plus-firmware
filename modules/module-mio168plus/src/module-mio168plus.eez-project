@@ -55,6 +55,12 @@
           "id": 132,
           "name": "low",
           "description": "a digital input that is low"
+        },
+        {
+          "objID": "7b9d8138-d71b-4378-9cf2-55be604fd2b6",
+          "id": 133,
+          "name": "attention",
+          "description": "a warning of the diagnostics"
         }
       ]
     },
@@ -22832,6 +22838,20 @@
   ],
   "userWidgets": [],
   "styles": [
+    {
+      "isStateStyle": false,
+      "objID": "7a184cda-c977-4dc4-a18b-dcd3ac81c923",
+      "name": "ui_chip_attention",
+      "tags": "design",
+      "description": "a chip that needs attention: filled in the warning color",
+      "useStyle": "ui_chip",
+      "variant": "attention",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "on_color",
+      "backgroundColor": "warning",
+      "borderColor": "warning"
+    },
     {
       "isStateStyle": false,
       "objID": "865bc64f-7066-4b2a-b2cb-fa1cfd4f545b",

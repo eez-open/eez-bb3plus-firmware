@@ -42,11 +42,17 @@
 // degrees.
 #define OVERSAMPLING 16U
 
+// Its noise is slower than these conversions too: the temperature is the average of about
+// so many readings, one per second (diag.c)
+#define TEMPERATURE_READINGS 16
+
 static struct {
     uint16_t vrefint;
     uint16_t temperature_1;
     uint16_t temperature_2;
     bool is_started;
+    uint8_t num_readings;
+    float average_temperature;
 } mcu;
 
 static void delay_us(uint32_t us) {
@@ -132,6 +138,12 @@ void mcu_get_diag(hw_diag_t *diag) {
     diag->vdda = FACTORY_VDDA * mcu.vrefint / vrefint;
     if (mcu.temperature_2 != mcu.temperature_1) {
         float raw = temperature * diag->vdda / FACTORY_VDDA;
-        diag->temperature = TEMPERATURE_1 + (raw - mcu.temperature_1) * (TEMPERATURE_2 - TEMPERATURE_1) / (mcu.temperature_2 - mcu.temperature_1);
+        float reading = TEMPERATURE_1 + (raw - mcu.temperature_1) * (TEMPERATURE_2 - TEMPERATURE_1) / (mcu.temperature_2 - mcu.temperature_1);
+        // of all the readings until there are enough, then a running average
+        if (mcu.num_readings < TEMPERATURE_READINGS) {
+            mcu.num_readings++;
+        }
+        mcu.average_temperature += (reading - mcu.average_temperature) / mcu.num_readings;
+        diag->temperature = mcu.average_temperature;
     }
 }
