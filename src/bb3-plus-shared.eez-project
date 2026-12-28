@@ -840,6 +840,56 @@
         "native": true
       },
       {
+        "objID": "2b8f0c6b-85d0-4843-98ef-866e80c7f91a",
+        "id": 27,
+        "name": "ocp_picture",
+        "tags": "protection",
+        "description": "How the overcurrent protection turns the output off (Canvas, 342 x 240). The measured value has the color of the style of the widget.",
+        "type": "array:any",
+        "defaultValue": "null",
+        "native": true
+      },
+      {
+        "objID": "c4bf972b-5525-4d06-a6ae-566c1f7afe7d",
+        "id": 28,
+        "name": "ovp_picture",
+        "tags": "protection",
+        "description": "How the overvoltage protection with a trip delay turns the output off (Canvas, 342 x 240). The measured value has the color of the style of the widget.",
+        "type": "array:any",
+        "defaultValue": "null",
+        "native": true
+      },
+      {
+        "objID": "8f3060cb-d28f-4865-9ce6-e8520d49c629",
+        "id": 29,
+        "name": "hw_ovp_picture",
+        "tags": "protection",
+        "description": "How an overvoltage protection without a trip delay (hardware) turns the output off (Canvas, 342 x 240). The measured value has the color of the style of the widget.",
+        "type": "array:any",
+        "defaultValue": "null",
+        "native": true
+      },
+      {
+        "objID": "3b1c7e37-d63c-441b-afa2-4c662d6e81fb",
+        "id": 30,
+        "name": "opp_picture",
+        "tags": "protection",
+        "description": "How the overpower protection turns the output off (Canvas, 342 x 240). The measured value has the color of the style of the widget.",
+        "type": "array:any",
+        "defaultValue": "null",
+        "native": true
+      },
+      {
+        "objID": "31871ffb-0b11-476e-9b85-6a32f331318c",
+        "id": 31,
+        "name": "otp_picture",
+        "tags": "protection",
+        "description": "How the overtemperature protection turns the output off (Canvas, 342 x 240). The measured value has the color of the style of the widget.",
+        "type": "array:any",
+        "defaultValue": "null",
+        "native": true
+      },
+      {
         "objID": "7f4746d4-d1c8-13fb-9318-5d4eb1a85cec",
         "id": 2,
         "name": "set_page_dirty",
