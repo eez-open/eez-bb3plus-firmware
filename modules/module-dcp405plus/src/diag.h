@@ -33,8 +33,10 @@ typedef enum {
     DIAG_IOEXP,  // the I/O expander PCAL9722
     DIAG_ADC,    // the ADC ADS131A04, U_mon and I_mon
     DIAG_SENSOR, // the temperature sensor TMP126
+    DIAG_FUSE,   // the output fuse
     DIAG_EEPROM, // the EEPROM M24C32, the calibration
     DIAG_MCU,    // the supply of the MCU
+    DIAG_CLOCK,  // the clock of the MCU
     DIAG_RESET,  // the reason of the last reset
     DIAG_NUM_ITEMS
 } diag_item_t;

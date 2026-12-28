@@ -20,6 +20,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 
@@ -237,12 +238,16 @@ static std::string getInfoString(const char *text, size_t size) {
 bool decodeFirmwareInfo(const uint8_t *data, size_t size, FirmwareInfo &info) {
     static const uint8_t MAGIC[BB3_FIRMWARE_INFO_MAGIC_SIZE] = BB3_FIRMWARE_INFO_MAGIC;
 
-    bb3_firmware_info_t raw;
-    if (size < sizeof(raw) || memcmp(data, MAGIC, sizeof(MAGIC)) != 0) {
+    if (size < BB3_FIRMWARE_INFO_MIN_SIZE || memcmp(data, MAGIC, sizeof(MAGIC)) != 0) {
         return false;
     }
-    memcpy(&raw, data, sizeof(raw));
-    if (raw.size < sizeof(raw) || (raw.target != BB3_FIRMWARE_TARGET_MODULE && raw.target != BB3_FIRMWARE_TARGET_SYSMCU)) {
+    // the members this description doesn't have are 0
+    bb3_firmware_info_t raw = {};
+    memcpy(&raw, data, BB3_FIRMWARE_INFO_MIN_SIZE);
+    if (raw.size > BB3_FIRMWARE_INFO_MIN_SIZE) {
+        memcpy(&raw, data, std::min({ size, (size_t)raw.size, sizeof(raw) }));
+    }
+    if (raw.size < BB3_FIRMWARE_INFO_MIN_SIZE || (raw.target != BB3_FIRMWARE_TARGET_MODULE && raw.target != BB3_FIRMWARE_TARGET_SYSMCU)) {
         return false;
     }
 
@@ -254,6 +259,7 @@ bool decodeFirmwareInfo(const uint8_t *data, size_t size, FirmwareInfo &info) {
     info.name = getInfoString(raw.name, sizeof(raw.name));
     info.brand = getInfoString(raw.brand, sizeof(raw.brand));
     info.build = getInfoString(raw.build, sizeof(raw.build));
+    info.mcu = raw.mcu;
     return true;
 }
 
@@ -261,9 +267,13 @@ std::string getVersionText(uint16_t firmwareVersion) {
     return format("%u.%u", (unsigned)(firmwareVersion >> 8), (unsigned)(firmwareVersion & 0xFF));
 }
 
+std::string getRevisionText(uint16_t moduleRevision) {
+    return format("R%uB%u", (unsigned)(moduleRevision >> 8), (unsigned)(moduleRevision & 0xFF));
+}
+
 bool findFirmwareInfo(const FirmwareImage &image, FirmwareInfo &info) {
     // aligned as the structure
-    for (size_t pos = 0; pos + sizeof(bb3_firmware_info_t) <= image.data.size(); pos += 2) {
+    for (size_t pos = 0; pos + BB3_FIRMWARE_INFO_MIN_SIZE <= image.data.size(); pos += 2) {
         if (decodeFirmwareInfo(image.data.data() + pos, image.data.size() - pos, info)) {
             return true;
         }

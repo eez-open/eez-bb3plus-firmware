@@ -300,7 +300,7 @@ void Module::start() {
             moduleType = metadata->moduleType;
         }
 
-        moduleRevision = metadata->moduleRevision;
+        // (moduleRevision is of the firmware, see setIdentity)
         firmwareMajorVersion = (uint8_t)(metadata->firmwareVersion >> 8);
         firmwareMinorVersion = (uint8_t)(metadata->firmwareVersion & 0xFF);
 
@@ -459,6 +459,8 @@ void Module::setIdentity() {
     if (info.moduleType != MODULE_TYPE_NONE) {
         moduleType = info.moduleType;
     }
+    // not the one of the assets: a module can have a firmware image for each
+    // hardware revision, all with the same assets
     moduleRevision = info.moduleRevision;
     firmwareMajorVersion = (uint8_t)(info.firmwareVersion >> 8);
     firmwareMinorVersion = (uint8_t)(info.firmwareVersion & 0xFF);
@@ -886,7 +888,12 @@ void Module::reload() {
     profileVariables = nullptr;
     numProfileVariables = 0;
 
-    moduleRevision = metadata->moduleRevision;
+    // the one of the firmware as in setIdentity, the description came with the
+    // new assets
+    system_update::FirmwareInfo info;
+    if (comm.getFirmwareInfo(info)) {
+        moduleRevision = info.moduleRevision;
+    }
     firmwareMajorVersion = (uint8_t)(metadata->firmwareVersion >> 8);
     firmwareMinorVersion = (uint8_t)(metadata->firmwareVersion & 0xFF);
     moduleName = (const char *)metadata->moduleName;

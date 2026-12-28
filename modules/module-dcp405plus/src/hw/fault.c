@@ -32,6 +32,7 @@
 #define REG_PC TAMP->BKP1R
 #define REG_LR TAMP->BKP2R
 #define REG_FAULT TAMP->BKP3R
+#define REG_CLOCK_LOSSES TAMP->BKP4R
 
 // the registers the exception puts on the stack: r0 - r3, r12, lr, pc, xpsr
 #define FRAME_LR 5
@@ -60,6 +61,9 @@ void fault_init(void) {
     reset = find_reset(RCC->RSR, REG_RECORD);
     __HAL_RCC_CLEAR_RESET_FLAGS();
     REG_RECORD = 0;
+    if (reset == HW_RESET_POWER || reset == HW_RESET_PIN) {
+        REG_CLOCK_LOSSES = 0;
+    }
 }
 
 static void __attribute__((noreturn)) stop(uint32_t record, uint32_t pc, uint32_t lr, uint32_t fault) {
@@ -82,10 +86,19 @@ void fault_on_nmi(void) {
     stop(RECORD_CRASH, 0, 0, 0);
 }
 
-// From HAL_RCC_NMI_IRQHandler: the crystal stopped, the MCU runs from its internal
-// oscillator now.
-void HAL_RCC_CSSCallback(void) {
+void fault_stop_on_clock_lost(void) {
     stop(RECORD_CLOCK_LOST, 0, 0, 0);
+}
+
+void fault_restart_on_clock_lost(void) {
+    enable_registers();
+    REG_CLOCK_LOSSES++;
+    REG_RECORD = RECORD_CLOCK_LOST;
+    NVIC_SystemReset();
+}
+
+uint32_t fault_get_num_clock_losses(void) {
+    return REG_CLOCK_LOSSES;
 }
 
 // The registers of the record stay as they are until the next one.

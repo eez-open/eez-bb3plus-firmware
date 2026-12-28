@@ -50,8 +50,9 @@ struct Listener {
 // Resets the module MCU in the slot into its STM32 system bootloader (RESET
 // and BOOT0 through SYSMCU), erases the flash pages the image covers, writes
 // and verifies the image, then starts the application, also after an error.
-// The bootloader is reached over USB DFU if a DFU device appears after the
-// reset (DCP405+), otherwise over the DIB SPI. The communication with the
+// An image for another MCU (firmware_mcu.h) is refused before anything is
+// erased. The bootloader is reached over USB DFU if a DFU device appears after
+// the reset (DCP405+), otherwise over the DIB SPI. The communication with the
 // modules must be stopped. False with the reason in error.
 bool uploadModuleFirmware(int slotIndex, const system_update::FirmwareImage &image, const Listener &listener, std::string &error);
 

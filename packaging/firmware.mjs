@@ -34,7 +34,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { findFirmwareInfo } from "../modules/interface/tools/firmware-info.mjs";
+import { findFirmwareInfo, getInfoText } from "../modules/interface/tools/firmware-info.mjs";
 import { REPO, getPackageVersion, git, listFiles, run } from "./version.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -53,16 +53,26 @@ const { values: options, positionals: names } = parseArgs({
 });
 
 // target: the one in the description of the image; folder: the CMake project, the image
-// is named after it; sources: the folders the image is built from, for the build
+// is named after it; variant: another image of the same project, with the CMake preset
+// firmware-<variant> and -<variant> at the end of the name of the image; sources: the
+// folders the image is built from, for the build
 const FIRMWARES = {
     sysmcu: {
         target: "sysmcu",
         folder: "eez-bb3plus-sysmcu-firmware",
         sources: ["eez-bb3plus-sysmcu-firmware", "modules/interface/cmake"],
     },
+    // the boards before r4B5, with the STM32H503
     dcp405plus: {
         target: "module",
         folder: "modules/module-dcp405plus",
+        sources: ["modules/module-dcp405plus", "modules/interface"],
+    },
+    // the board r4B5, with the STM32H523
+    "dcp405plus-h523": {
+        target: "module",
+        folder: "modules/module-dcp405plus",
+        variant: "h523",
         sources: ["modules/module-dcp405plus", "modules/interface"],
     },
     mio168plus: {
@@ -76,6 +86,9 @@ const FIRMWARES = {
         sources: ["modules/module-bio2210", "modules/interface"],
     },
 };
+
+const getPreset = ({ variant }) => (variant ? `firmware-${variant}` : "firmware");
+const getImageName = ({ folder, variant }) => path.posix.basename(folder) + (variant ? `-${variant}` : "");
 
 for (const name of names) {
     if (!FIRMWARES[name]) {
@@ -136,16 +149,17 @@ set -e
 mkdir -p ${ROOT}
 tar -C ${ROOT} -xf /work/sources.tar
 ${selected
-    .map(([name, { folder }]) => {
-        const image = path.posix.basename(folder);
+    .map(([name, firmware]) => {
+        const preset = getPreset(firmware);
+        const image = `build/${preset}/${getImageName(firmware)}`;
         return `
 mkdir -p /work/out/${name}
-cd ${ROOT}/${folder}
-cmake --preset firmware -DFIRMWARE_BUILD="${builds[name]}" > /tmp/log || { cat /tmp/log; exit 1; }
-cmake --build --preset firmware > /tmp/log || { cat /tmp/log; exit 1; }
+cd ${ROOT}/${firmware.folder}
+cmake --preset ${preset} -DFIRMWARE_BUILD="${builds[name]}" > /tmp/log || { cat /tmp/log; exit 1; }
+cmake --build --preset ${preset} > /tmp/log || { cat /tmp/log; exit 1; }
 grep 'warning:' /tmp/log || true
 tail -n 1 /tmp/log
-cp build/firmware/${image}.bin build/firmware/${image}.elf build/firmware/${image}.hex /work/out/${name}/`;
+cp ${image}.bin ${image}.elf ${image}.hex /work/out/${name}/`;
     })
     .join("\n")}
 chmod -R a+rwX /work/out
@@ -159,9 +173,10 @@ const out = path.resolve(options.out);
 const firmwareOut = path.join(out, "firmware");
 const packageFiles = [];
 const lines = [];
-for (const [name, { folder, target }] of selected) {
+for (const [name, firmware] of selected) {
+    const { target } = firmware;
     const built = path.join(work, "out", name);
-    const imageName = path.posix.basename(folder);
+    const imageName = getImageName(firmware);
     const image = fs.readFileSync(path.join(built, `${imageName}.bin`));
     const info = findFirmwareInfo(image);
     const problems = [];
@@ -193,7 +208,7 @@ for (const [name, { folder, target }] of selected) {
         fs.copyFileSync(path.join(built, `${imageName}.${ext}`), path.join(destination, `${name}-${info.version}.${ext}`));
     }
     packageFiles.push([name, `${name}-${info.version}.bin`]);
-    lines.push(`${info.brand} ${info.name} ${info.version} (${info.build}), ${image.length} bytes`);
+    lines.push(`${getInfoText(info)}, ${image.length} bytes`);
     console.log(lines.at(-1));
 }
 

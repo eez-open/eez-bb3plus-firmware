@@ -81,9 +81,10 @@ void hw_set_coupled_led(bool coupled) {
     }
 }
 
-// ~DIB_FAULT (PA10) is a push-pull output driven low by main.c until it is
-// made open drain with an EXTI on the falling edge (the hardware step of the
-// coupling plan): until then the module neither pulls nor reads it.
+// ~DIB_FAULT (PA10) stays as main.c sets it, driven low on the boards with the
+// STM32H503, released (open drain) on r4B5, until it is open drain with an EXTI on the
+// falling edge on all of them (the hardware step of the coupling plan): until then the
+// module neither pulls nor reads it.
 void hw_set_dib_fault(bool pull_low) {
     (void)pull_low;
 }
@@ -161,9 +162,11 @@ void hw_tick(void) {
     }
     ioexp_set_outputs(0, OUTPUT_CC_LED_OUT | OUTPUT_CV_LED_OUT, leds);
 
-    // the activity LED blinks while the power is good
+#ifdef ACT_LED_Pin
+    // the activity LED (not on r4B5) blinks while the power is good
     bool act_led = HAL_GetTick() % 1000 < 500 && hw_is_power_good();
     HAL_GPIO_WritePin(ACT_LED_GPIO_Port, ACT_LED_Pin, act_led ? GPIO_PIN_SET : GPIO_PIN_RESET);
+#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -222,7 +225,7 @@ void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
 ////////////////////////////////////////////////////////////////////////////////
 // Temperature
 
-// TMP126 (TI SNIS209C) on SPI3, CS is TEMP_CS. A transaction is a 16-bit
+// TMP126 (TI SNIS209C) on the SPI of io_spi.c, CS is TEMP_CS. A transaction is a 16-bit
 // command word (bit 8 read, bits 7..0 the register) and a 16-bit data word,
 // MSB first, SPI mode 0. The TMP126 has one data pin (SIO): the MCU sends the
 // command on MOSI through an isolation resistor to SIO and reads the data on
@@ -247,11 +250,11 @@ static bool tmp126_read_register(uint8_t reg, uint16_t *value) {
     uint8_t tx[4] = { (uint8_t)(command >> 8), (uint8_t)command, 0, 0 };
     uint8_t rx[4] = { 0 };
 
-    // the DAC tick (TIM6) uses SPI3 too
+    // the DAC tick (TIM6) uses the same SPI
     HAL_NVIC_DisableIRQ(TIM6_IRQn);
-    spi3_select_temp_sensor();
+    io_spi_select_temp_sensor();
     HAL_GPIO_WritePin(TEMP_CS_GPIO_Port, TEMP_CS_Pin, GPIO_PIN_RESET);
-    HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&hspi3, tx, rx, sizeof(tx), SPI_TIMEOUT);
+    HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&IO_SPI_HANDLE, tx, rx, sizeof(tx), SPI_TIMEOUT);
     HAL_GPIO_WritePin(TEMP_CS_GPIO_Port, TEMP_CS_Pin, GPIO_PIN_SET);
     HAL_NVIC_EnableIRQ(TIM6_IRQn);
 
@@ -324,16 +327,19 @@ void hw_get_unique_id(uint32_t id[3]) {
 // Diagnostics (global_vars.diag, see update_measurements in board.c)
 
 void hw_get_diag(hw_diag_t *diag) {
-    diag->ioexp_ok = ioexp_check(&diag->ioexp_conf);
+    diag->ioexp_ok = ioexp_check(&diag->ioexp_conf, &diag->ioexp_conf_written);
     diag->power_good = diag->ioexp_ok && (ioexp_get_inputs() & INPUT_PWRGOOD) != 0;
     diag->sensor_ok = tmp126_check_id();
     diag->sensor_id = tmp126.device_id;
+    diag->fuse_detection = ioexp_has_fuse_detection();
+    diag->fuse_open = ioexp_is_fuse_open();
 
     diag->adc_failed = analog_failed();
     diag->adc_rate = global_vars.measured_reading_rate;
     diag->adc_errors = global_vars.diag.adc_busy + global_vars.diag.adc_errors;
     diag->adc_restarts = global_vars.diag.adc_stalls;
 
+    diag->clock = clock_get_source();
     mcu_get_diag(diag);
     fault_get_diag(diag);
     diag->loops_per_second = global_vars.diag.loops_per_second;
@@ -354,7 +360,7 @@ void hw_diag_adc_lines(diag_line_t line, void *ctx) {
         (unsigned long)switches, (unsigned long)switch_errors);
     line(ctx, buffer);
 
-    // DRDY while the previous frame was still on the wire, SPI2 errors,
+    // DRDY while the previous frame was still on the wire, SPI errors,
     // capture restarts
     snprintf(buffer, sizeof(buffer), "ADC_BUSY=%lu ERR=%lu STALL=%lu", (unsigned long)global_vars.diag.adc_busy,
         (unsigned long)global_vars.diag.adc_errors, (unsigned long)global_vars.diag.adc_stalls);
@@ -396,6 +402,12 @@ void hw_diag_regs_lines(diag_line_t line, void *ctx) {
 
     // the power of the isolated side
     analog_diag_line(buffer, sizeof(buffer));
+    line(ctx, buffer);
+
+    // the output fuse (the detection is valid only with the output on) and the clock
+    static const char *const clocks[] = { "CRYSTAL", "BB3", "INTERNAL" };
+    snprintf(buffer, sizeof(buffer), "FUSE=%s CLOCK=%s",
+        !ioexp_has_fuse_detection() ? "NOT_DETECTED" : ioexp_is_fuse_open() ? "OPEN" : "OK", clocks[clock_get_source()]);
     line(ctx, buffer);
 }
 

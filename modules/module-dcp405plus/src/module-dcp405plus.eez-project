@@ -1204,9 +1204,25 @@
             "persistent": false
           },
           {
+            "objID": "45d8abfa-d2c5-4560-8b29-1182fa88dbdd",
+            "name": "ioexp_written",
+            "description": "The configuration of the I/O expander as written",
+            "type": "integer",
+            "defaultValue": "0",
+            "persistent": false
+          },
+          {
             "objID": "91c64349-5328-5f56-a4b7-58ad1920b74b",
             "name": "sensor_id",
             "description": "The device ID of the temperature sensor",
+            "type": "integer",
+            "defaultValue": "0",
+            "persistent": false
+          },
+          {
+            "objID": "a9b921cd-4a4c-48d9-a7d5-98bc6a41098a",
+            "name": "fuse",
+            "description": "0 - OK, 1 - open, 2 - not checked: the output is off or its voltage is too low, 3 - the board doesn't detect it",
             "type": "integer",
             "defaultValue": "0",
             "persistent": false
@@ -1249,6 +1265,14 @@
             "name": "temperature",
             "description": "The MCU, oC",
             "type": "float",
+            "defaultValue": "0",
+            "persistent": false
+          },
+          {
+            "objID": "a74339ae-dcfa-40e2-a333-2b248fc436bf",
+            "name": "clock",
+            "description": "0 - the 25 MHz crystal, 1 - the 10 MHz clock of BB3+, 2 - the internal oscillator, there was no clock of BB3+ at the start",
+            "type": "integer",
             "defaultValue": "0",
             "persistent": false
           },
@@ -17825,7 +17849,7 @@
                   "left": 0,
                   "top": 0,
                   "width": 768,
-                  "height": 488,
+                  "height": 618,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
@@ -17865,7 +17889,7 @@
                       "left": 0,
                       "top": 0,
                       "width": 768,
-                      "height": 456,
+                      "height": 586,
                       "customInputs": [],
                       "customOutputs": [],
                       "style": {
@@ -18213,7 +18237,7 @@
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "(diag.not_checked >> 1) & 1 ? \"Not checked, no power\" : (diag.errors >> 1) & 1 ? \"PCAL9722 doesn't work: its configuration reads \" + String.format(\"%06X\", diag.ioexp_conf) + \", written 00003F\" : \"PCAL9722 works\"",
+                              "data": "(diag.not_checked >> 1) & 1 ? \"Not checked, no power\" : (diag.errors >> 1) & 1 ? \"PCAL9722 doesn't work: its configuration reads \" + String.format(\"%06X\", diag.ioexp_conf) + \", written \" + String.format(\"%06X\", diag.ioexp_written) : \"PCAL9722 works\"",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "37adf01e-b959-59c2-a6ae-46069eb9a8f9",
@@ -18583,6 +18607,182 @@
                           "layout": "static"
                         },
                         {
+                          "objID": "d10ab80b-fd78-4284-9c9b-3bdc4027e1be",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "fcfc9d88-d99c-4e84-b56e-4ede884cec63",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "widgets": [
+                            {
+                              "objID": "9ed364b4-3947-4cfd-81a4-004f2a4245b5",
+                              "type": "Select",
+                              "left": 16,
+                              "top": 18,
+                              "width": 28,
+                              "height": 28,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "(diag.errors >> 4) & 1 ? 2 : (diag.warnings >> 4) & 1 ? 1 : (diag.not_checked >> 4) & 1 ? 3 : 0",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "9783da98-bd0e-4b71-a42a-e38d934a73c6",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "widgets": [
+                                {
+                                  "objID": "f8cde059-15ee-4508-b439-5b1acdd639b4",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 28,
+                                  "height": 28,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"_\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "314b9f7d-a16f-464e-ab05-36da4f819479",
+                                    "useStyle": "ui_icon",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "color": "on"
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "none"
+                                },
+                                {
+                                  "objID": "10560c38-c9d3-43e6-a88b-f5a8963f080c",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 28,
+                                  "height": 28,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"!\"",
+                                  "variant": "attention",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "ac9ef3a9-2aba-4836-b6dd-160dc2b3adec",
+                                    "useStyle": "ui_chip",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "none"
+                                },
+                                {
+                                  "objID": "c2100ec1-d118-470c-90a4-9f97f214b0b9",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 28,
+                                  "height": 28,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"!\"",
+                                  "variant": "error",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "a0392c09-933e-42ea-a48c-a92284f0c457",
+                                    "useStyle": "ui_chip",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "none"
+                                },
+                                {
+                                  "objID": "363c52bb-8c92-4c07-8e10-6012b72ae941",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 28,
+                                  "height": 28,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"-\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "3fea3585-f3e1-4c60-8645-bd496f46d321",
+                                    "useStyle": "ui_body_muted",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "alignHorizontal": "center"
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "none"
+                                }
+                              ]
+                            },
+                            {
+                              "objID": "2003edc4-5cd4-49fd-9833-9e5128fedc79",
+                              "type": "Text",
+                              "left": 60,
+                              "top": 0,
+                              "width": 150,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"Output fuse\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "3e53dc22-6ed5-47c9-b785-e9d546c5e6f2",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "d3aa8d92-96dc-4f4d-9ad1-b1dfe61f0b0f",
+                              "type": "MultilineText",
+                              "left": 214,
+                              "top": 0,
+                              "width": 540,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "[\"The fuse is good\", \"The fuse is open, no voltage on the output terminals\", \"Not checked, it needs the output on with more than 4.5 V\", \"Not checked, this board doesn't detect it\"][diag.fuse]",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "b0c2da22-cd7c-4960-bfc8-329e42555c6a",
+                                "useStyle": "ui_body_muted",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "ellipsis": false
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "firstLineIndent": 0,
+                              "hangingIndent": 0
+                            }
+                          ],
+                          "layout": "static"
+                        },
+                        {
                           "objID": "0925cd82-5b4d-5b25-8f17-a499d492f9ec",
                           "type": "Container",
                           "left": 0,
@@ -18610,7 +18810,7 @@
                               "height": 28,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "(diag.errors >> 4) & 1 ? 2 : (diag.warnings >> 4) & 1 ? 1 : (diag.not_checked >> 4) & 1 ? 3 : 0",
+                              "data": "(diag.errors >> 5) & 1 ? 2 : (diag.warnings >> 5) & 1 ? 1 : (diag.not_checked >> 5) & 1 ? 3 : 0",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "5bc22331-dc00-59ee-8bed-38a5b2ece8ff",
@@ -18786,7 +18986,7 @@
                               "height": 28,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "(diag.errors >> 5) & 1 ? 2 : (diag.warnings >> 5) & 1 ? 1 : (diag.not_checked >> 5) & 1 ? 3 : 0",
+                              "data": "(diag.errors >> 6) & 1 ? 2 : (diag.warnings >> 6) & 1 ? 1 : (diag.not_checked >> 6) & 1 ? 3 : 0",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "c23ed6a1-b0ad-5948-a747-6965793e38e4",
@@ -18917,10 +19117,186 @@
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "(diag.not_checked >> 5) & 1 ? \"Not measured\" : String.format(\"%.2f\", diag.vdda) + \" V, MCU \" + String.format(\"%.0f\", diag.temperature) + \" °C\"",
+                              "data": "(diag.not_checked >> 6) & 1 ? \"Not measured\" : String.format(\"%.2f\", diag.vdda) + \" V, MCU \" + String.format(\"%.0f\", diag.temperature) + \" °C\"",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "8a832615-4106-54ca-89de-b356c7dc5430",
+                                "useStyle": "ui_body_muted",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "ellipsis": false
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "firstLineIndent": 0,
+                              "hangingIndent": 0
+                            }
+                          ],
+                          "layout": "static"
+                        },
+                        {
+                          "objID": "f82752ed-491c-40b6-9fe7-5e0a4ac46ee7",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "8e9f38bf-7c68-43be-b0ab-8b3f830b3cc5",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "widgets": [
+                            {
+                              "objID": "053d2771-52d2-4edb-a069-af656b1de540",
+                              "type": "Select",
+                              "left": 16,
+                              "top": 18,
+                              "width": 28,
+                              "height": 28,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "(diag.errors >> 7) & 1 ? 2 : (diag.warnings >> 7) & 1 ? 1 : (diag.not_checked >> 7) & 1 ? 3 : 0",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "08caff8f-6f28-4d84-98e1-adb158ef8e1a",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "widgets": [
+                                {
+                                  "objID": "8a6d4e69-4db7-4bf5-a82d-63a04b1cd1a8",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 28,
+                                  "height": 28,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"_\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "8d58b952-3522-4fa8-8581-7411e0a8523a",
+                                    "useStyle": "ui_icon",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "color": "on"
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "none"
+                                },
+                                {
+                                  "objID": "37194db4-d665-47e1-b45e-3b5977535f0b",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 28,
+                                  "height": 28,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"!\"",
+                                  "variant": "attention",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "bdcb7342-72ad-4a83-a040-070b30006c75",
+                                    "useStyle": "ui_chip",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "none"
+                                },
+                                {
+                                  "objID": "9cd16ecc-d03a-4c5c-83d7-f57eb7dd0ce3",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 28,
+                                  "height": 28,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"!\"",
+                                  "variant": "error",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "dc1dab8e-7ff6-4f92-a6e3-f26fe8ab292b",
+                                    "useStyle": "ui_chip",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "none"
+                                },
+                                {
+                                  "objID": "fa8bcdbe-d59c-46f4-84ec-6c156434e953",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 28,
+                                  "height": 28,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"-\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "84068e54-9994-4a58-9343-ec0851be1b75",
+                                    "useStyle": "ui_body_muted",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "alignHorizontal": "center"
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "none"
+                                }
+                              ]
+                            },
+                            {
+                              "objID": "fc926e2a-2675-4a3d-9a68-2000fd9870a5",
+                              "type": "Text",
+                              "left": 60,
+                              "top": 0,
+                              "width": 150,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"Clock\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "841c129f-06cf-4d18-bc0f-7040f81f110d",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "e68eecd4-45ee-44f1-8485-cec05ffc43b7",
+                              "type": "MultilineText",
+                              "left": 214,
+                              "top": 0,
+                              "width": 540,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "[\"25 MHz crystal\", \"10 MHz from BB3+\", \"No 10 MHz clock from BB3+ at the start: internal oscillator\"][diag.clock]",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "314ee966-eff2-4b13-9e05-b420e1b258d7",
                                 "useStyle": "ui_body_muted",
                                 "conditionalStyles": [],
                                 "childStyles": [],
@@ -18962,7 +19338,7 @@
                               "height": 28,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "(diag.errors >> 6) & 1 ? 2 : (diag.warnings >> 6) & 1 ? 1 : (diag.not_checked >> 6) & 1 ? 3 : 0",
+                              "data": "(diag.errors >> 8) & 1 ? 2 : (diag.warnings >> 8) & 1 ? 1 : (diag.not_checked >> 8) & 1 ? 3 : 0",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "8198b884-d064-5387-9592-035d5dc1621e",
@@ -19093,7 +19469,7 @@
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "[\"Power-on\", \"Reset by BB3+\", \"Restart by the firmware\", \"Crash\", \"The 25 MHz clock had stopped\"][diag.reset] + (diag.reset == 3 ? \": PC \" + String.format(\"%08X\", diag.fault_pc) + \", LR \" + String.format(\"%08X\", diag.fault_lr) + \", CFSR \" + String.format(\"%08X\", diag.fault_status) : \"\")",
+                              "data": "[\"Power-on\", \"Reset by BB3+\", \"Restart by the firmware\", \"Crash\", \"The clock had stopped\"][diag.reset] + (diag.reset == 3 ? \": PC \" + String.format(\"%08X\", diag.fault_pc) + \", LR \" + String.format(\"%08X\", diag.fault_lr) + \", CFSR \" + String.format(\"%08X\", diag.fault_status) : \"\")",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "f260e232-d57c-5c59-b1b8-a5f45e1c691e",
@@ -28565,7 +28941,7 @@
             "objID": "81e21fdf-ebbc-4b5d-a161-f8583a2e9dd4",
             "name": "DIAGnostic[:INFOrmation]:REGS?",
             "tags": "diagnostic",
-            "description": "The chips of the power stage on SPI3: the temperature sensor and the IO expander. If the IO expander didn't answer at startup, the channel refuses its commands with -240 \"Hardware error\".",
+            "description": "The chips of the power stage: the temperature sensor and the IO expander, then the power, the output fuse (valid only while the output is on) and the clock of the MCU. If the IO expander didn't answer at startup, the channel refuses its commands with -240 \"Hardware error\".",
             "parameters": [
               {
                 "objID": "387f4990-d9cb-4410-809d-731a550c2dab",

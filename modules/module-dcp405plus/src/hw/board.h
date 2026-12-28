@@ -23,8 +23,14 @@
 // handles, the drivers and the links with BB3+. The files in src/hw/
 // implement hw.h on the board, the simulator doesn't compile them: it has its
 // own versions of the functions of hw.h.
+//
+// There are boards with two MCUs: the ones before r4B5 have an STM32H503, r4B5 an
+// STM32H523 with other pins, other SPIs and the 10 MHz clock of BB3+ instead of a
+// crystal. Each has its CubeMX project (cube-ide/, cube-ide-h523/), its folder h503/ or
+// h523/ here, and its own image.
 
 #include "main.h"
+#include "board_mcu.h"
 
 #include "../module.h"
 #include "../hw.h"
@@ -33,7 +39,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // Configuration
 
-// timeout for the blocking SPI3 transfers (IOEXP and DAC)
+// timeout for the blocking transfers of io_spi.c (IOEXP and DAC)
 #define SPI_TIMEOUT 10
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -100,23 +106,27 @@ extern global_vars_t global_vars;
 #define OUTPUT_CURR_HI       (1 << 6)
 #define OUTPUT_CURR_LO       (1 << 7)
 
-// output port 1
+// output port 1, without the bit of INPUT_FUSE_ERR
 #define OUTPUT_OE_TRIG       (1 << 0)
-#define OUTPUT_TEMP_CS       (1 << 1)
 #define OUTPUT_OE_LED_RED    (1 << 2)
 #define OUTPUT_OE_LED_GREEN  (1 << 3)
-#define OUTPUT_DUTY_100      (1 << 4)
+#define OUTPUT_DUTY_100      (1 << 4) // always low: the pre-regulator is not bypassed
 #define OUTPUT_PREG_OE       (1 << 5)
-#define OUTPUT_RESERVED_1    (1 << 6)
+#define OUTPUT_PREG_FPWM     (1 << 6) // always low: no forced PWM, not connected before r4B5
 #define OUTPUT_OVP_EN        (1 << 7)
 
-// input port 2
+// input port 1: the output fuse is open, valid only with the output on
+// (ioexp_has_fuse_detection)
+#define INPUT_FUSE_ERR       (1 << 1)
+
+// input port 2, the other two bits of the port are always 0
 #define INPUT_RSENSE_ERR     (1 << 0)
 #define INPUT_PWRGOOD        (1 << 1)
 #define INPUT_CC_ACTIVE      (1 << 2)
 #define INPUT_CV_ACTIVE      (1 << 3)
 #define INPUT_OVP_FAULT      (1 << 4)
 #define INPUT_RESERVED_1     (1 << 5)
+#define INPUTS               0x3F
 
 ////////////////////////////////////////////////////////////////////////////////
 // board.c, called from main.c: the drivers and the links, around module_init
@@ -195,6 +205,10 @@ void dac_start(void);
 ////////////////////////////////////////////////////////////////////////////////
 // ioexp.c
 
+// The board has a detection of an open output fuse: r4B5, not its variant Basic.
+bool ioexp_has_fuse_detection(void);
+// the fuse is open, false if it can't be read
+bool ioexp_is_fuse_open(void);
 // sets up the IOEXP, true if it answered: its configuration read back as
 // written (analog.c, as long as it doesn't)
 bool ioexp_init(void);
@@ -205,8 +219,8 @@ void ioexp_tick(void);
 bool ioexp_is_ok(void);
 // Reads the configuration again, true if it is still the written one: after a loss
 // of its power, too short for PWRGOOD, all its pins are inputs. conf: port 0 in the
-// highest of the 3 bytes.
-bool ioexp_check(uint32_t *conf);
+// highest of the 3 bytes. conf_written: the one written.
+bool ioexp_check(uint32_t *conf, uint32_t *conf_written);
 // IOEXP=OK|NOT_FOUND CONF=<read back> IN=<input port> OUT=<output ports>
 // (DIAGnostic:INFOrmation:REGS?)
 void ioexp_diag_line(char *buffer, size_t size);
@@ -238,6 +252,13 @@ void analog_diag_line(char *buffer, size_t size);
 
 // The first step of the start (main.c).
 void fault_init(void);
+// The clock of the MCU stopped (clock.c). The module stays stopped until BB3+ resets
+// it, or the MCU is reset.
+void fault_stop_on_clock_lost(void) __attribute__((noreturn));
+void fault_restart_on_clock_lost(void) __attribute__((noreturn));
+// how many times fault_restart_on_clock_lost was called since the power-on or the last
+// reset by BB3+
+uint32_t fault_get_num_clock_losses(void);
 // From HardFault_Handler (stm32h5xx_it.c), with the registers that the exception put
 // on the stack, and from NMI_Handler: keep them for the report. The module stays
 // stopped until BB3+ resets it.
@@ -254,11 +275,19 @@ void mcu_init(void);
 void mcu_get_diag(hw_diag_t *diag);
 
 ////////////////////////////////////////////////////////////////////////////////
-// spi3.c: SPI3 is shared by the IOEXP and the DAC, each sets it up for itself
-// before a transfer.
+// h503/clock.c, h523/clock.c: the clock of the MCU
 
-void spi3_select_ioexp(void);
-void spi3_select_temp_sensor(void);
-void spi3_select_dac(void);
+hw_clock_t clock_get_source(void);
+// The SPI clock of the ADC is 12.5 MHz, called after its MX_SPIx_Init.
+void adc_spi_clock_init(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// io_spi.c: the SPI of the isolated side besides the one of the ADC is shared by the
+// IOEXP, the temperature sensor and the DAC, each sets it up for itself before a
+// transfer.
+
+void io_spi_select_ioexp(void);
+void io_spi_select_temp_sensor(void);
+void io_spi_select_dac(void);
 
 #endif // BOARD_H

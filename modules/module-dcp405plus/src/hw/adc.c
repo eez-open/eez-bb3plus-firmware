@@ -23,7 +23,7 @@
 // Continuous ADC capture
 //
 // The ADS131A04 free-runs once WAKEUP is sent (end of ADS131_Init): DRDY
-// (ADC_IRQ, PB2/EXTI2) pulses low every time a fresh frame is ready (every
+// (ADC_IRQ) pulses low every time a fresh frame is ready (every
 // 1 ms at the default 1 kSPS, 7.8 us at 128 kSPS), independently of anything
 // the main loop or the links with BB3+ (spi.c, usb.c) are doing.
 //
@@ -37,12 +37,14 @@
 // The frame is read at register level and the CPU doesn't wait while it is on
 // the wire (~6 us, the blocking HAL transfer used before took most of the CPU
 // at 128 kSPS and left too little for the main loop): on the DRDY falling
-// edge adc_drdy_irq() (called from EXTI2_IRQHandler) pulls CS low, puts the
-// NULL command frame in the SPI2 TX FIFO (ADC_FRAME_WORDS 24-bit SPI frames,
-// one per ADC word, 12 of the 16 FIFO bytes) and starts the transfer. The
-// SPI2 end of transfer interrupt (adc_spi_irq(), called from SPI2_IRQHandler)
-// raises CS, takes U_mon and I_mon from the RX FIFO into adc_reading_ring and
-// bumps adc_write_seq. The main loop never touches SPI2 or waits on DRDY.
+// edge adc_drdy_irq() (called from the EXTI interrupt of ADC_IRQ) pulls CS low,
+// puts the NULL command frame in the TX FIFO of the SPI (ADC_FRAME_WORDS 24-bit
+// SPI frames, one per ADC word, 12 of the 16 FIFO bytes) and starts the transfer.
+// The end of transfer interrupt of the SPI (adc_spi_irq(), called from its
+// interrupt handler) raises CS, takes U_mon and I_mon from the RX FIFO into
+// adc_reading_ring and bumps adc_write_seq. The main loop never touches the SPI
+// or waits on DRDY. Which SPI and which EXTI it is depends on the MCU
+// (ADC_SPI in board_mcu.h, stm32h5xx_it.c).
 //
 // At 128 kSPS the two interrupts and the ~6 us on the wire must fit in the
 // 7.8 us of a frame: if the end of transfer interrupt still runs at the next
@@ -50,7 +52,7 @@
 // conversion is lost (ADC_BUSY, or lost silently while CS is low). So both
 // interrupts do as little as possible.
 //
-// The HAL SPI2 functions are used only by the driver (ADS131_Init,
+// The HAL functions of the SPI are used only by the driver (ADS131_Init,
 // ADS131_SetSps), with the capture interrupts disabled.
 //
 // The ADC is on the isolated side, which has power only while the module has
@@ -74,15 +76,13 @@ _Static_assert((ADC_READING_RING_SIZE & (ADC_READING_RING_SIZE - 1)) == 0, "ADC_
 // overwritten by the ADC interrupt while being read.
 #define ADC_READING_READ_MARGIN 32
 
-#define ADC_SPI SPI2
-
 // The 24-bit SPI frames (ADC words) of a capture: only the status word, U_mon
 // and I_mon of the 6 words, the rest doesn't fit in the FIFOs and would take
 // too long at 128 kSPS. CS high resets the frame, the ADC only flags it
 // (F_FRAME in STAT_S, the status word isn't used).
 #define ADC_FRAME_WORDS 3
 
-// SPI2 flags of a failed transfer (none of them is expected: the RX FIFO holds
+// SPI flags of a failed transfer (none of them is expected: the RX FIFO holds
 // the whole frame and NSS is managed by software)
 #define ADC_SPI_ERRORS (SPI_SR_OVR | SPI_SR_UDR | SPI_SR_MODF | SPI_SR_TIFRE)
 
@@ -96,7 +96,7 @@ _Static_assert((ADC_READING_RING_SIZE & (ADC_READING_RING_SIZE - 1)) == 0, "ADC_
 static uint8_t adc_reading_ring[ADC_READING_RING_SIZE][ADC_READING_SIZE];
 
 static ADS131_Handle adc = {
-    .hspi       = &hspi2,
+    .hspi       = &ADC_SPI_HANDLE,
     .cs_port    = ADC_CS_GPIO_Port,
     .cs_pin     = ADC_CS_Pin,
 };
@@ -107,7 +107,7 @@ static ADS131_Handle adc = {
 // adc_get_reading).
 static volatile uint32_t adc_write_seq;
 
-// a frame transfer is in progress (CS low, SPI2 enabled)
+// a frame transfer is in progress (CS low, the SPI enabled)
 static volatile bool adc_capture_busy;
 
 // the data rate (ADS131_Sps value)
@@ -152,43 +152,18 @@ static void adc_capture_reset(void) {
 static void adc_capture_setup(void) {
     adc_capture_busy = false;
 
-    // 24-bit SPI frames (ADS131_Init used 8-bit ones): at 12.5 MHz (the
-    // kernel clock / 2, see adc_spi_clock_init) each SPI frame costs a few
-    // more SCLK periods than its bits and each TXDR/RXDR access is slower, 9
-    // byte frames made the transfer close to the 7.8 us between conversions
-    // (DRDY while still on the wire, conversions lost)
+    // 24-bit SPI frames (ADS131_Init used 8-bit ones): at 12.5 MHz (see
+    // adc_init) each SPI frame costs a few more SCLK periods than its bits and
+    // each TXDR/RXDR access is slower, 9 byte frames made the transfer close to
+    // the 7.8 us between conversions (DRDY while still on the wire, conversions
+    // lost)
     MODIFY_REG(ADC_SPI->CFG1, SPI_CFG1_DSIZE, SPI_DATASIZE_24BIT);
 
-    // the HAL transfers of ADS131_Init leave SPI2 disabled and its interrupts
+    // the HAL transfers of ADS131_Init leave the SPI disabled and its interrupts
     // disabled (SPI_CloseTransfer)
     ADC_SPI->IER = 0;
     ADC_SPI->IFCR = ADC_SPI_ALL_FLAGS;
-    HAL_NVIC_ClearPendingIRQ(SPI2_IRQn);
-}
-
-// SPI2 clock: 25 MHz HSE (PER_CK) / 2 = 12.5 MHz, set here (not in CubeMX,
-// where SPI2 is PLL2P / 4 = 18 MHz). SCLK goes to the ADC and DOUT comes back
-// through the isolator (ISO6762F, ~11 ns each way) and the ADC drives DOUT up
-// to 15 ns after the SCLK rising edge, all within the half SCLK period until
-// the MCU samples DOUT on the falling edge: 27.8 ns at 18 MHz was too short,
-// slow 1 -> 0 transitions were sometimes read as 1 (single bit errors, +2^n
-// steps in U and I). 40 ns at 12.5 MHz, the frame (ADC_FRAME_WORDS x 24 bits)
-// takes ~6 us of the 7.8 us at 128 kSPS.
-static void adc_spi_clock_init(void) {
-    RCC_PeriphCLKInitTypeDef clk = { 0 };
-    clk.PeriphClockSelection = RCC_PERIPHCLK_CKPER | RCC_PERIPHCLK_SPI2;
-    clk.CkperClockSelection = RCC_CLKPSOURCE_HSE;
-    clk.Spi2ClockSelection = RCC_SPI2CLKSOURCE_CLKP;
-    if (HAL_RCCEx_PeriphCLKConfig(&clk) != HAL_OK) {
-        Error_Handler();
-    }
-
-    // the handle is initialized: only the configuration registers are
-    // written (SPI2 disabled)
-    hspi2.Init.BaudRatePrescaler = SPI_BAUDRATEPRESCALER_2;
-    if (HAL_SPI_Init(&hspi2) != HAL_OK) {
-        Error_Handler();
-    }
+    HAL_NVIC_ClearPendingIRQ(ADC_SPI_IRQn);
 }
 
 static inline void put_i24(uint8_t *p, int32_t value) {
@@ -242,7 +217,7 @@ static uint32_t __attribute__((noinline)) adc_settling_frame(void) {
     return seq;
 }
 
-// Ends the transfer in progress: SPI2 disabled, CS high. The RX FIFO is
+// Ends the transfer in progress: the SPI disabled, CS high. The RX FIFO is
 // emptied if the transfer was not complete (error, adc_tick), so the next
 // frame starts at its first byte.
 static void adc_spi_stop(void) {
@@ -256,7 +231,7 @@ static void adc_spi_stop(void) {
     adc_capture_busy = false;
 }
 
-// The transfer is complete (SPI2 EOT), the whole frame is in the RX FIFO.
+// The transfer is complete (EOT of the SPI), the whole frame is in the RX FIFO.
 static void adc_capture_finish(void) {
     // the frame is over for the ADC
     ADC_CS_GPIO_Port->BSRR = ADC_CS_Pin;
@@ -304,16 +279,16 @@ static void adc_capture_start(uint32_t cycles) {
             return;
         }
         // The end of transfer interrupt of the previous frame is pending:
-        // both interrupts have the same priority and EXTI2 is served first.
-        // The pending SPI2 interrupt then finds no EOT (adc_spi_irq).
+        // both interrupts have the same priority and the EXTI is served first.
+        // The pending SPI interrupt then finds no EOT (adc_spi_irq).
         adc_capture_finish();
     }
 
     adc_capture_busy = true;
     adc_frame_cycles = cycles;
 
-    // SPI2 drives SCK (idle low) once enabled, before CS goes low
-    ADC_SPI->CR2 = ADC_FRAME_WORDS; // TSIZE, can be written only while SPI2 is disabled
+    // the SPI drives SCK (idle low) once enabled, before CS goes low
+    ADC_SPI->CR2 = ADC_FRAME_WORDS; // TSIZE, can be written only while the SPI is disabled
     ADC_SPI->CR1 |= SPI_CR1_SPE;
 
     ADC_CS_GPIO_Port->BRR = ADC_CS_Pin;
@@ -327,7 +302,7 @@ static void adc_capture_start(uint32_t cycles) {
     ADC_SPI->CR1 |= SPI_CR1_CSTART;
 }
 
-// SPI2 interrupt (SPI2_IRQHandler, instead of HAL_SPI_IRQHandler).
+// The interrupt of the SPI (stm32h5xx_it.c, instead of HAL_SPI_IRQHandler).
 void adc_spi_irq(void) {
     uint32_t start = DWT->CYCCNT;
 
@@ -352,7 +327,7 @@ void adc_spi_irq(void) {
 // adc_tick counts the frames by the time (adc_count_frames_without_power).
 static void adc_capture_stop(void) {
     HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
-    HAL_NVIC_DisableIRQ(SPI2_IRQn);
+    HAL_NVIC_DisableIRQ(ADC_SPI_IRQn);
     __DSB();
     __ISB();
 
@@ -361,9 +336,16 @@ static void adc_capture_stop(void) {
     }
     __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
     HAL_NVIC_ClearPendingIRQ(ADC_IRQ_EXTI_IRQn);
-    HAL_NVIC_ClearPendingIRQ(SPI2_IRQn);
+    HAL_NVIC_ClearPendingIRQ(ADC_SPI_IRQn);
 }
 
+// The SPI has 12.5 MHz: SCLK goes to the ADC and DOUT comes back through the
+// isolator (~11 ns each way) and the ADC drives DOUT up to 15 ns after the SCLK
+// rising edge, all within the half SCLK period until the MCU samples DOUT on the
+// falling edge: 27.8 ns at 18 MHz was too short, slow 1 -> 0 transitions were
+// sometimes read as 1 (single bit errors, +2^n steps in U and I). 40 ns at
+// 12.5 MHz, the frame (ADC_FRAME_WORDS x 24 bits) takes ~6 us of the 7.8 us at
+// 128 kSPS.
 void adc_init(uint32_t sps) {
     adc_spi_clock_init();
 
@@ -376,7 +358,7 @@ void adc_init(uint32_t sps) {
 
 // The ADC has power (analog.c): it is brought up at adc_rate and the capture
 // starts. The DRDY (ADC_IRQ) interrupt stays disabled while ADS131_Init()
-// brings the ADC up: it does its own blocking, polled SPI2 transfers
+// brings the ADC up: it does its own blocking, polled SPI transfers
 // (including its own wait on DRDY), and the WAKEUP command it sends near the
 // end starts the ADC free-running. A device that kept its power (PWRGOOD was
 // low only for a while) doesn't answer the init after a power-up: it is reset
@@ -403,7 +385,7 @@ bool adc_power_up(void) {
 
     __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
     HAL_NVIC_ClearPendingIRQ(ADC_IRQ_EXTI_IRQn);
-    HAL_NVIC_EnableIRQ(SPI2_IRQn);
+    HAL_NVIC_EnableIRQ(ADC_SPI_IRQn);
     HAL_NVIC_EnableIRQ(ADC_IRQ_EXTI_IRQn);
     return true;
 }
@@ -477,13 +459,13 @@ void adc_tick(void) {
     last_change_tick = tick;
 
     HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
-    HAL_NVIC_DisableIRQ(SPI2_IRQn);
+    HAL_NVIC_DisableIRQ(ADC_SPI_IRQn);
     if (adc_capture_busy) {
         adc_spi_stop();
     }
     __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
-    HAL_NVIC_ClearPendingIRQ(SPI2_IRQn);
-    HAL_NVIC_EnableIRQ(SPI2_IRQn);
+    HAL_NVIC_ClearPendingIRQ(ADC_SPI_IRQn);
+    HAL_NVIC_EnableIRQ(ADC_SPI_IRQn);
     HAL_NVIC_EnableIRQ(ADC_IRQ_EXTI_IRQn);
 
     adc_stall_count++;
@@ -573,7 +555,7 @@ uint32_t adc_get_sync_position(float *fraction) {
 }
 
 // Counters since the start: DRDY while the previous frame was still on the
-// wire (frame lost), SPI2 errors, capture restarts (adc_tick) and the CPU
+// wire (frame lost), SPI errors, capture restarts (adc_tick) and the CPU
 // cycles spent in the capture interrupts.
 void adc_get_diag(uint32_t *busy, uint32_t *errors, uint32_t *stalls, uint32_t *isr_cycles) {
     *busy = adc_busy_count;
@@ -612,7 +594,7 @@ bool adc_rate_switch_begin(uint32_t sps, uint32_t *reading) {
     }
 
     HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
-    HAL_NVIC_DisableIRQ(SPI2_IRQn);
+    HAL_NVIC_DisableIRQ(ADC_SPI_IRQn);
     __DSB();
     __ISB();
 
@@ -628,7 +610,7 @@ bool adc_rate_switch_begin(uint32_t sps, uint32_t *reading) {
             adc_error_count++;
         }
     }
-    HAL_NVIC_ClearPendingIRQ(SPI2_IRQn);
+    HAL_NVIC_ClearPendingIRQ(ADC_SPI_IRQn);
 
     *reading = adc_write_seq;
 
@@ -667,11 +649,11 @@ void adc_rate_switch_end(void) {
     // the DRDY edges while the capture was stopped are not read
     __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
     HAL_NVIC_ClearPendingIRQ(ADC_IRQ_EXTI_IRQn);
-    HAL_NVIC_EnableIRQ(SPI2_IRQn);
+    HAL_NVIC_EnableIRQ(ADC_SPI_IRQn);
     HAL_NVIC_EnableIRQ(ADC_IRQ_EXTI_IRQn);
 }
 
-// EXTI2 interrupt (EXTI2_IRQHandler, instead of HAL_GPIO_EXTI_IRQHandler): the
+// The interrupt of ADC_IRQ (stm32h5xx_it.c, instead of HAL_GPIO_EXTI_IRQHandler): the
 // DRDY falling edge (the only edge of ADC_IRQ_Pin that interrupts).
 void adc_drdy_irq(void) {
     uint32_t start = DWT->CYCCNT;

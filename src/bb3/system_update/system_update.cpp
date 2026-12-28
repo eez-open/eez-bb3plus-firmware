@@ -216,15 +216,23 @@ static bool checkInfo(int target, const FirmwareImage &image, std::string &descr
         return false;
     }
 
-    // a new module has no firmware yet, or one of another type
+    // a new module has no firmware yet, or one of another type (the firmware
+    // for another MCU is refused by the upload, also in the developer mode)
     if (persist_conf::devConf.developerMode) {
         return true;
     }
 
     FirmwareInfo moduleInfo;
-    if (g_slots[target]->comm.getFirmwareInfo(moduleInfo) && moduleInfo.moduleType != info.moduleType) {
-        error = "The file is the firmware of " + info.name + ", the module is " + moduleInfo.name;
-        return false;
+    if (g_slots[target]->comm.getFirmwareInfo(moduleInfo)) {
+        if (moduleInfo.moduleType != info.moduleType) {
+            error = "The file is the firmware of " + info.name + ", the module is " + moduleInfo.name;
+            return false;
+        }
+        if (moduleInfo.moduleRevision != info.moduleRevision) {
+            error = "The file is the firmware of " + info.name + " " + getRevisionText(info.moduleRevision) +
+                ", the module is " + getRevisionText(moduleInfo.moduleRevision);
+            return false;
+        }
     }
 
     if (info.metadataVersion != modules::MODULE_METADATA_VERSION) {

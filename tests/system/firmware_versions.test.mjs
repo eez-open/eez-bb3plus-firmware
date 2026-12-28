@@ -26,7 +26,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { Simulator, assertNear, config, newRunDir, test } from "../lib/bb3test.mjs";
-import { DCP405PLUS, DEMO_PSU, METADATA_VERSION, MIO168PLUS, SYSMCU, makeLibraryIncompatible, moduleFile, sysmcuFile } from "../lib/firmware.mjs";
+import { DCP405PLUS, DCP405PLUS_H523, DEMO_PSU, METADATA_VERSION, MIO168PLUS, SYSMCU, makeLibraryIncompatible, moduleFile, setLibraryRevision, sysmcuFile } from "../lib/firmware.mjs";
 import { copySimulator } from "../lib/simulator.mjs";
 
 const UPDATE_TIMEOUT_MS = 30000;
@@ -237,6 +237,31 @@ test(
         await bb3.expectError("SYST:UPD:MOD 4", 310);
         await bb3.write("SYST:UPD:MOD 1");
         assert.equal((await result(bb3)).state, "SUCC");
+    }
+);
+
+// The DCP405+ r4B5 has another MCU than the boards before it: its firmware is another
+// image, with the same module type and version.
+const dcp405plusFiles = withFiles({
+    "dcp405plus/dcp405plus-1.2.bin": moduleFile({ ...DCP405PLUS, mcu: 0x474, build: "h503" }),
+    "dcp405plus-h523/dcp405plus-h523-1.2.bin": moduleFile({ ...DCP405PLUS_H523, build: "h523" }),
+});
+
+for (const [board, revision, build] of [["R0B1", 0x0001, "h503"], ["R4B5", 0x0405, "h523"]]) test(
+    `firmware files: the one for the hardware revision ${board} of the module`,
+    {
+        slots: { 1: "dcp405plus", 3: 4321 }, simOnly: true, env, beforeStart: dcp405plusFiles,
+        changeSimulator: dir => setLibraryRevision(dir, "dcp405plus", revision)
+    },
+    async bb3 => {
+        assert.equal(await bb3.queryStr("SYST:SLOT:VERS? 1"), board);
+        const dcp = await info(bb3, "SYST:UPD:MOD? 1");
+        assert.deepEqual([dcp.state, dcp.files], ["AVA", [["DCP405+", "1.2", build]]]);
+
+        // no firmware: both
+        const none = await info(bb3, "SYST:UPD:MOD? 3");
+        assert.deepEqual(none.files.map(file => file[2]), ["h503", "h523"]);
+        assert.deepEqual(await bb3.errors(), []);
     }
 );
 

@@ -3,16 +3,29 @@
     "configurePresets": [
         {
             "name": "firmware",
-            "displayName": "Firmware (arm-none-eabi-gcc)",
+            "displayName": "Firmware for the STM32H503, boards before r4B5 (arm-none-eabi-gcc)",
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build/firmware",
             "toolchainFile": "${sourceDir}/../interface/cmake/arm-none-eabi.cmake"
+        },
+        {
+            "name": "firmware-h523",
+            "inherits": "firmware",
+            "displayName": "Firmware for the STM32H523, board r4B5 (arm-none-eabi-gcc)",
+            "binaryDir": "${sourceDir}/build/firmware-h523",
+            "cacheVariables": {
+                "DCP405PLUS_MCU": "H523"
+            }
         }
     ],
     "buildPresets": [
         {
             "name": "firmware",
             "configurePreset": "firmware"
+        },
+        {
+            "name": "firmware-h523",
+            "configurePreset": "firmware-h523"
         }
     ]
 }

@@ -14,7 +14,7 @@ the system MCU of the mainboard (SYSMCU, STM32G071) and the modules.
 
 Currently supported modules:
 
-* DCP405+ 0 - 40 V / 5 A programmable power supply, 155 W (`modules/module-dcp405plus`, STM32H503)
+* DCP405+ 0 - 40 V / 5 A programmable power supply, 155 W (`modules/module-dcp405plus`, STM32H523 on the board r4B5, STM32H503 on the boards before it)
 * MIO168+ mixed I/O module: 8 digital inputs, 8 digital outputs, 4 analog inputs, 4 analog outputs and 2 PWM outputs (`modules/module-mio168plus`, STM32F446)
 * BIO2210 non-isolated basic I/O module: 8 digital inputs, 7 digital outputs (also 4 PWM outputs, UART and SPI), 8 analog inputs, 2 analog outputs, 7 low-side switches and I2C (`modules/module-bio2210`, STM32H523)
 
@@ -157,9 +157,9 @@ cmake --preset firmware
 cmake --build --preset firmware
 ```
 
-The `.elf`, `.bin` and `.hex` files are in `build/firmware`. The SYSMCU bootloader is built with `make` in `eez-bb3plus-sysmcu-firmware/Bootloader`.
+The `.elf`, `.bin` and `.hex` files are in `build/firmware`. The DCP405+ has one more preset, `firmware-h523`, for the board r4B5 with the STM32H523 (the files are in `build/firmware-h523`). The SYSMCU bootloader is built with `make` in `eez-bb3plus-sysmcu-firmware/Bootloader`.
 
-For debugging, import the project from `eez-bb3plus-sysmcu-firmware`, `modules/module-dcp405plus/cube-ide`, `modules/module-mio168plus/cube-ide` or `modules/module-bio2210/cube-ide` into [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html) and build it.
+For debugging, import the project from `eez-bb3plus-sysmcu-firmware`, `modules/module-dcp405plus/cube-ide` (`cube-ide-h523` for the board r4B5), `modules/module-mio168plus/cube-ide` or `modules/module-bio2210/cube-ide` into [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html) and build it.
 
 ---
 

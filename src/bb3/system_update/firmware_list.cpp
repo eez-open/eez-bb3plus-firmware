@@ -109,6 +109,9 @@ void scanFirmwareFolders() {
         if (a.info.firmwareVersion != b.info.firmwareVersion) {
             return a.info.firmwareVersion > b.info.firmwareVersion;
         }
+        if (a.info.moduleRevision != b.info.moduleRevision) {
+            return a.info.moduleRevision < b.info.moduleRevision;
+        }
         return a.path < b.path;
     });
 

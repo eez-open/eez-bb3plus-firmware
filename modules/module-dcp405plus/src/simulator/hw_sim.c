@@ -140,7 +140,11 @@ uint32_t hw_tick_us(void) {
 //   <NAME>_ADC_FAULT     1 no answer from the ADC, 2 its capture is restarted all
 //                        the time
 //   <NAME>_EEPROM_FAULT  1 no answer from the EEPROM, 2 it doesn't write
+//   <NAME>_FUSE          1 the board detects an open output fuse (r4B5), 2 and the
+//                        fuse is open
 //   <NAME>_VDDA          the supply of the MCU in V, default 3.3
+//   <NAME>_CLOCK         hw_clock_t, 1 the 10 MHz clock of BB3+ (r4B5), 2 the internal
+//                        oscillator instead of it
 //   <NAME>_CRASH         the firmware crashed before the start
 
 static double adc_ppm;
@@ -153,7 +157,9 @@ static struct {
     bool sensor;
     int adc;
     int eeprom;
+    int fuse;
     float vdda;
+    int clock;
     bool crash;
 } faults;
 
@@ -162,7 +168,9 @@ static void read_faults(void) {
     faults.sensor = bb3_sim_get_env_number("_SENSOR_FAULT") != 0;
     faults.adc = (int)bb3_sim_get_env_number("_ADC_FAULT");
     faults.eeprom = (int)bb3_sim_get_env_number("_EEPROM_FAULT");
+    faults.fuse = (int)bb3_sim_get_env_number("_FUSE");
     faults.vdda = (float)bb3_sim_get_env_number("_VDDA");
+    faults.clock = (int)bb3_sim_get_env_number("_CLOCK");
     faults.crash = bb3_sim_get_env_number("_CRASH") != 0;
 }
 
@@ -490,14 +498,18 @@ void hw_get_diag(hw_diag_t *diag) {
     memset(diag, 0, sizeof(*diag));
     diag->ioexp_ok = faults.ioexp == 0;
     diag->ioexp_conf = faults.ioexp == 1 ? 0 : faults.ioexp == 2 ? 0xFFFFFF : 0x00003F;
+    diag->ioexp_conf_written = 0x00003F;
     diag->power_good = diag->ioexp_ok && sim_power_good;
     diag->sensor_ok = !faults.sensor;
     diag->sensor_id = faults.sensor ? 0 : 0x126;
+    diag->fuse_detection = faults.fuse != 0;
+    diag->fuse_open = faults.fuse == 2;
     diag->adc_failed = faults.adc == 1;
     diag->adc_rate = adc_nominal_rate;
     diag->adc_restarts = faults.adc == 2 ? ++num_adc_restarts : 0;
     diag->vdda = faults.vdda > 0 ? faults.vdda : 3.3f;
     diag->temperature = 41.0f;
+    diag->clock = (hw_clock_t)faults.clock;
     if (faults.crash) {
         diag->reset = HW_RESET_CRASH;
         diag->pc = 0x08001234;

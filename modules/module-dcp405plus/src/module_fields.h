@@ -125,21 +125,24 @@ enum ModuleFieldIndex {
     // 88 diag.not_checked: integer
     // 89 diag.power: integer
     // 90 diag.ioexp_conf: integer
-    // 91 diag.sensor_id: integer
-    // 92 diag.adc_rate: integer
-    // 93 diag.adc_errors: integer
-    // 94 diag.eeprom: integer
-    // 95 diag.vdda: float [volt]
-    // 96 diag.temperature: float
-    // 97 diag.reset: integer
-    // 98 diag.fault_pc: integer
-    // 99 diag.fault_lr: integer
-    // 100 diag.fault_status: integer
-    // 101 diag.loops_per_second: integer
-    // 102 diag.longest_loop: integer
+    // 91 diag.ioexp_written: integer
+    // 92 diag.sensor_id: integer
+    // 93 diag.fuse: integer
+    // 94 diag.adc_rate: integer
+    // 95 diag.adc_errors: integer
+    // 96 diag.eeprom: integer
+    // 97 diag.vdda: float [volt]
+    // 98 diag.temperature: float
+    // 99 diag.clock: integer
+    // 100 diag.reset: integer
+    // 101 diag.fault_pc: integer
+    // 102 diag.fault_lr: integer
+    // 103 diag.fault_status: integer
+    // 104 diag.loops_per_second: integer
+    // 105 diag.longest_loop: integer
 };
 
-#define MODULE_NUM_FIELDS 103
+#define MODULE_NUM_FIELDS 106
 
 // The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
 // position of the member in one element (the field index of a field in a
@@ -335,12 +338,15 @@ typedef struct {
     int32_t not_checked;
     int32_t power;
     int32_t ioexp_conf;
+    int32_t ioexp_written;
     int32_t sensor_id;
+    int32_t fuse;
     int32_t adc_rate;
     int32_t adc_errors;
     int32_t eeprom;
     float vdda;
     float temperature;
+    int32_t clock;
     int32_t reset;
     int32_t fault_pc;
     int32_t fault_lr;
@@ -353,19 +359,22 @@ typedef struct {
 #define MODULE_DIAG_NOT_CHECKED 2
 #define MODULE_DIAG_POWER 3
 #define MODULE_DIAG_IOEXP_CONF 4
-#define MODULE_DIAG_SENSOR_ID 5
-#define MODULE_DIAG_ADC_RATE 6
-#define MODULE_DIAG_ADC_ERRORS 7
-#define MODULE_DIAG_EEPROM 8
-#define MODULE_DIAG_VDDA 9
-#define MODULE_DIAG_TEMPERATURE 10
-#define MODULE_DIAG_RESET 11
-#define MODULE_DIAG_FAULT_PC 12
-#define MODULE_DIAG_FAULT_LR 13
-#define MODULE_DIAG_FAULT_STATUS 14
-#define MODULE_DIAG_LOOPS_PER_SECOND 15
-#define MODULE_DIAG_LONGEST_LOOP 16
-#define MODULE_DIAG_NUM_FIELDS 17
+#define MODULE_DIAG_IOEXP_WRITTEN 5
+#define MODULE_DIAG_SENSOR_ID 6
+#define MODULE_DIAG_FUSE 7
+#define MODULE_DIAG_ADC_RATE 8
+#define MODULE_DIAG_ADC_ERRORS 9
+#define MODULE_DIAG_EEPROM 10
+#define MODULE_DIAG_VDDA 11
+#define MODULE_DIAG_TEMPERATURE 12
+#define MODULE_DIAG_CLOCK 13
+#define MODULE_DIAG_RESET 14
+#define MODULE_DIAG_FAULT_PC 15
+#define MODULE_DIAG_FAULT_LR 16
+#define MODULE_DIAG_FAULT_STATUS 17
+#define MODULE_DIAG_LOOPS_PER_SECOND 18
+#define MODULE_DIAG_LONGEST_LOOP 19
+#define MODULE_DIAG_NUM_FIELDS 20
 
 // The groups: the index of the first and the last field, the number of
 // elements of an array and the index macro of the fields, e.g.
@@ -420,7 +429,7 @@ typedef struct {
 // diag: struct:diag
 #define MODULE_FIELD_DIAG_FIRST 86
 #define MODULE_FIELD_DIAG(field) (MODULE_FIELD_DIAG_FIRST + (field))
-#define MODULE_FIELD_DIAG_LAST 102
+#define MODULE_FIELD_DIAG_LAST 105
 
 // The enums of the project (Variables): the values of the fields that hold
 // one, the same values the flows of the project use.

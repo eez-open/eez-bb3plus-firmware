@@ -68,6 +68,8 @@ struct FirmwareInfo {
     std::string brand;
     // the commit, or the date and time of the build
     std::string build;
+    // the device ID of the STM32 it is for (firmware_mcu.h), 0 - not known
+    uint16_t mcu = 0;
 
     // "DCP405+ 0.1 (Nov 22 2026 18:18:11)"
     std::string getDescription() const;
@@ -79,6 +81,9 @@ bool decodeFirmwareInfo(const uint8_t *data, size_t size, FirmwareInfo &info);
 
 // "0.1"
 std::string getVersionText(uint16_t firmwareVersion);
+
+// "R4B5"
+std::string getRevisionText(uint16_t moduleRevision);
 
 // False if the image has no description.
 bool findFirmwareInfo(const FirmwareImage &image, FirmwareInfo &info);

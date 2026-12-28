@@ -21,7 +21,7 @@
 #include "../dac_output.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// DAC on SPI3 (spi3.c): the codes of the U and I outputs
+// DAC on the SPI of io_spi.c: the codes of the U and I outputs
 
 // the command bytes that write the DAC output of U and of I
 #define DAC_CMD_U 0x24
@@ -30,7 +30,7 @@
 static void dac_write(uint8_t command, uint16_t value) {
     uint8_t data[3] = { command, (uint8_t)(value >> 8), (uint8_t)(value & 0xFF) };
     HAL_GPIO_WritePin(DAC_CS_GPIO_Port, DAC_CS_Pin, GPIO_PIN_RESET);
-    HAL_SPI_Transmit(&hspi3, data, sizeof(data), SPI_TIMEOUT);
+    HAL_SPI_Transmit(&IO_SPI_HANDLE, data, sizeof(data), SPI_TIMEOUT);
     HAL_GPIO_WritePin(DAC_CS_GPIO_Port, DAC_CS_Pin, GPIO_PIN_SET);
 }
 
@@ -59,7 +59,7 @@ static void dac_tick(void) {
         return;
     }
 
-    spi3_select_dac();
+    io_spi_select_dac();
 
     if (new_u_dac != global_vars.u_dac) {
         dac_write_u(new_u_dac);
@@ -85,7 +85,7 @@ void hw_write_i_dac_now(void) {
     hw_lock_dac_tick();
     uint16_t value = dac_get_value(CH_RESOURCE_I);
     if (value != global_vars.i_dac) {
-        spi3_select_dac();
+        io_spi_select_dac();
         dac_write_i(value);
     }
     hw_unlock_dac_tick();
@@ -101,7 +101,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
 // the DAC starts at 0 and the tick writes the values of dac_output.c.
 void dac_init(void) {
     hw_lock_dac_tick();
-    spi3_select_dac();
+    io_spi_select_dac();
     dac_write_i(0);
     dac_write_u(0);
     hw_unlock_dac_tick();

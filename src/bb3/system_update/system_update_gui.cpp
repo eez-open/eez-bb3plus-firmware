@@ -35,6 +35,7 @@
 
 #include <bb3/system_update/firmware_image.h>
 #include <bb3/system_update/firmware_list.h>
+#include <bb3/system_update/firmware_mcu.h>
 #include <bb3/system_update/software_update.h>
 #include <bb3/system_update/system_update.h>
 
@@ -125,6 +126,29 @@ static void onFirmwareChoiceSelected(uint16_t value) {
     }
 }
 
+// Files with the same name and version are for the same module only if they are
+// for the same hardware too.
+static bool isSameHardware(const system_update::FirmwareInfo &a, const system_update::FirmwareInfo &b) {
+    return a.moduleRevision == b.moduleRevision && a.mcu == b.mcu;
+}
+
+// "DCP405+ 0.1", with the hardware if a choice is for another one of the same
+// module: "DCP405+ 0.1, R4B5 (STM32H523/533)"
+static std::string getFirmwareChoiceLabel(const system_update::FirmwareInfo &info) {
+    std::string label = info.name + " " + system_update::getVersionText(info.firmwareVersion);
+    for (const system_update::FirmwareFile &choice : g_firmwareChoices) {
+        if (choice.info.name == info.name && !isSameHardware(choice.info, info)) {
+            label += ", " + system_update::getRevisionText(info.moduleRevision);
+            const system_update::Mcu *mcu = system_update::findMcu(info.mcu);
+            if (mcu) {
+                label += std::string(" (") + mcu->name + ")";
+            }
+            break;
+        }
+    }
+    return label;
+}
+
 static void selectFirmwareFile(int target) {
     if (system_update::isRunning()) {
         return;
@@ -134,10 +158,10 @@ static void selectFirmwareFile(int target) {
 
     g_firmwareChoices.clear();
     for (const system_update::FirmwareFile &file : system_update::getFirmwareFiles(target)) {
-        // of the same version only the first
+        // of the same version for the same hardware only the first
         bool found = false;
         for (const system_update::FirmwareFile &choice : g_firmwareChoices) {
-            found = found || (choice.info.name == file.info.name && choice.info.firmwareVersion == file.info.firmwareVersion);
+            found = found || (choice.info.name == file.info.name && choice.info.firmwareVersion == file.info.firmwareVersion && isSameHardware(choice.info, file.info));
         }
         if (!found && g_firmwareChoices.size() < (size_t)MAX_FIRMWARE_CHOICES) {
             g_firmwareChoices.push_back(file);
@@ -150,8 +174,7 @@ static void selectFirmwareFile(int target) {
     }
 
     for (size_t i = 0; i < g_firmwareChoices.size(); i++) {
-        const system_update::FirmwareInfo &info = g_firmwareChoices[i].info;
-        g_firmwareChoiceLabels[i] = info.name + " " + system_update::getVersionText(info.firmwareVersion);
+        g_firmwareChoiceLabels[i] = getFirmwareChoiceLabel(g_firmwareChoices[i].info);
     }
     pushSelectFromEnumPage(firmwareChoices, 0xFFFF, nullptr, onFirmwareChoiceSelected);
 }

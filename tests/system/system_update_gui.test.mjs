@@ -27,14 +27,16 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, newRunDir, test } from "../lib/bb3test.mjs";
-import { DCP405PLUS, MIO168PLUS, moduleFile } from "../lib/firmware.mjs";
-import { MENU_SETTINGS, openMainMenu, touch } from "../lib/gui.mjs";
+import { DCP405PLUS, DCP405PLUS_H523, MIO168PLUS, moduleFile } from "../lib/firmware.mjs";
+import { INTERNAL_PAGE, MENU_SETTINGS, activePage, openMainMenu, touch } from "../lib/gui.mjs";
+import { picture } from "../lib/slot_tiles.mjs";
 
 // display coordinates
 const SETTINGS_SYSTEM_INFO = [694, 365];
 const SYSTEM_INFO_SYSTEM_UPDATE = [556, 452];
 const UPDATE_SYSMCU = [400, 136];
 const UPDATE_SLOT_1 = [400, 311];
+const UPDATE_SLOT_2 = [400, 376];
 // the files in the Updates folder, sorted by the name
 const FILE_MODULE = [160, 125];
 const FILE_SYSMCU = [160, 184];
@@ -157,15 +159,18 @@ test("SYSMCU update with a module firmware file: nothing is stopped", options, a
     assert.deepEqual(await bb3.errors(), []);
 });
 
-function writeMio168PlusUpdate(stateDir) {
-    const updates = path.join(stateDir, "storage", "Updates");
-    fs.mkdirSync(updates, { recursive: true });
-    fs.writeFileSync(path.join(updates, "mio.bin"), moduleFile(MIO168PLUS));
-}
+// the only file in the Updates folder
+const withUpdate = info => ({
+    ...options,
+    beforeStart: stateDir => {
+        const updates = path.join(stateDir, "storage", "Updates");
+        fs.mkdirSync(updates, { recursive: true });
+        fs.writeFileSync(path.join(updates, "other.bin"), moduleFile(info));
+    }
+});
+const otherModuleOptions = withUpdate(MIO168PLUS);
 
-const otherModuleOptions = { ...options, beforeStart: writeMio168PlusUpdate };
-
-test("module update with the firmware of another module: refused", otherModuleOptions, async bb3 => {
+for (const [name, otherOptions] of [["module", otherModuleOptions], ["hardware revision", withUpdate(DCP405PLUS_H523)]]) test(`module update with the firmware of another ${name}: refused`, otherOptions, async bb3 => {
     await bb3.write("INST:SEL CH1");
     await bb3.write("VOLT 3.3");
 
@@ -212,4 +217,25 @@ test("module update with a firmware file of BB3+", {
     await waitForVoltage(bb3, 0);
     await sleep(8000);
     assert.match(await bb3.query("SYST:UPD:STAT?"), /^SUCC/);
+});
+
+test("a module without firmware: the choice has the images for both boards of the DCP405+", {
+    slots: { 1: "dcp405plus", 2: 4321 }, simOnly: true,
+    env: { EEZ_BB3_FIRMWARE_PATH: FIRMWARE_DIR },
+    beforeStart: () => {
+        fs.rmSync(FIRMWARE_DIR, { recursive: true, force: true });
+        fs.mkdirSync(FIRMWARE_DIR, { recursive: true });
+        fs.writeFileSync(path.join(FIRMWARE_DIR, "dcp405plus.bin"), moduleFile({ ...DCP405PLUS, mcu: 0x474 }));
+        fs.writeFileSync(path.join(FIRMWARE_DIR, "dcp405plus-h523.bin"), moduleFile(DCP405PLUS_H523));
+        fs.writeFileSync(path.join(FIRMWARE_DIR, "mio168plus.bin"), moduleFile(MIO168PLUS));
+    }
+}, async bb3 => {
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_SETTINGS);
+    await touch(bb3, SETTINGS_SYSTEM_INFO);
+    await touch(bb3, SYSTEM_INFO_SYSTEM_UPDATE);
+    await picture(bb3, "system_update");
+    await touch(bb3, UPDATE_SLOT_2);
+    assert.equal(await activePage(bb3), INTERNAL_PAGE.SELECT_FROM_ENUM);
+    await picture(bb3, "system_update_choice");
 });

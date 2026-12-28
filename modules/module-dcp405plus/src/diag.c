@@ -28,6 +28,10 @@
 #define VDDA_MIN 3.1f
 #define VDDA_MAX 3.5f
 
+// An open output fuse is detected from the voltage in front of it, which has to be
+// above some 4 V.
+#define FUSE_U_MIN 4.5f
+
 #define PERIOD_MS 1000
 
 // the events are not more frequent
@@ -43,6 +47,14 @@ typedef enum {
     POWER_UNKNOWN    // only the IOEXP doesn't answer, it reads PWRGOOD
 } power_t;
 
+// diag.fuse
+typedef enum {
+    FUSE_OK,
+    FUSE_OPEN,
+    FUSE_NOT_CHECKED, // the output is off or its voltage is too low
+    FUSE_NOT_DETECTED // the board doesn't detect it
+} fuse_t;
+
 // diag.eeprom
 typedef enum {
     EEPROM_OK,
@@ -56,8 +68,8 @@ static uint8_t eeprom;
 
 // the parts with an error or a warning in the last period, and the ones whose event
 // was sent
-static uint8_t last_problems;
-static uint8_t reported;
+static uint16_t last_problems;
+static uint16_t reported;
 static uint32_t event_ms;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -93,8 +105,10 @@ static const char *get_event_text(diag_item_t item) {
     case DIAG_IOEXP: return "I/O expander doesn't work";
     case DIAG_ADC: return "ADC doesn't work";
     case DIAG_SENSOR: return "No temperature sensor";
+    case DIAG_FUSE: return "Output fuse is open";
     case DIAG_EEPROM: return "EEPROM doesn't work";
     case DIAG_MCU: return "MCU supply out of range";
+    case DIAG_CLOCK: return "No 10 MHz clock from BB3+";
     case DIAG_RESET: return module_fields.diag.reset == HW_RESET_CRASH ? "Restarted after a crash" : "Restarted, its clock stopped";
     default: return NULL;
     }
@@ -102,8 +116,8 @@ static const char *get_event_text(diag_item_t item) {
 
 // The parts that have a problem in two periods in a row: when the power goes off, the
 // chips of the isolated side stop one after the other.
-static void report(uint8_t problems, uint8_t errors) {
-    uint8_t lasting = problems & last_problems;
+static void report(uint16_t problems, uint16_t errors) {
+    uint16_t lasting = problems & last_problems;
     last_problems = problems;
     reported &= problems;
 
@@ -131,6 +145,16 @@ static power_t get_power(const hw_diag_t *hw) {
     return hw->sensor_ok ? POWER_UNKNOWN : POWER_NO_ANSWER;
 }
 
+static fuse_t get_fuse(const hw_diag_t *hw, power_t power) {
+    if (!hw->fuse_detection) {
+        return FUSE_NOT_DETECTED;
+    }
+    if (power != POWER_GOOD || !channel_state.output_enabled || !(channel_state.u_mon.avg > FUSE_U_MIN)) {
+        return FUSE_NOT_CHECKED;
+    }
+    return hw->fuse_open ? FUSE_OPEN : FUSE_OK;
+}
+
 static void update(void) {
     hw_diag_t hw;
     hw_get_diag(&hw);
@@ -139,9 +163,9 @@ static void update(void) {
     bool adc_restarted = hw.adc_restarts != adc_restarts;
     adc_restarts = hw.adc_restarts;
 
-    uint8_t errors = 0;
-    uint8_t warnings = 0;
-    uint8_t not_checked = 0;
+    uint16_t errors = 0;
+    uint16_t warnings = 0;
+    uint16_t not_checked = 0;
 
     if (power == POWER_UNKNOWN) {
         not_checked |= BIT(DIAG_POWER);
@@ -164,6 +188,13 @@ static void update(void) {
         errors |= BIT(DIAG_ADC);
     }
 
+    fuse_t fuse = get_fuse(&hw, power);
+    if (fuse == FUSE_OPEN) {
+        errors |= BIT(DIAG_FUSE);
+    } else if (fuse != FUSE_OK) {
+        not_checked |= BIT(DIAG_FUSE);
+    }
+
     if (eeprom != EEPROM_OK) {
         errors |= BIT(DIAG_EEPROM);
     }
@@ -172,6 +203,10 @@ static void update(void) {
         not_checked |= BIT(DIAG_MCU);
     } else if (hw.vdda < VDDA_MIN || hw.vdda > VDDA_MAX) {
         errors |= BIT(DIAG_MCU);
+    }
+
+    if (hw.clock == HW_CLOCK_INTERNAL) {
+        warnings |= BIT(DIAG_CLOCK);
     }
 
     if (hw.reset == HW_RESET_CRASH || hw.reset == HW_RESET_CLOCK_LOST) {
@@ -184,12 +219,15 @@ static void update(void) {
     f->not_checked = not_checked;
     f->power = power;
     f->ioexp_conf = (int32_t)hw.ioexp_conf;
+    f->ioexp_written = (int32_t)hw.ioexp_conf_written;
     f->sensor_id = hw.sensor_id;
+    f->fuse = fuse;
     f->adc_rate = hw.adc_failed ? 0 : (int32_t)hw.adc_rate;
     f->adc_errors = (int32_t)(hw.adc_errors + hw.adc_restarts);
     f->eeprom = eeprom;
     f->vdda = hw.vdda;
     f->temperature = hw.temperature;
+    f->clock = hw.clock;
     f->reset = hw.reset;
     f->fault_pc = (int32_t)hw.pc;
     f->fault_lr = (int32_t)hw.lr;

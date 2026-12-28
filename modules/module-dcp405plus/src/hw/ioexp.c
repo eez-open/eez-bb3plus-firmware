@@ -21,7 +21,7 @@
 #include <string.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-// IOEXP PCAL9722 on SPI3 (spi3.c): output ports 0 and 1, input port 2 (the
+// IOEXP PCAL9722 on the SPI of io_spi.c: output ports 0 and 1, input port 2 (the
 // pins are in board.h). hw.c sets the outputs and reads the inputs.
 
 #define REG_INPUT_PORT_0     0x00
@@ -48,10 +48,10 @@ static bool ioexp_ok;
 
 // the configuration registers 0..2 as written at init and as read back: SPI
 // has no acknowledge, the IOEXP answered when they are the same
-static const uint8_t conf_written[3] = {
-    0x00, // all outputs
-    0x00, // all outputs
-    0x3F  // all inputs
+static uint8_t conf_written[3] = {
+    0x00,  // all outputs
+    0x00,  // all outputs, ioexp_init: INPUT_FUSE_ERR is an input on the boards that have it
+    INPUTS // all inputs
 };
 static uint8_t conf_read[3];
 
@@ -70,6 +70,11 @@ static uint8_t inputs;
 static bool ovp_fault_seen;
 
 static void store_inputs(uint8_t value) {
+    // The port has 6 pins. The isolator gives the level 1 without power on the isolated
+    // side (r4B5; 0 on the boards before it): no input is active then.
+    if ((value & ~INPUTS) != 0) {
+        value = 0;
+    }
     inputs = value;
     if ((value & INPUT_OVP_FAULT) == 0) {
         ovp_fault_seen = true;
@@ -78,19 +83,19 @@ static void store_inputs(uint8_t value) {
 
 // One transfer with the IOEXP: tx[0] gets the device address with the
 // read/write bit, rx gets the bytes read (NULL to write). The DAC tick (TIM6)
-// is held off, it uses SPI3 too.
+// is held off, it uses the same SPI.
 static HAL_StatusTypeDef transfer(uint8_t *tx, uint8_t *rx, uint16_t size) {
     HAL_NVIC_DisableIRQ(TIM6_IRQn);
 
-    spi3_select_ioexp();
+    io_spi_select_ioexp();
 
     HAL_GPIO_WritePin(IOEXP_CS_GPIO_Port, IOEXP_CS_Pin, GPIO_PIN_RESET);
 
     tx[0] = 0x40 | (rx ? 0x01 : 0x00);
 
     HAL_StatusTypeDef status = rx ?
-        HAL_SPI_TransmitReceive(&hspi3, tx, rx, size, SPI_TIMEOUT) :
-        HAL_SPI_Transmit(&hspi3, tx, size, SPI_TIMEOUT);
+        HAL_SPI_TransmitReceive(&IO_SPI_HANDLE, tx, rx, size, SPI_TIMEOUT) :
+        HAL_SPI_Transmit(&IO_SPI_HANDLE, tx, size, SPI_TIMEOUT);
 
     HAL_GPIO_WritePin(IOEXP_CS_GPIO_Port, IOEXP_CS_Pin, GPIO_PIN_SET);
 
@@ -135,6 +140,20 @@ static void write_outputs(void) {
     }
 }
 
+bool ioexp_has_fuse_detection(void) {
+#ifdef TYPE_ID_Pin
+    // the variant Basic has it connected to the ground
+    return HAL_GPIO_ReadPin(TYPE_ID_GPIO_Port, TYPE_ID_Pin) == GPIO_PIN_SET;
+#else
+    return false;
+#endif
+}
+
+bool ioexp_is_fuse_open(void) {
+    uint8_t value;
+    return ioexp_ok && ioexp_has_fuse_detection() && read_register(REG_INPUT_PORT_1, &value) == HAL_OK && (value & INPUT_FUSE_ERR) != 0;
+}
+
 // one register per read, like the input port
 static bool read_conf(void) {
     for (uint8_t i = 0; i < sizeof(conf_read); i++) {
@@ -152,6 +171,8 @@ static bool read_conf(void) {
 // power the isolator gives the same level for every bit.
 bool ioexp_init(void) {
     ioexp_ok = false;
+
+    conf_written[1] = ioexp_has_fuse_detection() ? INPUT_FUSE_ERR : 0x00;
 
     uint8_t out[] = { 0, REG_OUTPUT_PORT_0, outputs[0], outputs[1] };
     if (transfer(out, NULL, sizeof(out)) != HAL_OK) {
@@ -198,9 +219,14 @@ bool ioexp_is_ok(void) {
     return ioexp_ok;
 }
 
-bool ioexp_check(uint32_t *conf) {
+static uint32_t get_conf(const uint8_t conf[3]) {
+    return (uint32_t)conf[0] << 16 | (uint32_t)conf[1] << 8 | conf[2];
+}
+
+bool ioexp_check(uint32_t *conf, uint32_t *written) {
     bool ok = read_conf();
-    *conf = (uint32_t)conf_read[0] << 16 | (uint32_t)conf_read[1] << 8 | conf_read[2];
+    *conf = get_conf(conf_read);
+    *written = get_conf(conf_written);
     return ok && ioexp_ok;
 }
 

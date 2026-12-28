@@ -33,28 +33,36 @@ export const METADATA_VERSION = (() => {
 
 // BB3_FIRMWARE_INFO_MAGIC and bb3_firmware_info_t of bb3-module.h
 const MAGIC = Buffer.from([0x42, 0x42, 0x33, 0x2b, 0x46, 0x57, 0x49, 0x4e, 0x46, 0x4f, 0xe7, 0x2c, 0x91, 0x5a, 0x0d, 0x01]);
+// BB3_FIRMWARE_INFO_MIN_SIZE, without the member mcu
 const INFO_SIZE = 108;
+const REVISION_OFFSET = 22;
 const METADATA_VERSION_OFFSET = 26;
 const TARGET_MODULE = 1;
 const TARGET_SYSMCU = 2;
 
 export const DCP405PLUS = { target: TARGET_MODULE, type: 0x999a, name: "DCP405+" };
+// the board r4B5
+export const DCP405PLUS_H523 = { ...DCP405PLUS, revision: 0x0405, mcu: 0x478 };
 export const MIO168PLUS = { target: TARGET_MODULE, type: 0x9999, name: "MIO168+" };
 export const DEMO_PSU = { target: TARGET_MODULE, type: 0x999c, name: "Demo PSU" };
 export const SYSMCU = { target: TARGET_SYSMCU, type: 0xffff, revision: 0xffff, version: 0x0003, metadata: 0, name: "SYSMCU" };
 
-function firmwareInfo({ target, type, revision = 1, version = 0x0102, metadata = METADATA_VERSION, name, brand = "Envox", build = "abc1234" }) {
-    const info = Buffer.alloc(INFO_SIZE);
+// without mcu a description of the size without it, as in older firmwares
+function firmwareInfo({ target, type, revision = 1, version = 0x0102, metadata = METADATA_VERSION, name, brand = "Envox", build = "abc1234", mcu }) {
+    const info = Buffer.alloc(mcu === undefined ? INFO_SIZE : INFO_SIZE + 2);
     MAGIC.copy(info);
-    info.writeUInt16LE(INFO_SIZE, 16);
+    info.writeUInt16LE(info.length, 16);
     info[18] = target;
     info.writeUInt16LE(type, 20);
-    info.writeUInt16LE(revision, 22);
+    info.writeUInt16LE(revision, REVISION_OFFSET);
     info.writeUInt16LE(version, 24);
     info.writeUInt16LE(metadata, METADATA_VERSION_OFFSET);
     info.write(name, 28);
     info.write(brand, 52);
     info.write(build, 76);
+    if (mcu !== undefined) {
+        info.writeUInt16LE(mcu, INFO_SIZE);
+    }
     return info;
 }
 
@@ -97,16 +105,31 @@ export function hexFile(data, address) {
     return lines.join("\n") + "\n";
 }
 
-// Changes the module library in the folder of the simulator as if it was built
-// for another BB3+: the layout of its assets is another one. The assets stay as
-// they are, or with garbage they can't be read at all.
-export function makeLibraryIncompatible(simulatorDir, name, { garbage = false, metadataVersion = METADATA_VERSION + 1 } = {}) {
+// Reads the module library in the folder of the simulator: its data and where the
+// description in it is.
+function readLibrary(simulatorDir, name) {
     const fileName = fs.readdirSync(simulatorDir).find(file => file.startsWith(`module-${name}.`));
     const filePath = path.join(simulatorDir, fileName);
     const library = fs.readFileSync(filePath);
 
     const info = library.indexOf(MAGIC);
     assert.ok(info >= 0, `${fileName}: no description`);
+    return { fileName, filePath, library, info };
+}
+
+// Changes the module library in the folder of the simulator to the firmware of
+// another hardware revision of the module, e.g. 0x0405 for R4B5.
+export function setLibraryRevision(simulatorDir, name, revision) {
+    const { filePath, library, info } = readLibrary(simulatorDir, name);
+    library.writeUInt16LE(revision, info + REVISION_OFFSET);
+    fs.writeFileSync(filePath, library);
+}
+
+// Changes the module library in the folder of the simulator as if it was built
+// for another BB3+: the layout of its assets is another one. The assets stay as
+// they are, or with garbage they can't be read at all.
+export function makeLibraryIncompatible(simulatorDir, name, { garbage = false, metadataVersion = METADATA_VERSION + 1 } = {}) {
+    const { fileName, filePath, library, info } = readLibrary(simulatorDir, name);
     library.writeUInt16LE(metadataVersion, info + METADATA_VERSION_OFFSET);
 
     if (garbage) {

@@ -23,8 +23,8 @@
 // Firmware upload to a DIB module MCU through its STM32 system bootloader.
 // The module is reset into the bootloader through SYSMCU (RESET and BOOT0 pins, sysmcu_dibAction), then programmed
 // over USB DFU (DfuSe, ST AN3156) if a DFU device appears, otherwise over
-// the DIB SPI (ST AN4286). The DCP405+ (STM32H503) has its SPI on pins the
-// system bootloader doesn't use, it is reached over USB.
+// the DIB SPI (ST AN4286). The DCP405+ with the STM32H503 has its SPI on pins
+// the system bootloader doesn't use, it is reached over USB.
 
 #include <dirent.h>
 #include <errno.h>
@@ -44,12 +44,15 @@
 #include <bb3/debug_log.h>
 #include <bb3/system.h>
 #include <bb3/platform/firmware_upload.h>
+#include <bb3/system_update/firmware_mcu.h>
 
 #include <eez-bb3plus-sysmcu-firmware/src/sysmcu_protocol.h>
 #include "sysmcu_spi.h"
 
 using eez::platform::firmware_upload::Listener;
 using eez::system_update::FirmwareImage;
+using eez::system_update::Mcu;
+using eez::system_update::findMcu;
 
 namespace {
 
@@ -200,47 +203,10 @@ static bool dibStartApplication(int slotIndex, std::string &error) {
     return ok;
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// STM32 devices
-
-struct Device {
-    uint16_t pid;
-    const char *name;
-    // erase page (sector) size, 0 if the sectors are not uniform
-    uint32_t pageSize;
-};
-
-static const Device *findDevice(uint16_t pid) {
-    static const Device DEVICES[] = {
-        { 0x413, "STM32F405/407/415/417", 0 },
-        { 0x419, "STM32F42x/43x", 0 },
-        { 0x421, "STM32F446", 0 },
-        { 0x423, "STM32F401xB/C", 0 },
-        { 0x431, "STM32F411", 0 },
-        { 0x433, "STM32F401xD/E", 0 },
-        { 0x441, "STM32F412", 0 },
-        { 0x456, "STM32G05x/06x", 2048 },
-        { 0x460, "STM32G07x/08x", 2048 },
-        { 0x466, "STM32G03x/04x", 2048 },
-        { 0x467, "STM32G0Bx/0Cx", 2048 },
-        { 0x468, "STM32G431/441", 2048 },
-        { 0x469, "STM32G47x/48x", 2048 },
-        { 0x479, "STM32G491/4A1", 2048 },
-        { 0x435, "STM32L43x/44x", 2048 },
-        { 0x462, "STM32L45x/46x", 2048 },
-        { 0x415, "STM32L47x/48x", 2048 },
-        { 0x450, "STM32H74x/75x", 131072 },
-        { 0x483, "STM32H72x/73x", 131072 },
-        { 0x474, "STM32H503", 8192 },
-        { 0x484, "STM32H562/563/573", 8192 },
-    };
-
-    for (size_t i = 0; i < sizeof(DEVICES) / sizeof(DEVICES[0]); ++i) {
-        if (DEVICES[i].pid == pid) {
-            return &DEVICES[i];
-        }
-    }
-    return nullptr;
+// False with the reason in error if the image is for another MCU (firmware_mcu.h).
+static bool checkImageMcu(const FirmwareImage &image, uint16_t mcu, std::string &error) {
+    eez::system_update::FirmwareInfo info;
+    return !eez::system_update::findFirmwareInfo(image, info) || eez::system_update::checkMcu(info.mcu, mcu, error);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -283,9 +249,9 @@ public:
             } else if (!getId(m_pid)) {
                 error = errorText("Get ID");
             } else {
-                const Device *device = findDevice(m_pid);
+                const Mcu *mcu = findMcu(m_pid);
                 DebugLogInfo(eez::debug_log::LEVEL_BASIC, "update", "Bootloader connected over SPI, product ID 0x%03X (%s)",
-                    (unsigned)m_pid, device ? device->name : "unknown");
+                    (unsigned)m_pid, mcu ? mcu->name : "unknown");
                 return true;
             }
         }
@@ -293,6 +259,10 @@ public:
     }
 
     bool program(const FirmwareImage &image, const Listener &listener, std::string &error) {
+        if (!checkImageMcu(image, m_pid, error)) {
+            return false;
+        }
+
         listener.onStep("Erasing");
         if (!eraseImagePages(image, listener, error)) {
             return false;
@@ -531,8 +501,8 @@ private:
     // known, the whole flash is erased, allowed only for an image at the
     // flash start.
     bool eraseImagePages(const FirmwareImage &image, const Listener &listener, std::string &error) {
-        const Device *device = findDevice(m_pid);
-        if (!device || device->pageSize == 0) {
+        const Mcu *mcu = findMcu(m_pid);
+        if (!mcu || mcu->pageSize == 0) {
             if (image.base != BL_FLASH_START_ADDRESS) {
                 error = format("Unknown page size of the product ID 0x%03X", (unsigned)m_pid);
                 return false;
@@ -549,8 +519,8 @@ private:
             error = format("Image address 0x%08X is below the flash start", (unsigned)image.base);
             return false;
         }
-        uint32_t firstPage = (image.base - BL_FLASH_START_ADDRESS) / device->pageSize;
-        uint32_t lastPage = (image.base + image.size() - 1U - BL_FLASH_START_ADDRESS) / device->pageSize;
+        uint32_t firstPage = (image.base - BL_FLASH_START_ADDRESS) / mcu->pageSize;
+        uint32_t lastPage = (image.base + image.size() - 1U - BL_FLASH_START_ADDRESS) / mcu->pageSize;
 
         for (uint32_t page = firstPage; page <= lastPage; ++page) {
             unsigned attempt = 1;
@@ -764,6 +734,10 @@ public:
     }
 
     bool program(const FirmwareImage &image, const Listener &listener, std::string &error) {
+        if (!checkImageMcu(image, eez::system_update::getMcuOfDfuLayout(m_layout), error)) {
+            return false;
+        }
+
         listener.onStep("Erasing");
         int result = eraseSectors(image, listener, error);
         if (result > 0) {

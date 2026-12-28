@@ -48,6 +48,8 @@ endif()
 # of the simulator
 add_library(bb3 OBJECT
     field_streams_test.cpp
+    firmware_mcu_test.cpp
+    ${SRC}/bb3/system_update/firmware_mcu.cpp
     ${SRC}/bb3/module/module-field-stream.cpp
     history_test.cpp
     history_detail_test.cpp

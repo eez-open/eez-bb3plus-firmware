@@ -30,12 +30,14 @@ import { fileURLToPath } from "node:url";
 import { findFirmwareInfo } from "../../modules/interface/tools/firmware-info.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-// the firmwares of firmware.mjs: target and name in the description
+// the firmwares of firmware.mjs: target, name, hardware revision and MCU in the
+// description
 const FIRMWARES = {
-    sysmcu: { target: "sysmcu", name: "SYSMCU" },
-    dcp405plus: { target: "module", name: "DCP405+" },
-    mio168plus: { target: "module", name: "MIO168+" },
-    bio2210: { target: "module", name: "BIO2210" },
+    sysmcu: { target: "sysmcu", name: "SYSMCU", revision: 0xffff, mcu: 0 },
+    dcp405plus: { target: "module", name: "DCP405+", revision: 0x0001, mcu: 0x474 },
+    "dcp405plus-h523": { target: "module", name: "DCP405+", revision: 0x0405, mcu: 0x478 },
+    mio168plus: { target: "module", name: "MIO168+", revision: 0x0001, mcu: 0x421 },
+    bio2210: { target: "module", name: "BIO2210", revision: 0x0001, mcu: 0x478 },
 };
 
 const skip = spawnSync("docker", ["info"], { stdio: "ignore" }).status === 0 ? false : "needs Docker";
@@ -51,12 +53,14 @@ test("the firmwares and the package", { skip }, t => {
     assert.equal(result.status, 0, result.stdout + result.stderr);
 
     const expected = [];
-    for (const [name, { target, name: moduleName }] of Object.entries(FIRMWARES)) {
+    for (const [name, { target, name: moduleName, revision, mcu }] of Object.entries(FIRMWARES)) {
         const files = fs.readdirSync(path.join(out, "firmware", name));
         const bin = files.find(file => file.endsWith(".bin"));
         const info = findFirmwareInfo(fs.readFileSync(path.join(out, "firmware", name, bin)));
         assert.equal(info.target, target);
         assert.equal(info.name, moduleName);
+        assert.equal(info.moduleRevision, revision);
+        assert.equal(info.mcu, mcu);
         assert.equal(bin, `${name}-${info.version}.bin`);
         assert.match(info.build, /^[0-9a-f]{7}(-dirty .*)?$/);
         assert.deepEqual(files.sort(), ["bin", "elf", "hex"].map(ext => `${name}-${info.version}.${ext}`));

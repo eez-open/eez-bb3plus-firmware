@@ -159,7 +159,8 @@ void hw_get_unique_id(uint32_t id[3]);
 
 // The lines of the hardware for DIAGnostic:INFOrmation:ADC? (the ADC capture,
 // after the set and measured values), CPU? (the CPU load and the loop
-// counters) and REGS? (the chips on SPI3: the temperature sensor, the IOEXP)
+// counters) and REGS? (the chips of the isolated side: the temperature sensor, the
+// IOEXP; its power, the output fuse and the clock of the MCU)
 void hw_diag_adc_lines(diag_line_t line, void *ctx);
 void hw_diag_cpu_lines(diag_line_t line, void *ctx);
 void hw_diag_regs_lines(diag_line_t line, void *ctx);
@@ -181,8 +182,15 @@ typedef enum {
     HW_RESET_PIN,       // the reset line of BB3+
     HW_RESET_SOFTWARE,  // the MCU itself, e.g. after a firmware update
     HW_RESET_CRASH,     // the firmware crashed before it, see pc, lr and fault
-    HW_RESET_CLOCK_LOST // the 25 MHz clock stopped before it
+    HW_RESET_CLOCK_LOST // the clock of the MCU stopped before it
 } hw_reset_t;
+
+// What the clock of the MCU is made of, the values of the field diag.clock
+typedef enum {
+    HW_CLOCK_CRYSTAL, // the 25 MHz crystal, on the boards that have it
+    HW_CLOCK_BB3,     // the 10 MHz clock of BB3+
+    HW_CLOCK_INTERNAL // the internal oscillator: there was no clock of BB3+ at the start
+} hw_clock_t;
 
 typedef struct {
     // The isolated side has power only while the module has AC power, without it
@@ -190,11 +198,16 @@ typedef struct {
     // written; ioexp_conf is what was read, port 0 in the highest of the 3 bytes.
     bool ioexp_ok;
     uint32_t ioexp_conf;
+    uint32_t ioexp_conf_written;
     // PWRGOOD of the pre-regulator, false without the IOEXP
     bool power_good;
     // the temperature sensor, by its device ID
     bool sensor_ok;
     uint16_t sensor_id;
+    // The board detects an open output fuse. fuse_open is valid only while the output
+    // is on and has some voltage (diag.c).
+    bool fuse_detection;
+    bool fuse_open;
 
     // the ADC didn't answer at the last power-up
     bool adc_failed;
@@ -208,6 +221,8 @@ typedef struct {
     // internal reference, NAN if not measured
     float vdda;
     float temperature;
+
+    hw_clock_t clock;
 
     hw_reset_t reset;
     // HW_RESET_CRASH: the program counter, the link register and the fault status
