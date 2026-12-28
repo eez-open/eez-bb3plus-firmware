@@ -5145,7 +5145,7 @@
                       "height": 252,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(status & Channel_status.OvpTripped) != 0 ? 0 : (status & Channel_status.OcpTripped) != 0 ? 1 : 2",
+                      "data": "(status & Channel_status.OvpTripped) != 0 ? 0 : (status & Channel_status.OcpTripped) != 0 ? 1 : (status & Channel_status.OppTripped) != 0 ? 2 : 3",
                       "style": {
                         "isStateStyle": false,
                         "objID": "f49d2a68-59f6-411b-8df2-a32c514b7d6e",
@@ -5774,6 +5774,217 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "069ad471-350e-4c1f-808f-97d733e569d8",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": []
+                                }
+                              ],
+                              "layout": "horizontal",
+                              "gap": 0,
+                              "alignItems": "center"
+                            }
+                          ],
+                          "layout": "vertical",
+                          "gap": 0,
+                          "alignItems": "stretch"
+                        },
+                        {
+                          "objID": "4cd2bce7-426b-43b9-8898-88925ce4bc81",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 242,
+                          "height": 252,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "variant": "error",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "e9a72ceb-ce2e-4241-94bb-a6b3995d6864",
+                            "useStyle": "ui_readout_area",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 6 0"
+                          },
+                          "hiddenInEditor": false,
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "7430e00f-9787-4068-bca4-aa20053de18a",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "show_settings_prot_otp",
+                              "userData": 0
+                            }
+                          ],
+                          "name": "Fault OTP",
+                          "widgets": [
+                            {
+                              "objID": "a9baa6ac-ba2a-4b0c-8090-055cb57cbd93",
+                              "type": "Spacer",
+                              "left": 0,
+                              "top": 0,
+                              "width": 1,
+                              "height": 1,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "e4a01fef-4066-4a0f-9f9b-ed17fe05fd2f",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "hiddenInEditor": false,
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "flexGrow": true
+                            },
+                            {
+                              "objID": "c071c4be-2183-42d7-a25a-0b70b172a748",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 242,
+                              "height": 70,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"OTP\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "2c4c9a4e-fe28-4194-be4c-cb4a1b557c3b",
+                                "useStyle": "ui_readout_xl",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "hiddenInEditor": false,
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "f3974f11-b4e8-4ece-8964-ca948712ca7e",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 242,
+                              "height": 28,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"Overtemperature\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "593afc93-31b7-49d3-9482-6c01c81caece",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "alignHorizontal": "center"
+                              },
+                              "hiddenInEditor": false,
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "4dfb5751-cd2e-4053-9217-04db3c91d1df",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 242,
+                              "height": 28,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"protection tripped\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "7a119855-c4e3-48c7-a746-43a365dd6a07",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "alignHorizontal": "center"
+                              },
+                              "hiddenInEditor": false,
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "9332301d-8ee0-4aea-b56d-23e4d10d0972",
+                              "type": "Spacer",
+                              "left": 0,
+                              "top": 0,
+                              "width": 1,
+                              "height": 1,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "9229f452-3ee4-4561-bfbc-36777dd82dbf",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "hiddenInEditor": false,
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "flexGrow": true
+                            },
+                            {
+                              "objID": "7e834f82-4198-4514-915a-302554400831",
+                              "type": "Container",
+                              "left": 0,
+                              "top": 0,
+                              "width": 242,
+                              "height": 56,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "0f105600-33ca-41d9-a7ad-810ffda78f88",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "name": "Hint",
+                              "widgets": [
+                                {
+                                  "objID": "43d525e6-e4b7-4ee8-b569-e5b72b143276",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 242,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"Tap for details\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "75f4c178-99e1-48fb-9ef0-a3829f2f8e39",
+                                    "useStyle": "ui_hint_center",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "hiddenInEditor": false,
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "flexGrow": true,
+                                  "fitToContent": "none"
+                                },
+                                {
+                                  "objID": "f3f30cab-49af-4930-9aad-192ccf00d9cd",
+                                  "type": "Spacer",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 62,
+                                  "height": 1,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "visible": "channel_was_on",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "b2d5d915-b8c4-42f8-8176-37d54ac10055",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -8493,7 +8704,7 @@
                       "height": 138,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(status & Channel_status.OvpTripped) != 0 ? 0 : (status & Channel_status.OcpTripped) != 0 ? 1 : 2",
+                      "data": "(status & Channel_status.OvpTripped) != 0 ? 0 : (status & Channel_status.OcpTripped) != 0 ? 1 : (status & Channel_status.OppTripped) != 0 ? 2 : 3",
                       "style": {
                         "isStateStyle": false,
                         "objID": "b66bfb6d-041d-44ed-ba8d-7aa7f12b503c",
@@ -8935,6 +9146,157 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "08ba9f2f-2e15-4c2e-bcc9-3f264488a851",
+                                    "useStyle": "ui_hint_center",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "alignHorizontal": "left",
+                                    "padding": "0 0 0 4"
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "none"
+                                }
+                              ],
+                              "layout": "vertical",
+                              "gap": 2,
+                              "justifyContent": "center",
+                              "alignItems": "stretch"
+                            }
+                          ],
+                          "layout": "horizontal",
+                          "gap": 8,
+                          "justifyContent": "center",
+                          "alignItems": "center"
+                        },
+                        {
+                          "objID": "4dfeeb8e-f0dd-41ca-83a1-828430c0b51a",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 100,
+                          "height": 138,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "variant": "error",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "66d18a21-d1b4-4c9a-b3d0-ef24894acd36",
+                            "useStyle": "ui_readout_area",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 16 0 8"
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "a27746dd-784f-4dab-a223-0984a11c1991",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "show_settings_prot_otp",
+                              "userData": 0
+                            }
+                          ],
+                          "name": "Fault OTP",
+                          "widgets": [
+                            {
+                              "objID": "2abcad50-ac27-4470-9d97-c3e58eaa6671",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 150,
+                              "height": 70,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"OTP\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "597ac9d2-1430-4515-810a-635f86d295b0",
+                                "useStyle": "ui_readout_xl",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "8ee78e47-90a4-4863-8252-db82d6185b8d",
+                              "type": "Container",
+                              "left": 0,
+                              "top": 0,
+                              "width": 220,
+                              "height": 126,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "74e92a96-1e2a-4a28-9d4d-fbc55cc5b7b5",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "name": "Fault texts",
+                              "widgets": [
+                                {
+                                  "objID": "05bfcc03-3422-4cb6-be2b-1087b5b0de8e",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 220,
+                                  "height": 26,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"Overtemperature\"",
+                                  "variant": "none",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "d0ddee24-51ec-4986-abf4-64560e5d83ff",
+                                    "useStyle": "ui_body_strong",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 0 0 4"
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "none"
+                                },
+                                {
+                                  "objID": "cdd437e2-400d-46df-a10b-f2393555ce0b",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 220,
+                                  "height": 26,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"protection tripped\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "240df857-2de3-4ff5-af53-acfb3946765f",
+                                    "useStyle": "ui_text",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 0 0 4"
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "none"
+                                },
+                                {
+                                  "objID": "feb1c422-b4ef-4d07-95ba-8abf3cfbf77a",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 220,
+                                  "height": 26,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"Tap for details\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "fa0767cd-5436-4301-a3e6-c76042a91c45",
                                     "useStyle": "ui_hint_center",
                                     "conditionalStyles": [],
                                     "childStyles": [],
@@ -12357,7 +12719,7 @@
                       "height": 229,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(status & Channel_status.OvpTripped) != 0 ? 0 : (status & Channel_status.OcpTripped) != 0 ? 1 : 2",
+                      "data": "(status & Channel_status.OvpTripped) != 0 ? 0 : (status & Channel_status.OcpTripped) != 0 ? 1 : (status & Channel_status.OppTripped) != 0 ? 2 : 3",
                       "style": {
                         "isStateStyle": false,
                         "objID": "09d1038b-efb4-4e7d-8075-41a667c48756",
@@ -12766,6 +13128,143 @@
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "2837ba69-c633-4e6c-ad6b-d59e9500219a",
+                                "useStyle": "ui_hint_center",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            }
+                          ],
+                          "layout": "vertical",
+                          "gap": 0,
+                          "alignItems": "stretch"
+                        },
+                        {
+                          "objID": "6a91cd3e-973f-490d-9f59-361756cf6f2a",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 776,
+                          "height": 229,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "variant": "error",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "8ca475c4-136f-4ec0-a292-ab63e10f30cd",
+                            "useStyle": "ui_readout_area",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 6 0"
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "5fc119eb-6126-4f88-8a89-d4c5bf591534",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "show_settings_prot_otp",
+                              "userData": 0
+                            }
+                          ],
+                          "name": "Fault OTP",
+                          "widgets": [
+                            {
+                              "objID": "6c81afa5-929b-4fb4-a930-19cade4336f7",
+                              "type": "Spacer",
+                              "left": 0,
+                              "top": 0,
+                              "width": 1,
+                              "height": 1,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "f62e069d-3578-4b5f-8c12-97dafcf15e97",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "flexGrow": true
+                            },
+                            {
+                              "objID": "135be06a-4fb5-4ea5-9c46-a38056596b44",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 776,
+                              "height": 90,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"OTP\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "7172969b-16f9-4d02-9216-929935ef1d2d",
+                                "useStyle": "ui_readout_xl",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "5aa06958-ae59-46d3-ae42-8dab4abeabd9",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 776,
+                              "height": 28,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"Overtemperature protection tripped\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "ba2df4ac-c3a5-44bc-a47c-bd0396100426",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "alignHorizontal": "center"
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "bdf7c6dc-ffae-4838-ae8a-d87045537392",
+                              "type": "Spacer",
+                              "left": 0,
+                              "top": 0,
+                              "width": 1,
+                              "height": 1,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "f960e976-fd78-4b38-8559-5d861d21eb27",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "flexGrow": true
+                            },
+                            {
+                              "objID": "9c52eb36-2515-42c2-9025-cdca6f8dfd96",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 776,
+                              "height": 28,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"Tap for details\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "33183847-7089-44d0-bdd0-582d6dd37f19",
                                 "useStyle": "ui_hint_center",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14593,211 +15092,166 @@
                               "layout": "static"
                             },
                             {
-                              "objID": "a22740ac-7cc2-4de5-e4d5-ac4ee6efd6d7",
-                              "type": "Select",
+                              "objID": "bbd5ad9f-18a1-414d-b713-7b233d7b8977",
+                              "type": "Container",
                               "left": 0,
                               "top": 0,
                               "width": 342,
                               "height": 71,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "0",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "a086895f-819b-48af-8b51-67c2d8a26596",
+                                "objID": "4e4240f1-59ba-4c8f-8285-6ba8336244e7",
                                 "useStyle": "ui_text",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               },
                               "timeline": [],
                               "eventHandlers": [],
+                              "name": null,
                               "widgets": [
                                 {
-                                  "objID": "f6fa3585-b7f8-4303-e0f1-9b008dc80b4b",
-                                  "type": "Text",
+                                  "objID": "1cc0ce8a-0993-4ac6-8110-6cc3cfaeb957",
+                                  "type": "Select",
                                   "left": 0,
                                   "top": 0,
                                   "width": 342,
                                   "height": 71,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "\"Temp. (OTP) not installed\"",
+                                  "data": "otp.state == 0 ? 0 : (status & Channel_status.OtpTripped) != 0 ? 2 : 1",
                                   "style": {
                                     "isStateStyle": false,
-                                    "objID": "017e537c-66b4-4edd-8605-cd63c741d7a3",
-                                    "useStyle": "ui_row_label",
-                                    "conditionalStyles": [],
-                                    "childStyles": [],
-                                    "color": "fg_disabled",
-                                    "padding": "0 16"
-                                  },
-                                  "timeline": [],
-                                  "eventHandlers": [],
-                                  "fitToContent": "none"
-                                },
-                                {
-                                  "objID": "bbd5ad9f-18a1-414d-b713-7b233d7b8977",
-                                  "type": "Container",
-                                  "left": 0,
-                                  "top": 0,
-                                  "width": 342,
-                                  "height": 71,
-                                  "customInputs": [],
-                                  "customOutputs": [],
-                                  "style": {
-                                    "isStateStyle": false,
-                                    "objID": "4e4240f1-59ba-4c8f-8285-6ba8336244e7",
+                                    "objID": "8f170508-1473-4fb9-95f6-5fa11d2fb246",
                                     "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
                                   "timeline": [],
                                   "eventHandlers": [],
-                                  "name": null,
                                   "widgets": [
                                     {
-                                      "objID": "1cc0ce8a-0993-4ac6-8110-6cc3cfaeb957",
-                                      "type": "Select",
+                                      "objID": "ffddca9c-7d46-48ce-84a7-643f6c32cd46",
+                                      "type": "Text",
                                       "left": 0,
                                       "top": 0,
                                       "width": 342,
                                       "height": 71,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "0",
+                                      "data": "\"Temperature (OTP)\"",
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "8f170508-1473-4fb9-95f6-5fa11d2fb246",
-                                        "useStyle": "ui_text",
+                                        "objID": "16ed01e6-ed57-42ee-9ff0-1f197ad30575",
+                                        "useStyle": "ui_row",
                                         "conditionalStyles": [],
-                                        "childStyles": []
+                                        "childStyles": [],
+                                        "alignHorizontal": "left",
+                                        "color": "fg",
+                                        "padding": "0 52 0 16"
                                       },
                                       "timeline": [],
-                                      "eventHandlers": [],
-                                      "widgets": [
+                                      "eventHandlers": [
                                         {
-                                          "objID": "ffddca9c-7d46-48ce-84a7-643f6c32cd46",
-                                          "type": "Text",
-                                          "left": 0,
-                                          "top": 0,
-                                          "width": 342,
-                                          "height": 71,
-                                          "customInputs": [],
-                                          "customOutputs": [],
-                                          "data": "\"Temperature (OTP)\"",
-                                          "style": {
-                                            "isStateStyle": false,
-                                            "objID": "16ed01e6-ed57-42ee-9ff0-1f197ad30575",
-                                            "useStyle": "ui_row",
-                                            "conditionalStyles": [],
-                                            "childStyles": [],
-                                            "alignHorizontal": "left",
-                                            "color": "fg",
-                                            "padding": "0 52 0 16"
-                                          },
-                                          "timeline": [],
-                                          "eventHandlers": [
-                                            {
-                                              "objID": "ff0978e2-5fe0-44bc-8572-4386d3749854",
-                                              "eventName": "CLICKED",
-                                              "handlerType": "action",
-                                              "action": "show_settings_prot_otp",
-                                              "userData": 0
-                                            }
-                                          ],
-                                          "fitToContent": "none"
-                                        },
-                                        {
-                                          "objID": "02ef3831-c3d7-4911-f7e3-42900499d32f",
-                                          "type": "Text",
-                                          "left": 0,
-                                          "top": 0,
-                                          "width": 342,
-                                          "height": 71,
-                                          "customInputs": [],
-                                          "customOutputs": [],
-                                          "data": "\"Temperature (OTP)\"",
-                                          "style": {
-                                            "isStateStyle": false,
-                                            "objID": "890d2d19-ad60-45f2-a371-67f4968af6ae",
-                                            "useStyle": "ui_row",
-                                            "conditionalStyles": [],
-                                            "childStyles": [],
-                                            "alignHorizontal": "left",
-                                            "color": "fg",
-                                            "padding": "0 52 0 16"
-                                          },
-                                          "timeline": [],
-                                          "eventHandlers": [
-                                            {
-                                              "objID": "d064cc36-a89e-43ae-e0d1-2e8d9cc30de3",
-                                              "eventName": "CLICKED",
-                                              "handlerType": "action",
-                                              "action": "show_settings_prot_otp",
-                                              "userData": 0
-                                            }
-                                          ],
-                                          "fitToContent": "none"
-                                        },
-                                        {
-                                          "objID": "2d472bd5-4e71-454b-a455-150f54f6c5bd",
-                                          "type": "Text",
-                                          "left": 0,
-                                          "top": 0,
-                                          "width": 342,
-                                          "height": 71,
-                                          "customInputs": [],
-                                          "customOutputs": [],
-                                          "data": "\"Temperature (OTP)\"",
-                                          "style": {
-                                            "isStateStyle": false,
-                                            "objID": "9b1bc291-a722-4f41-8089-2df6e7d0e593",
-                                            "useStyle": "ui_row",
-                                            "conditionalStyles": [],
-                                            "childStyles": [],
-                                            "alignHorizontal": "left",
-                                            "color": "warning",
-                                            "padding": "0 52 0 16"
-                                          },
-                                          "timeline": [],
-                                          "eventHandlers": [
-                                            {
-                                              "objID": "3d9c1b61-8dc3-4d6a-e2ba-4abb29eb949e",
-                                              "eventName": "CLICKED",
-                                              "handlerType": "action",
-                                              "action": "show_settings_prot_otp",
-                                              "userData": 0
-                                            }
-                                          ],
-                                          "fitToContent": "none"
+                                          "objID": "ff0978e2-5fe0-44bc-8572-4386d3749854",
+                                          "eventName": "CLICKED",
+                                          "handlerType": "action",
+                                          "action": "show_settings_prot_otp",
+                                          "userData": 0
                                         }
-                                      ]
+                                      ],
+                                      "fitToContent": "none"
                                     },
                                     {
-                                      "objID": "48cbb656-973f-4ddf-8de7-b08f1d9d2a51",
+                                      "objID": "02ef3831-c3d7-4911-f7e3-42900499d32f",
                                       "type": "Text",
-                                      "left": 302,
-                                      "top": 24,
-                                      "width": 24,
-                                      "height": 24,
+                                      "left": 0,
+                                      "top": 0,
+                                      "width": 342,
+                                      "height": 71,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "\">\"",
+                                      "data": "\"Temperature (OTP)\"",
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "186f65c0-2599-4cf7-98e7-a6217aa3045d",
-                                        "useStyle": "ui_chevron",
+                                        "objID": "890d2d19-ad60-45f2-a371-67f4968af6ae",
+                                        "useStyle": "ui_row",
                                         "conditionalStyles": [],
-                                        "childStyles": []
+                                        "childStyles": [],
+                                        "alignHorizontal": "left",
+                                        "color": "fg",
+                                        "padding": "0 52 0 16"
                                       },
                                       "timeline": [],
-                                      "eventHandlers": [],
+                                      "eventHandlers": [
+                                        {
+                                          "objID": "d064cc36-a89e-43ae-e0d1-2e8d9cc30de3",
+                                          "eventName": "CLICKED",
+                                          "handlerType": "action",
+                                          "action": "show_settings_prot_otp",
+                                          "userData": 0
+                                        }
+                                      ],
+                                      "fitToContent": "none"
+                                    },
+                                    {
+                                      "objID": "2d472bd5-4e71-454b-a455-150f54f6c5bd",
+                                      "type": "Text",
+                                      "left": 0,
+                                      "top": 0,
+                                      "width": 342,
+                                      "height": 71,
+                                      "customInputs": [],
+                                      "customOutputs": [],
+                                      "data": "\"Temperature (OTP)\"",
+                                      "style": {
+                                        "isStateStyle": false,
+                                        "objID": "9b1bc291-a722-4f41-8089-2df6e7d0e593",
+                                        "useStyle": "ui_row",
+                                        "conditionalStyles": [],
+                                        "childStyles": [],
+                                        "alignHorizontal": "left",
+                                        "color": "warning",
+                                        "padding": "0 52 0 16"
+                                      },
+                                      "timeline": [],
+                                      "eventHandlers": [
+                                        {
+                                          "objID": "3d9c1b61-8dc3-4d6a-e2ba-4abb29eb949e",
+                                          "eventName": "CLICKED",
+                                          "handlerType": "action",
+                                          "action": "show_settings_prot_otp",
+                                          "userData": 0
+                                        }
+                                      ],
                                       "fitToContent": "none"
                                     }
-                                  ],
-                                  "layout": "static"
+                                  ]
+                                },
+                                {
+                                  "objID": "48cbb656-973f-4ddf-8de7-b08f1d9d2a51",
+                                  "type": "Text",
+                                  "left": 302,
+                                  "top": 24,
+                                  "width": 24,
+                                  "height": 24,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\">\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "186f65c0-2599-4cf7-98e7-a6217aa3045d",
+                                    "useStyle": "ui_chevron",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "none"
                                 }
-                              ]
+                              ],
+                              "layout": "static"
                             }
                           ],
                           "layout": "vertical",
@@ -21673,181 +22127,131 @@
                           "name": "Overtemperature protection",
                           "widgets": [
                             {
-                              "objID": "306eb33b-fdbe-4f1e-c644-2e782f5f36bb",
-                              "type": "Select",
+                              "objID": "0ac46e9b-3688-4bd2-83b0-c296e534e45b",
+                              "type": "SwitchWidget",
                               "left": 0,
                               "top": 0,
                               "width": 406,
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "0",
+                              "data": "otp.state",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "d2aed506-1be9-4d59-9629-de2b992f7448",
-                                "useStyle": "ui_text",
+                                "objID": "7de1f561-b4f1-4b59-9ee3-5dcd72171214",
+                                "useStyle": "ui_switch_row",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               },
                               "timeline": [],
                               "eventHandlers": [],
-                              "widgets": [
-                                {
-                                  "objID": "5632e5b6-6ee9-4218-8bff-f8cedb8e3f65",
-                                  "type": "DisplayData",
-                                  "left": 0,
-                                  "top": 0,
-                                  "width": 406,
-                                  "height": 64,
-                                  "customInputs": [],
-                                  "customOutputs": [],
-                                  "data": "\"No\"",
-                                  "preset": "Info row",
-                                  "style": {
-                                    "isStateStyle": false,
-                                    "objID": "6967ec60-ffc2-46f9-b662-b80cef3fec94",
-                                    "useStyle": "ui_row",
-                                    "conditionalStyles": [],
-                                    "childStyles": []
-                                  },
-                                  "timeline": [],
-                                  "eventHandlers": [],
-                                  "displayOption": 0,
-                                  "refreshRate": "0",
-                                  "label": "\"OTP\"",
-                                  "labelPosition": "left",
-                                  "labelStyle": {
-                                    "isStateStyle": false,
-                                    "objID": "151c9a9a-c93f-0780-cae3-839b26aa3a1a",
-                                    "useStyle": "ui_row_label",
-                                    "conditionalStyles": [],
-                                    "childStyles": [],
-                                    "padding": "0 14 0 0"
-                                  },
-                                  "unitStyle": {
-                                    "isStateStyle": false,
-                                    "objID": "4fc229fe-2a7e-6ae1-e54d-68c43a6485e6",
-                                    "conditionalStyles": [],
-                                    "childStyles": []
-                                  }
-                                },
-                                {
-                                  "objID": "6d064856-67da-453d-d46c-ba125e8dd5ef",
-                                  "type": "DisplayData",
-                                  "left": 0,
-                                  "top": 0,
-                                  "width": 406,
-                                  "height": 64,
-                                  "customInputs": [],
-                                  "customOutputs": [],
-                                  "data": "\"Yes\"",
-                                  "preset": "Info row",
-                                  "style": {
-                                    "isStateStyle": false,
-                                    "objID": "a35fc245-990c-4419-9c23-1cb04ccd301c",
-                                    "useStyle": "ui_row",
-                                    "conditionalStyles": [],
-                                    "childStyles": []
-                                  },
-                                  "timeline": [],
-                                  "eventHandlers": [],
-                                  "displayOption": 0,
-                                  "refreshRate": "0",
-                                  "label": "\"OTP\"",
-                                  "labelPosition": "left",
-                                  "labelStyle": {
-                                    "isStateStyle": false,
-                                    "objID": "a046c537-8501-aee2-2cd8-719195b239bd",
-                                    "useStyle": "ui_row_label",
-                                    "conditionalStyles": [],
-                                    "childStyles": [],
-                                    "padding": "0 14 0 0"
-                                  },
-                                  "unitStyle": {
-                                    "isStateStyle": false,
-                                    "objID": "d3b84568-5c8b-e2f1-640e-5bd278fc2253",
-                                    "conditionalStyles": [],
-                                    "childStyles": []
-                                  }
-                                }
-                              ]
-                            },
-                            {
-                              "objID": "4a17f2a9-a5a6-4d21-8744-7f53cc97d5a7",
-                              "type": "DisplayData",
-                              "left": 0,
-                              "top": 0,
-                              "width": 406,
-                              "height": 64,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\"-\"",
-                              "preset": "Info row",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "0874c3b6-6f4e-4d21-a215-f378336faa59",
-                                "useStyle": "ui_row",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "displayOption": 0,
-                              "refreshRate": "",
-                              "label": "\"Trip level\"",
-                              "labelPosition": "left",
+                              "label": "\"OTP\"",
                               "labelStyle": {
                                 "isStateStyle": false,
-                                "objID": "15f09970-01a2-c632-3e78-65efb3f9dea6",
+                                "objID": "60fc5d2f-ccd6-42eb-9229-249b4c739f9c",
                                 "useStyle": "ui_row_label",
                                 "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 14 0 0"
+                                "childStyles": []
                               },
-                              "unitStyle": {
+                              "showStateText": true,
+                              "stateTextStyle": {
                                 "isStateStyle": false,
-                                "objID": "f56f8902-14e5-f4d0-048f-a745a4666288",
+                                "objID": "68726d5c-4ef5-4245-9a5a-478d3b2dce96",
+                                "useStyle": "ui_switch_state",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               }
                             },
                             {
-                              "objID": "030c3ec9-045f-41cb-b484-7a31bfc3ca6d",
-                              "type": "DisplayData",
+                              "objID": "dd9b510a-5e0c-40c8-aa6e-68713946c713",
+                              "type": "InputEmbeddedWidget",
                               "left": 0,
                               "top": 0,
                               "width": 406,
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "\"-\"",
-                              "preset": "Info row",
+                              "data": "otp.level",
+                              "preset": "Value row",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "e35cc2d2-aa72-430e-b8b7-771c9dd6e1a1",
+                                "objID": "368e0586-9286-4357-af25-31c55553d5c8",
                                 "useStyle": "ui_row",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               },
                               "timeline": [],
                               "eventHandlers": [],
-                              "displayOption": 0,
-                              "refreshRate": "",
-                              "label": "\"Trip delay\"",
+                              "inputType": "number",
+                              "min": "0",
+                              "max": "100",
+                              "precision": "0.1",
+                              "unit": "\"°C\"",
+                              "info": "\"OTP level\"",
+                              "label": "\"Trip level\"",
                               "labelPosition": "left",
                               "labelStyle": {
                                 "isStateStyle": false,
-                                "objID": "bf6ecf74-8bc8-fbf1-57cd-d6c7f5cd98e8",
+                                "objID": "f37bb2a1-c5cb-428e-b7c9-d843242c0ffb",
                                 "useStyle": "ui_row_label",
                                 "conditionalStyles": [],
                                 "childStyles": [],
                                 "padding": "0 14 0 0"
                               },
-                              "unitStyle": {
+                              "trailingIcon": "\">\"",
+                              "trailingIconStyle": {
                                 "isStateStyle": false,
-                                "objID": "8867b51f-2f97-fc83-fd88-6e236ea63e0b",
+                                "objID": "ec4fc761-c2d3-4b61-a283-58b6f5079466",
+                                "useStyle": "ui_chevron",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 0 0 12"
+                              }
+                            },
+                            {
+                              "objID": "1c746eea-d955-4d2d-9aa9-51583e77180b",
+                              "type": "InputEmbeddedWidget",
+                              "left": 0,
+                              "top": 0,
+                              "width": 406,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "otp.delay",
+                              "preset": "Value row",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "bfdbddf1-d45e-4f93-9dfe-fdc77393f76c",
+                                "useStyle": "ui_row",
                                 "conditionalStyles": [],
                                 "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "inputType": "number",
+                              "min": "0",
+                              "max": "300",
+                              "precision": "0.1",
+                              "unit": "\"s\"",
+                              "info": "\"OTP delay\"",
+                              "label": "\"Trip delay\"",
+                              "labelPosition": "left",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "6ebce7c5-814d-4169-9f8f-ed7ec9be8ae6",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 14 0 0"
+                              },
+                              "trailingIcon": "\">\"",
+                              "trailingIconStyle": {
+                                "isStateStyle": false,
+                                "objID": "61a731c7-3eeb-47f6-a49e-525ac95f37cc",
+                                "useStyle": "ui_chevron",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 0 0 12"
                               }
                             },
                             {
@@ -21859,7 +22263,7 @@
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "false",
+                              "data": "(status & Channel_status.OtpTripped) != 0",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "00906d52-a642-4079-bf97-d369041b560d",
@@ -21911,7 +22315,15 @@
                                     "childStyles": []
                                   },
                                   "timeline": [],
-                                  "eventHandlers": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "be4d539d-38b0-4f49-8269-212982910c51",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "clear_protection",
+                                      "userData": 0
+                                    }
+                                  ],
                                   "fitToContent": "none"
                                 }
                               ]
@@ -21999,7 +22411,7 @@
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "(status & Channel_status.TemperatureValid) != 0 ? 1 : 0",
+                              "data": "(status & Channel_status.TemperatureValid) != 0 ? 1 : (diag.warnings >> 3) & 1 ? 2 : 0",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "b2bb36c0-c418-400b-921d-c8e6ea791b0c",
@@ -22099,7 +22511,7 @@
                                   "height": 64,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "\"Not installed\"",
+                                  "data": "\"No sensor\"",
                                   "preset": "Info row",
                                   "style": {
                                     "isStateStyle": false,
@@ -22243,7 +22655,7 @@
                           "height": 129,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "\"The output turns off when the temperature stays at the trip level or above it for the trip delay.\"",
+                          "data": "(diag.warnings >> 3) & 1 ? \"This module has no temperature sensor, so the protection can't trip.\" : \"The output turns off when the temperature stays at the trip level or above it for the trip delay.\"",
                           "style": {
                             "isStateStyle": false,
                             "objID": "1d732285-6a54-442b-9f35-d3c3e2440442",

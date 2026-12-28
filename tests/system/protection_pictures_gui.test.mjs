@@ -33,33 +33,38 @@ import { PushClient, stableDisplayImage } from "../lib/push.mjs";
 const OCP_ROW = [150, 147];
 const OVP_ROW = [150, 218];
 const OPP_ROW = [150, 290];
+const OTP_ROW = [150, 361];
 const BACK = [30, 452];
 // the row Type of the voltage protection
 const OVP_TYPE = [200, 312];
 
 // the picture on the page, points in it: in the background, in the trip delay,
-// on the line of the measured value after the trip, the trip
+// on the line of the measured value after the trip (the temperature only falls
+// slowly: at its start), the trip
 const PICTURE_X = 441;
 const PICTURE_Y = 39;
 const BACKGROUND = [60, 24];
 const DELAY = [180, 130];
 const OFF_VALUE = [290, 187];
+const START_VALUE = [22, 156];
 const TRIP_X = 238;
 
-// the colors of the Dark theme: the ones of the quantities are of the module
+// the colors of the Dark theme: the ones of the quantities are of the module, the
+// temperature has the color of the texts
 const VOLTAGE = 0xf5ce30;
 const CURRENT = 0xf858a8;
 const POWER = 0x80ff80;
+const TEMPERATURE = 0xf0f4f8;
 const ERROR = 0xf85858;
 
-function checkPicture(image, { color, tripY, hasDelay }) {
+function checkPicture(image, { color, valueAt = OFF_VALUE, tripY, hasDelay }) {
     const pixel = ([x, y]) => image.pixel(PICTURE_X + x, PICTURE_Y + y);
-    assert.equal(pixel(OFF_VALUE).toString(16), color.toString(16), "the color of the measured value");
+    assert.equal(pixel(valueAt).toString(16), color.toString(16), "the color of the measured value");
     assert.equal(pixel([TRIP_X, tripY]).toString(16), ERROR.toString(16), "the trip");
     assert.equal(pixel(DELAY) !== pixel(BACKGROUND), hasDelay, "the trip delay");
 }
 
-test("protection pictures: OCP, OVP by its type and OPP of the DCP405+", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
+test("protection pictures: OCP, OVP by its type, OPP and OTP of the DCP405+", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
     const settings = await openSlotSettings(bb3, 1);
 
     const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
@@ -97,6 +102,10 @@ test("protection pictures: OCP, OVP by its type and OPP of the DCP405+", { slots
 
         await open(OPP_ROW);
         await check("opp", { color: POWER, tripY: 56, hasDelay: true });
+        await back();
+
+        await open(OTP_ROW);
+        await check("otp", { color: TEMPERATURE, valueAt: START_VALUE, tripY: 46, hasDelay: true });
         await back();
     } finally {
         push.close();

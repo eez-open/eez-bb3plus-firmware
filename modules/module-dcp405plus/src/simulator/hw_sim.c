@@ -133,10 +133,10 @@ uint32_t hw_tick_us(void) {
 //                        coupled pair, the balancing), default 0
 //
 // The faults on the Diagnostics page, default 0 - off. They change only what the
-// diagnostics see (hw_get_diag) and the EEPROM:
+// diagnostics see (hw_get_diag), the temperature and the EEPROM:
 //   <NAME>_IOEXP_FAULT   1 no answer from the I/O expander, 2 it lost its
 //                        configuration
-//   <NAME>_SENSOR_FAULT  no answer from the temperature sensor
+//   <NAME>_SENSOR_FAULT  no answer from the temperature sensor: no temperature
 //   <NAME>_ADC_FAULT     1 no answer from the ADC, 2 its capture is restarted all
 //                        the time
 //   <NAME>_EEPROM_FAULT  1 no answer from the EEPROM, 2 it doesn't write
@@ -434,7 +434,7 @@ bool hw_get_mon_reading(uint32_t reading, int32_t *u_raw, int32_t *i_raw) {
 
 bool hw_read_temperature(float *temperature) {
     *temperature = sim_temperature;
-    return true;
+    return !faults.sensor;
 }
 
 // from the instance name, so the module in each slot has its own
