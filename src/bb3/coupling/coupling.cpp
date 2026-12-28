@@ -325,6 +325,10 @@ bool isSlotNeeded(Type type, int slotIndex) {
     return required[slotIndex];
 }
 
+bool isParallel(Type type) {
+    return type == TYPE_PARALLEL || type == TYPE_PARALLEL_1_3;
+}
+
 int check(Type type) {
     if (type == TYPE_NONE) {
         return 0;

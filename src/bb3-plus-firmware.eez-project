@@ -2854,6 +2854,15 @@
         "native": true
       },
       {
+        "objID": "6b4bd816-8200-42ee-8471-5008d764c335",
+        "name": "coupling_is_parallel",
+        "tags": "coupling",
+        "description": "The coupling edited on the tracking page is one of the parallel couplings.",
+        "type": "boolean",
+        "defaultValue": "true",
+        "native": true
+      },
+      {
         "objID": "eccd9abb-b852-46d3-a53d-dcc645f98079",
         "name": "slot_coupled_text",
         "tags": "slots, coupling",
@@ -48573,7 +48582,7 @@
                   "left": 0,
                   "top": 0,
                   "width": 768,
-                  "height": 298,
+                  "height": 371,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
@@ -48614,7 +48623,7 @@
                       "left": 0,
                       "top": 0,
                       "width": 768,
-                      "height": 266,
+                      "height": 339,
                       "customInputs": [],
                       "customOutputs": [],
                       "style": {
@@ -48722,6 +48731,28 @@
                             }
                           ],
                           "layout": "static"
+                        },
+                        {
+                          "objID": "781928a0-77ae-4a8f-a957-67eaffaa15af",
+                          "type": "MultilineText",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 72,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"If the rear panel terminals are used, currents over 8 A may permanently damage the connectors.\"",
+                          "visible": "coupling_is_parallel",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "359b61f2-8791-4ee0-8e5d-4119fd312f81",
+                            "useStyle": "ui_text_warning",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 16"
+                          },
+                          "timeline": [],
+                          "eventHandlers": []
                         }
                       ],
                       "layout": "vertical",
@@ -48807,6 +48838,7 @@
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "tracking_channels",
+                          "visible": "tracking_channel_count > 1",
                           "style": {
                             "isStateStyle": false,
                             "objID": "f01218b0-bfd4-4ae2-bb37-bc93e0d30f84",
@@ -48897,6 +48929,29 @@
                           "listType": "vertical",
                           "gap": 0,
                           "fitToContent": "height"
+                        },
+                        {
+                          "objID": "adf88a5e-1449-45e9-ba3b-5c74d59e092d",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 56,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"Tracking needs at least two power channels.\"",
+                          "visible": "tracking_channel_count < 2",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "9745bdae-431b-40f5-a17f-9501fe7fd8d3",
+                            "useStyle": "ui_body_muted",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 16"
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none"
                         }
                       ],
                       "layout": "vertical",
@@ -48921,6 +48976,7 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"Set switches the outputs off, tracked channels get the lowest settings.\"",
+                  "visible": "tracking_channel_count > 1",
                   "style": {
                     "isStateStyle": false,
                     "objID": "db12cdfc-f55f-4cf0-8e13-567bac0cf84e",

@@ -67,6 +67,9 @@ bool isSlotCoupled(int slotIndex);
 // the coupling of this type can't be made without a power module in the slot
 bool isSlotNeeded(Type type, int slotIndex);
 
+// the outputs are connected in parallel
+bool isParallel(Type type);
+
 // The coupling can be made now: 0 or the SCPI error. Checks everything before
 // anything changes: the board has the relays, the slots that the relays connect
 // have power modules that are OK and support the type.

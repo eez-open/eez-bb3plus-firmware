@@ -198,6 +198,15 @@ void data_coupling_description(DataOperationEnum operation, const WidgetCursor &
     }
 }
 
+// the coupling of the page is a parallel one: the page shows the current limit
+// of the rear panel terminals
+void data_coupling_is_parallel(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto page = getTrackingPage();
+    if (page && operation == DATA_OPERATION_GET) {
+        value = coupling::isParallel((coupling::Type)page->couplingType);
+    }
+}
+
 // a power channel of the module of the slot (the slot context of the module
 // pages) is tracked: the module pages show the tracking icon
 void data_channel_tracked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
