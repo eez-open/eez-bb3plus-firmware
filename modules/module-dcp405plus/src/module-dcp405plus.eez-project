@@ -3324,7 +3324,6 @@
                               "height": 1,
                               "customInputs": [],
                               "customOutputs": [],
-                              "visible": "channel_was_on",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "2afb129e-9a58-4f52-b678-c4accedc2a49",
@@ -5348,7 +5347,6 @@
                                   "height": 1,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "visible": "channel_was_on",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "ce80bbf3-4367-4b55-b2a0-81fd18ca1fc7",
@@ -5559,7 +5557,6 @@
                                   "height": 1,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "visible": "channel_was_on",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "59b924eb-9774-416e-8b83-97d4063039bf",
@@ -5770,7 +5767,6 @@
                                   "height": 1,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "visible": "channel_was_on",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "069ad471-350e-4c1f-808f-97d733e569d8",
@@ -5981,7 +5977,6 @@
                                   "height": 1,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "visible": "channel_was_on",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "b2d5d915-b8c4-42f8-8176-37d54ac10055",
@@ -6015,7 +6010,6 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"\\u0085\"",
-                  "visible": "channel_was_on",
                   "resizing": {
                     "pinToEdge": 10,
                     "fixSize": 3
@@ -9561,7 +9555,6 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"\\u0085\"",
-                  "visible": "channel_was_on",
                   "resizing": {
                     "pinToEdge": 2,
                     "fixSize": 3
@@ -13608,7 +13601,6 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"\\u0085\"",
-                  "visible": "channel_was_on",
                   "resizing": {
                     "pinToEdge": 6,
                     "fixSize": 3

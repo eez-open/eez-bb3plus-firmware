@@ -831,15 +831,6 @@
         "native": true
       },
       {
-        "objID": "c2a6bc65-4a13-c0e6-c1b4-db2adc3db5b3",
-        "id": 24,
-        "name": "channel_protection_status",
-        "tags": "protection",
-        "type": "boolean",
-        "defaultValue": "1",
-        "native": true
-      },
-      {
         "objID": "2b8f0c6b-85d0-4843-98ef-866e80c7f91a",
         "id": 27,
         "name": "ocp_picture",
@@ -871,7 +862,7 @@
       },
       {
         "objID": "3b1c7e37-d63c-441b-afa2-4c662d6e81fb",
-        "id": 30,
+        "id": 24,
         "name": "opp_picture",
         "tags": "protection",
         "description": "How the overpower protection turns the output off (Canvas, 342 x 240). The measured value has the color of the style of the widget.",
@@ -881,7 +872,7 @@
       },
       {
         "objID": "31871ffb-0b11-476e-9b85-6a32f331318c",
-        "id": 31,
+        "id": 23,
         "name": "otp_picture",
         "tags": "protection",
         "description": "How the overtemperature protection turns the output off (Canvas, 342 x 240). The measured value has the color of the style of the widget.",
@@ -1095,16 +1086,6 @@
         "name": "channel_tracked",
         "tags": "power-channel, tracking",
         "description": "A power channel of the module in the slot is tracked (OUTPut:TRACk): the module pages show the tracking icon (Icons_Ui24 \"T\").",
-        "type": "boolean",
-        "defaultValue": "0",
-        "native": true
-      },
-      {
-        "objID": "fc85f01e-4cf2-4adf-acd2-f1635455fc0a",
-        "id": 23,
-        "name": "channel_was_on",
-        "tags": "history, power-channel",
-        "description": "The output of a power channel of the module in the slot was on at least once since BB3+ was started: the module pages show the button that opens its history (show_module_history).",
         "type": "boolean",
         "defaultValue": "0",
         "native": true

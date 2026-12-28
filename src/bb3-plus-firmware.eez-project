@@ -5494,25 +5494,6 @@
         ]
       },
       {
-        "objID": "f2bbaff4-c2c5-ee35-42df-5c08fe2ba2c1",
-        "name": "Channel_protection_status",
-        "tags": "protection",
-        "members": [
-          {
-            "objID": "4e3e5335-1270-a021-72d8-5cf0e2adf6f5",
-            "name": "Off",
-            "automaticValue": false,
-            "specificValue": 0
-          },
-          {
-            "objID": "92950858-35c3-d2b5-c09a-21b52dda1fa3",
-            "name": "On",
-            "automaticValue": false,
-            "specificValue": 1
-          }
-        ]
-      },
-      {
         "objID": "70bbf165-9b57-15c4-aa51-9d8d604f69d7",
         "name": "Channel_protection_ovp_state",
         "tags": "protection",

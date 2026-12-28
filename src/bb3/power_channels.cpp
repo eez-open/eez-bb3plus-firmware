@@ -93,8 +93,6 @@ static std::atomic<float> g_temperature[CH_MAX];
 static std::atomic<uint32_t> g_temperatureTime[CH_MAX];
 static std::atomic<bool> g_hasTemperature[CH_MAX];
 
-// the output was on at least once since BB3+ was started
-static std::atomic<bool> g_wasOutputOn[CH_MAX];
 // the output in the last status (addToHistory)
 static bool g_outputOn[CH_MAX];
 
@@ -142,7 +140,6 @@ static void moveChannel(int from, int to) {
     g_temperature[to] = g_temperature[from].load();
     g_temperatureTime[to] = g_temperatureTime[from].load();
     g_hasTemperature[to] = g_hasTemperature[from].load();
-    g_wasOutputOn[to] = g_wasOutputOn[from].load();
     g_outputOn[to] = g_outputOn[from];
     g_listExitStandby[to] = g_listExitStandby[from];
     list::moveChannelList(from, to);
@@ -183,7 +180,6 @@ bool onChannelCreated(ModuleChannel *channel) {
     g_highTemperature[powerChannelIndex] = {};
     g_temperature[powerChannelIndex] = NAN;
     g_hasTemperature[powerChannelIndex] = false;
-    g_wasOutputOn[powerChannelIndex] = false;
     g_outputOn[powerChannelIndex] = false;
     g_listExitStandby[powerChannelIndex] = false;
     CH_NUM = oldNum + 1;
@@ -268,9 +264,6 @@ static void addToHistory(ModuleChannel *channel, int powerChannelIndex, uint16_t
     // switched off since the last status: if it was off then, it was on in
     // between (e.g. a protection tripped at once)
     bool switchedOff = !on && (wasOn || (operEvent & BB3_OPER_OE_OFF));
-    if (on || switchedOff) {
-        g_wasOutputOn[powerChannelIndex] = true;
-    }
     if (!wasOn && (on || switchedOff)) {
         history::addEvent(history::EVENT_OUTPUT_ON, slotIndex, channelIndex);
     }
@@ -601,26 +594,6 @@ bool isOutputEnabled(int powerChannelIndex) {
 bool isTripped(int powerChannelIndex) {
     auto powerChannel = get(powerChannelIndex);
     return powerChannel && isTripped(powerChannel);
-}
-
-bool isModuleTripped(int slotIndex) {
-    for (int i = 0; i < CH_NUM; i++) {
-        auto powerChannel = get(i);
-        if (powerChannel && powerChannel->channelAddress.slotIndex == slotIndex && isTripped(powerChannel)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool wasModuleOutputOn(int slotIndex) {
-    for (int i = 0; i < CH_NUM; i++) {
-        auto powerChannel = get(i);
-        if (powerChannel && powerChannel->channelAddress.slotIndex == slotIndex && g_wasOutputOn[i]) {
-            return true;
-        }
-    }
-    return false;
 }
 
 int outputEnable(int powerChannelIndex, bool enable, bool byUser, int *errorPowerChannelIndex) {

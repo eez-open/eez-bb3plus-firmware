@@ -30,7 +30,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { assertNear, configValue, test } from "../lib/bb3test.mjs";
 import { readRecording } from "../lib/dlog.mjs";
 import {
-    PAGE, USER_SWITCH_1, USER_SWITCH_2, activePage, drag, openHistory, touch, touchWindow, waitForGui,
+    PAGE, USER_SWITCH_1, USER_SWITCH_2, activePage, drag, openHistory, showAllOnMainPage, touch, touchWindow, waitForGui,
     waitForNoToast, waitForPage, waitForToast
 } from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
@@ -67,7 +67,7 @@ const KEYPAD_OK = [678, 422];
 const TOAST_BUTTON = [399, 160];
 const YES = [576, 306];
 // the button of the history in the first two columns of the main page (slot_view_vert of the
-// DCP405+), a part of the output area until the output was on
+// DCP405+)
 const SLOT_HISTORY = [[230, 314], [494, 314]];
 
 const PIXELS_PER_DIVISION = 80;
@@ -333,10 +333,7 @@ test("history page: opened from a slot view it has its own view", {
         await waitForNoToast(bb3);
     }
 
-    // no button yet: the tap turns the output on
-    await touch(bb3, SLOT_HISTORY[0]);
-    assert.equal(await activePage(bb3), mainPage);
-    assert.equal(await bb3.query("OUTP? (@101)"), "1");
+    await bb3.write("OUTP ON,(@101)");
     await sleep(2000);
 
     // the history opened from the settings stays open there
@@ -370,7 +367,7 @@ test("history page: opened from a slot view it has its own view", {
     await waitForPage(bb3, page => page === mainPage, "the main page");
     assert.equal(await bb3.query("OUTP? (@101)"), "1");
 
-    // the button stays when the output is off again; the traces and the time are the last ones of the module
+    // the output is off again; the traces and the time are the last ones of the module
     await bb3.write("OUTP OFF,(@101)");
     await sleep(500);
     await openFromSlot(1);
@@ -382,14 +379,12 @@ test("history page: opened from a slot view it has its own view", {
     assert.equal(await bb3.query("OUTP? (@101)"), "0");
 
     // the other module has its own, the first time U, I and P
-    await touch(bb3, SLOT_HISTORY[1]);
-    assert.equal(await bb3.query("OUTP? (@201)"), "1");
-    await sleep(2000);
     await openFromSlot(2);
     assertNear(await shownTime(), 20, { abs: 0.1 });
     await checkTraces(2, 3);
     await touch(bb3, BACK);
     await waitForPage(bb3, page => page === mainPage, "the main page");
+    assert.equal(await bb3.query("OUTP? (@201)"), "0");
 
     await sleep(2000);
     assert.equal(savedView(), saved);
@@ -753,6 +748,26 @@ test("history page: the line of the samples ends while the output is off", {
     assert.deepEqual(await bb3.errors(), []);
 });
 
+for (const { name, layout, button } of [
+    { name: "column", layout: 0, button: SLOT_HISTORY[0] },
+    { name: "row", layout: 2, button: [568, 112] },
+    { name: "max", layout: 4, button: [742, 84] }
+]) {
+    test(`history button: in the ${name} view also before the output was on`, {
+        slots: { 1: "dcp405plus" }, simOnly: true,
+        beforeStart: showAllOnMainPage(`layout=${layout}`)
+    }, async bb3 => {
+        await waitForGui(bb3);
+        const mainPage = await activePage(bb3);
+        await touch(bb3, button);
+        await waitForPage(bb3, page => page === PAGE.HISTORY, "the history page");
+        await touch(bb3, BACK);
+        await waitForPage(bb3, page => page === mainPage, "the main page");
+        assert.equal(await bb3.query("OUTP? (@101)"), "0");
+        assert.deepEqual(await bb3.errors(), []);
+    });
+}
+
 // In a frame of the zoom the page is smaller than the display and is drawn over the main page: the
 // left edge is as on the main page, not moved and not mixed with the page, where the bar is it is not.
 test("history page: from a slot view it zooms in, and out when it is closed", {
@@ -761,10 +776,6 @@ test("history page: from a slot view it zooms in, and out when it is closed", {
 }, async bb3 => {
     await waitForGui(bb3);
     const mainPage = await activePage(bb3);
-    await touch(bb3, SLOT_HISTORY[0]);
-    await sleep(1000);
-    await bb3.write("OUTP OFF,(@101)");
-    await sleep(1000);
 
     const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
     try {

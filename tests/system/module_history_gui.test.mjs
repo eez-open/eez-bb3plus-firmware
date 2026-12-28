@@ -69,7 +69,7 @@ const isAnalysis = page => page === PAGE.ANALYSIS;
 const mainSettings = bb3 => fs.readFileSync(path.join(bb3.sim.stateDir, "storage", "config.txt"), "utf8")
     .match(/^\[(history_(view|trace|scale)|analysis)[^[]*/gm)?.join("");
 
-// The button is shown when the output was on.
+// The history has something to show.
 async function outputsOn(bb3) {
     for (const command of ["INST:SEL CH1", "VOLT 5", "CURR 1", "INST:SEL CH2", "VOLT 5", "CURR 1", "OUTP ON,(@101,201)"]) {
         await bb3.write(command);

@@ -202,26 +202,6 @@ void data_slot_title_short(DataOperationEnum operation, const WidgetCursor &widg
     }
 }
 
-// A power channel of the module is tripped: the Select widget of slot_row_view
-// (its children in this order).
-enum ProtectionStatus {
-    PROTECTION_STATUS_NOT_TRIPPED,
-    PROTECTION_STATUS_TRIPPED
-};
-
-void data_channel_protection_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = power_channels::isModuleTripped(hmi::g_selectedSlotIndex) ? PROTECTION_STATUS_TRIPPED : PROTECTION_STATUS_NOT_TRIPPED;
-    }
-}
-
-// the slot views show the button of the history of the module
-void data_channel_was_on(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = power_channels::wasModuleOutputOn(hmi::g_selectedSlotIndex);
-    }
-}
-
 // the label of a power channel that is off (the slot view of the DCP405+ module)
 void data_channel_off_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
