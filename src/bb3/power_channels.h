@@ -143,9 +143,12 @@ bool wasModuleOutputOn(int slotIndex);
 /// OUTPut of the channel (applied on the next sync), returns 0 or the
 /// SCPI error (always 0 from the control thread, the command is sent later).
 /// byUser: the user switches it (ScpiClient::userCommand: the follower of a
-/// pair refuses it, a tracked channel switches the tracked channels), else
-/// BB3+ itself (e.g. the outputs off of a protection).
-int outputEnable(int powerChannelIndex, bool enable, bool byUser = false);
+/// pair refuses it, a tracked channel switches the tracked channels, one of the
+/// split rails both), else
+/// BB3+ itself (e.g. the outputs off of a protection). errorPowerChannelIndex is
+/// set to the channel that refused it, if it is another one than
+/// powerChannelIndex.
+int outputEnable(int powerChannelIndex, bool enable, bool byUser = false, int *errorPowerChannelIndex = nullptr);
 
 /// Trigger modes of the voltage and the current, from the module
 /// ({VOLTage|CURRent}:MODE?), BB3_TRIGGER_MODE_FIXED if it can't be read. Not from

@@ -129,6 +129,11 @@ int getFieldPowerChannel(Module *module, int fieldIndex, bb3_tracking_role_t &ro
     return power_channels::getPowerChannelIndex(ChannelAddress(module->slotIndex, meta->channel));
 }
 
+Value getRoleFieldValue(int powerChannelIndex, bb3_tracking_role_t role) {
+    RoleField roleField;
+    return findRoleField(powerChannelIndex, role, roleField) ? roleField.module->getModuleField(roleField.fieldIndex) : Value();
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // Entering the group
 

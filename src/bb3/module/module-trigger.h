@@ -35,7 +35,8 @@ int initiateModules(bool &armed, int &errorPowerChannelIndex);
 
 /// *TRG to the initiated modules: they start together, at one sync
 /// pulse. Their state is polled while they run (and the lists fed,
-/// power_channels::runLists).
+/// power_channels::runLists). With split rails of which only one is
+/// initiated, the output of the other one switches at that pulse too.
 void triggerModules();
 
 /// ABORt to all the modules.

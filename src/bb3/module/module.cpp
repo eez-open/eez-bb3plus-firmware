@@ -2450,9 +2450,9 @@ Value getModuleField(uint32_t moduleFieldId) {
 void setModuleField(uint32_t moduleFieldId, const Value &sourceValue) {
     int fieldIndex;
     Module *module = decodeModuleFieldId(moduleFieldId, fieldIndex);
-    // a field of a coupled pair can be refused, a field of a tracked power
-    // channel goes to the whole group
-    if (module && coupling::onSetModuleField(module, fieldIndex) && tracking::onSetModuleField(module, fieldIndex, sourceValue)) {
+    // a field of a coupled pair can be refused, the output of split rails is
+    // switched there, a field of a tracked power channel goes to the whole group
+    if (module && coupling::onSetModuleField(module, fieldIndex, sourceValue) && tracking::onSetModuleField(module, fieldIndex, sourceValue)) {
         module->setModuleField(fieldIndex, sourceValue);
     }
 }

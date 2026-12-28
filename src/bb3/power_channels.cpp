@@ -623,27 +623,27 @@ bool wasModuleOutputOn(int slotIndex) {
     return false;
 }
 
-int outputEnable(int powerChannelIndex, bool enable, bool byUser) {
+int outputEnable(int powerChannelIndex, bool enable, bool byUser, int *errorPowerChannelIndex) {
     auto powerChannel = get(powerChannelIndex);
     if (!powerChannel) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
 
     ChannelAddress channelAddress = powerChannel->channelAddress;
-    auto send = [channelAddress, enable, byUser] {
+    auto send = [channelAddress, enable, byUser](int *errorPowerChannelIndex) {
         ScpiClient scpi(channelAddress);
-        return byUser ? scpi.userCommand("OUTP", { enable }) : scpi.command("OUTP", { enable });
+        return byUser ? scpi.userCommand("OUTP", { enable }, errorPowerChannelIndex) : scpi.command("OUTP", { enable });
     };
     if (isControlThread()) {
         Module *module = getModule(channelAddress.slotIndex);
         if (module) {
             module->client.post([send] {
-                send();
+                send(nullptr);
             });
         }
         return 0;
     }
-    return send();
+    return send(errorPowerChannelIndex);
 }
 
 // The SCPI client of the power channel. For an invalid index one without a

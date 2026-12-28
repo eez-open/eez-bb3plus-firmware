@@ -153,14 +153,16 @@ public:
     // coupled pair returns 312 (e.g. a setting of the follower), one refused
     // while tracked 313, and a tracking group command for a tracked power
     // channel goes to all the tracked power channels whose module has it as a
-    // group command. If the group has modules of different types, a number
+    // group command. The output of one of the split rails switches both, or none
+    // if one refuses it. If the group has modules of different types, a number
     // argument is checked against the range of every channel first (the
     // query of the command with MIN and MAX) and refused with -222 before
     // anything is sent, MIN and MAX are the values all of them take. Then this
     // channel first (nothing else is sent if it fails), the others even if
-    // one fails, the first error is returned. Internal changes (e.g. the
-    // outputs off of a protection, a profile recall) use command.
-    int userCommand(const char *header, std::initializer_list<ScpiArg> args = {}) const;
+    // one fails, the first error is returned, errorPowerChannelIndex is set to
+    // the channel that refused it, not changed if it is the addressed one. Internal
+    // changes (e.g. the outputs off of a protection, a profile recall) use command.
+    int userCommand(const char *header, std::initializer_list<ScpiArg> args = {}, int *errorPowerChannelIndex = nullptr) const;
 
     int query(const char *header, std::initializer_list<ScpiArg> args, ScpiResult &result) const;
     int query(const char *header, ScpiResult &result) const {

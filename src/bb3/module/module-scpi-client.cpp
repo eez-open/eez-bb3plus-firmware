@@ -529,15 +529,10 @@ int ScpiClient::command(const char *header, std::initializer_list<ScpiArg> args)
     return execute(header, ScpiArgs(args.begin(), args.size()), nullptr);
 }
 
-// the SCPI_COMMAND_FLAG_... of the command in the module in the slot, false
-// if the module doesn't have it
-static bool getCommandFlags(int slotIndex, const char *header, uint16_t &flags) {
+// nullptr if the module in the slot doesn't have the command
+static const ScpiCommandMetadata *getCommandMetadata(int slotIndex, const char *header) {
     int commandId = findCommand(slotIndex, header);
-    if (commandId == -1) {
-        return false;
-    }
-    flags = getSlotMetadata(slotIndex)->scpiCommands[commandId]->flags;
-    return true;
+    return commandId != -1 ? getSlotMetadata(slotIndex)->scpiCommands[commandId] : nullptr;
 }
 
 // The parameter of the command that takes the first argument (the channel
@@ -620,11 +615,12 @@ static int checkGroupRange(const char *header, const std::vector<ChannelAddress>
     return 0;
 }
 
-int ScpiClient::userCommand(const char *header, std::initializer_list<ScpiArg> args) const {
-    uint16_t flags;
-    if (!getCommandFlags(slotIndex, header, flags)) {
+int ScpiClient::userCommand(const char *header, std::initializer_list<ScpiArg> args, int *errorPowerChannelIndex) const {
+    const ScpiCommandMetadata *meta = getCommandMetadata(slotIndex, header);
+    if (!meta) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
+    uint16_t flags = meta->flags;
 
     int err = coupling::checkCommand(slotIndex, flags);
     if (err) {
@@ -632,26 +628,33 @@ int ScpiClient::userCommand(const char *header, std::initializer_list<ScpiArg> a
     }
 
     int powerChannelIndex = channelIndex >= 0 ? power_channels::getPowerChannelIndex(ChannelAddress(slotIndex, channelIndex)) : -1;
-    if ((flags & SCPI_COMMAND_FLAG_QUERY) || powerChannelIndex < 0 || !tracking::isTracked(powerChannelIndex)) {
+    if ((flags & SCPI_COMMAND_FLAG_QUERY) || powerChannelIndex < 0) {
         return command(header, args);
     }
-    if (flags & SCPI_COMMAND_FLAG_TRACKING_REFUSED) {
+    if ((flags & SCPI_COMMAND_FLAG_TRACKING_REFUSED) && tracking::isTracked(powerChannelIndex)) {
         return SCPI_ERROR_EXECUTE_ERROR_IN_TRACKING_MODE;
     }
-    if (!(flags & SCPI_COMMAND_FLAG_TRACKING_GROUP)) {
+
+    // both split rails, the tracking group
+    const char *pattern = (const char *)meta->pattern;
+    uint32_t powerChannels = coupling::addSplitRailsChannels(pattern, 1u << powerChannelIndex);
+    if ((flags & SCPI_COMMAND_FLAG_TRACKING_GROUP) && (powerChannels & tracking::getGroup())) {
+        powerChannels = coupling::addSplitRailsChannels(pattern, powerChannels | tracking::getGroup());
+    }
+    if (powerChannels == 1u << powerChannelIndex) {
         return command(header, args);
     }
 
-    // this channel first, then the other channels of the group whose module
-    // has it as a group command
+    // this channel first, then the other channels whose module has it as a
+    // group command
     std::vector<ChannelAddress> targets{ ChannelAddress(slotIndex, channelIndex) };
     for (int i = 0; i < CH_NUM; i++) {
-        if (i == powerChannelIndex || !tracking::isTracked(i)) {
+        if (i == powerChannelIndex || !(powerChannels & (1u << i))) {
             continue;
         }
         ChannelAddress channelAddress = power_channels::getChannelAddress(i);
-        uint16_t otherFlags;
-        if (getCommandFlags(channelAddress.slotIndex, header, otherFlags) && (otherFlags & SCPI_COMMAND_FLAG_TRACKING_GROUP)) {
+        const ScpiCommandMetadata *otherMeta = getCommandMetadata(channelAddress.slotIndex, header);
+        if (otherMeta && (otherMeta->flags & SCPI_COMMAND_FLAG_TRACKING_GROUP)) {
             targets.push_back(channelAddress);
         }
     }
@@ -662,8 +665,15 @@ int ScpiClient::userCommand(const char *header, std::initializer_list<ScpiArg> a
         return err;
     }
 
+    coupling::SplitRailsSwitch splitRailsSwitch(pattern, powerChannels);
+
     for (size_t i = 0; i < targets.size(); i++) {
         int targetErr = ScpiClient(targets[i]).execute(header, groupArgs, nullptr);
+        int targetPowerChannelIndex = power_channels::getPowerChannelIndex(targets[i]);
+        splitRailsSwitch.onSent(1u << targetPowerChannelIndex, !targetErr);
+        if (targetErr && !err && errorPowerChannelIndex) {
+            *errorPowerChannelIndex = targetPowerChannelIndex;
+        }
         if (targetErr && i == 0) {
             return targetErr;
         }

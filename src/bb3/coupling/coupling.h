@@ -20,6 +20,8 @@
 
 #include <stdint.h>
 
+#include <mutex>
+
 #include <bb3/module/module.h>
 
 // Coupling (INSTrument:COUPle:TRACking): the relays of the mainboard connect
@@ -35,8 +37,17 @@
 //    apply a change at the same pulse
 //
 // The modules declare the types they support in their metadata
-// (BB3_COUPLING_FLAG_...). The channels stay independent in common ground
-// and split rails.
+// (BB3_COUPLING_FLAG_...). The channels stay independent in common ground. In
+// split rails they have their own settings, but the outputs are both on or both
+// off: a load with a +/- supply must not get only one of them.
+//
+//  - OUTPut[:STATe] for one of them, from any source, goes to both, at one sync
+//    pulse. If one is refused (e.g. a tripped protection), both are off
+//    (addSplitRailsChannels, SplitRailsSwitch)
+//  - a run that the trigger starts in one of them switches the other one at the
+//    same pulse (modules::triggerModules)
+//  - an output that its module switches off (a protection, the end of a list, an
+//    abort) takes the other one with it (tick)
 //
 // The switching is a state machine in the control thread (tick): BB3+ sends
 // the modules their coupling role (BB3_RECORD_TAG_COUPLING), each module
@@ -69,6 +80,38 @@ bool isSlotNeeded(Type type, int slotIndex);
 
 // the outputs are connected in parallel
 bool isParallel(Type type);
+
+// The power channels of the split rails in effect, bit n - 1 for CHn, 0 if there
+// are none.
+uint32_t getSplitRailsChannels();
+
+// The power channels that a command with this pattern goes to when it is sent to
+// powerChannels: OUTPut[:STATe] for one of the split rails goes to both.
+uint32_t addSplitRailsChannels(const char *commandPattern, uint32_t powerChannels);
+
+// While it is held, nothing else switches the outputs of split rails and they are not
+// checked (tick), so they can be different for a moment. Not in the control thread.
+std::unique_lock<std::recursive_mutex> lockSplitRails();
+
+// Exists while a command with this pattern is sent to powerChannels, the ones
+// that addSplitRailsChannels gave. Switches both split rails at one sync pulse: when it
+// ends after only one of them took the command, both are switched off, at that same
+// pulse. Does nothing for another command or other channels. Not in the control
+// thread.
+class SplitRailsSwitch {
+public:
+    SplitRailsSwitch(const char *commandPattern, uint32_t powerChannels);
+    ~SplitRailsSwitch();
+
+    // the command was sent to these channels
+    void onSent(uint32_t powerChannels, bool isSucceeded);
+
+private:
+    uint32_t splitRailsChannels = 0;
+    uint32_t sentChannels = 0;
+    uint32_t succeededChannels = 0;
+    std::unique_lock<std::recursive_mutex> lock;
+};
 
 // The coupling can be made now: 0 or the SCPI error. Checks everything before
 // anything changes: the board has the relays, the slots that the relays connect
@@ -135,8 +178,9 @@ int checkCommand(int slotIndex, uint16_t commandFlags);
 int checkCalibration(int slotIndex);
 
 // A module page sets the field: false if it is refused (the error is shown),
-// by the same rules, with the tracking roles of the fields.
-bool onSetModuleField(Module *module, int fieldIndex);
+// by the same rules, with the tracking roles of the fields, or if it is the output
+// of split rails, which is switched here, with the other one.
+bool onSetModuleField(Module *module, int fieldIndex, const Value &value);
 
 } // namespace coupling
 } // namespace eez

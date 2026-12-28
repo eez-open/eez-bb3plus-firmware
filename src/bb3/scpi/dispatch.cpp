@@ -69,8 +69,9 @@ struct Target {
     std::vector<uint8_t> channels; // channel list addressing only
     // channel list parameter not given, channels is the selected channel
     bool channelsFromSelection;
-    // a power channel of the tracking group of an addressed channel
-    bool addedByTracking = false;
+    // a power channel of the tracking group of an addressed channel, or the other
+    // one of split rails
+    bool isAdded = false;
 };
 
 // The number parameter of a command is replaced with this value (the MIN or
@@ -801,13 +802,14 @@ uint32_t getTargetPowerChannels(const Target &target) {
 }
 
 // A command that changes a tracked power channel: refused (313) or the other
-// channels of the group are added to the targets (groupAdded). Returns false
-// on error (it is pushed).
-bool applyTracking(scpi_t *context, const ScpiRegistryEntry &entry, std::vector<Target> &targets, bool &groupAdded) {
+// channels of the group are added to the targets (groupAdded). The command that
+// switches one of the split rails: the other one is added. Returns false on error
+// (it is pushed).
+bool addGroupTargets(scpi_t *context, const ScpiRegistryEntry &entry, std::vector<Target> &targets, bool &groupAdded) {
     groupAdded = false;
 
     uint32_t group = tracking::getGroup();
-    if (group == 0) {
+    if (group == 0 && coupling::getSplitRailsChannels() == 0) {
         return true;
     }
 
@@ -834,7 +836,11 @@ bool applyTracking(scpi_t *context, const ScpiRegistryEntry &entry, std::vector<
         }
     }
 
-    if (!trackGroup) {
+    uint32_t powerChannels = coupling::addSplitRailsChannels(entry.pattern, addressed);
+    if (trackGroup || (powerChannels != addressed && (powerChannels & group))) {
+        powerChannels = coupling::addSplitRailsChannels(entry.pattern, powerChannels | group);
+    }
+    if (powerChannels == addressed) {
         return true;
     }
 
@@ -843,7 +849,7 @@ bool applyTracking(scpi_t *context, const ScpiRegistryEntry &entry, std::vector<
     for (int i = 0; i < CH_NUM; i++) {
         int slotIndex;
         int channelIndex;
-        if ((group & (1u << i)) && !(addressed & (1u << i)) && power_channels::getChannelAddress(i, slotIndex, channelIndex)) {
+        if ((powerChannels & (1u << i)) && !(addressed & (1u << i)) && power_channels::getChannelAddress(i, slotIndex, channelIndex)) {
             Target target;
             target.slotIndex = slotIndex;
             if (isChannelList) {
@@ -854,7 +860,7 @@ bool applyTracking(scpi_t *context, const ScpiRegistryEntry &entry, std::vector<
                 target.localChannel = (uint8_t)channelIndex;
                 target.channelsFromSelection = false;
             }
-            target.addedByTracking = true;
+            target.isAdded = true;
             targets.push_back(target);
             groupAdded = true;
         }
@@ -1056,9 +1062,10 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
         }
     }
 
-    // a command for a tracked power channel goes to the whole group
-    bool trackingGroupAdded = false;
-    if (!applyTracking(context, *entry, targets, trackingGroupAdded)) {
+    // a command for a tracked power channel goes to the whole group, the output
+    // state of one of the split rails to both
+    bool groupAdded = false;
+    if (!addGroupTargets(context, *entry, targets, groupAdded)) {
         return SCPI_RES_ERR;
     }
 
@@ -1068,7 +1075,7 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
     for (size_t i = 0; i < targets.size();) {
         const Target &target = targets[i];
         const ScpiModuleProvider *provider = findProvider(context, *entry, target.slotIndex);
-        if (target.addedByTracking) {
+        if (target.isAdded) {
             // left out if its module has no such tracked setting
             if (!provider || !(provider->meta->flags & modules::SCPI_COMMAND_FLAG_TRACKING_GROUP)) {
                 targets.erase(targets.begin() + i);
@@ -1107,7 +1114,7 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
     // the number is checked against the range of every channel of the tracking
     // group before anything is sent
     NumberOverride numberOverride;
-    if (trackingGroupAdded) {
+    if (groupAdded) {
         start.restore(context);
         if (!checkTrackingRange(context, targets, providers, transports, numberOverride)) {
             return SCPI_RES_ERR;
@@ -1135,10 +1142,15 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
                 addPendingSyncs(context, slots);
             }
         }
-    } syncGroup(context, (providers[0]->meta->flags & modules::SCPI_COMMAND_FLAG_APPLY_ON_SYNC) != 0 || trackingGroupAdded);
+    } syncGroup(context, (providers[0]->meta->flags & modules::SCPI_COMMAND_FLAG_APPLY_ON_SYNC) != 0 || groupAdded);
+    uint32_t powerChannels = 0;
     for (const auto &target : targets) {
         syncGroup.slots[target.slotIndex] = true;
+        powerChannels |= getTargetPowerChannels(target);
     }
+
+    // ends before the sync group: the outputs it switches off are in the same sync
+    coupling::SplitRailsSwitch splitRailsSwitch(entry->pattern, powerChannels);
 
     for (size_t i = 0; i < targets.size(); i++) {
         const ScpiModuleProvider &provider = *providers[i];
@@ -1172,6 +1184,7 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
             record.write();
         }
         if (result != ModuleScpiTransport::RESULT_OK) {
+            splitRailsSwitch.onSent(getTargetPowerChannels(targets[i]), false);
             if (result == ModuleScpiTransport::RESULT_TOO_LARGE) {
                 SCPI_ErrorPush(context, SCPI_ERROR_TOO_MUCH_DATA);
             } else if (result == ModuleScpiTransport::RESULT_TIMEOUT) {
@@ -1183,9 +1196,11 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        if (!decodeResponse(context, provider, targets[i], response, numValues)) {
+        bool isSucceeded = decodeResponse(context, provider, targets[i], response, numValues);
+        if (!isSucceeded) {
             ok = false;
         }
+        splitRailsSwitch.onSent(getTargetPowerChannels(targets[i]), isSucceeded);
 
         // BB3+ refreshes what it keeps from the module
         if (!(provider.meta->flags & modules::SCPI_COMMAND_FLAG_QUERY)) {

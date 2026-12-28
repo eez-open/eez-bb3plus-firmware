@@ -22,6 +22,7 @@
 
 #include <bb3-protocol.h>
 
+#include <bb3/coupling/coupling.h>
 #include <bb3/power_channels.h>
 
 #include "module.h"
@@ -32,6 +33,37 @@ namespace eez {
 namespace modules {
 
 static const uint32_t SYNC_TIMEOUT_MS = 200;
+
+// Split rails, only one of them waits for the trigger: the power channel of the
+// other one, which triggerModules switches together with the start of the run, -1 if
+// none, and the output state that the run starts with.
+static int g_switchedPowerChannelIndex;
+static bool g_isSwitchedOn;
+
+static void initiateSplitRails() {
+    g_switchedPowerChannelIndex = -1;
+
+    uint32_t channels = coupling::getSplitRailsChannels();
+    int armedPowerChannelIndex = -1;
+    int otherPowerChannelIndex = -1;
+    for (int i = 0; i < CH_NUM; i++) {
+        if (channels & (1u << i)) {
+            Module *module = getModule(power_channels::getChannelAddress(i).slotIndex);
+            if (module && module->client.triggerArmed) {
+                armedPowerChannelIndex = i;
+            } else {
+                otherPowerChannelIndex = i;
+            }
+        }
+    }
+
+    int isOn;
+    if (armedPowerChannelIndex >= 0 && otherPowerChannelIndex >= 0 &&
+        !ScpiClient(power_channels::getChannelAddress(armedPowerChannelIndex)).queryInt("OUTP:TRIG?", isOn)) {
+        g_switchedPowerChannelIndex = otherPowerChannelIndex;
+        g_isSwitchedOn = isOn != 0;
+    }
+}
 
 int initiateModules(bool &armed, int &errorPowerChannelIndex) {
     armed = false;
@@ -69,14 +101,25 @@ int initiateModules(bool &armed, int &errorPowerChannelIndex) {
         }
     }
 
+    initiateSplitRails();
+
     return 0;
 }
 
 void triggerModules() {
+    // until the pulse only one output of split rails can be switched
+    auto splitRailsLock = coupling::lockSplitRails();
+
     // one sync for all of them, they start at its pulse (*TRG is "apply
     // on sync", the group joins them)
     beginSyncGroup();
     bool slots[NUM_SLOTS] = {};
+
+    if (g_switchedPowerChannelIndex >= 0 && (coupling::getSplitRailsChannels() & (1u << g_switchedPowerChannelIndex))) {
+        ChannelAddress channelAddress = power_channels::getChannelAddress(g_switchedPowerChannelIndex);
+        ScpiClient(channelAddress).command("OUTP", { g_isSwitchedOn });
+        slots[channelAddress.slotIndex] = true;
+    }
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         Module *module = getModule(slotIndex);

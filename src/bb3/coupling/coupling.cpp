@@ -16,6 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <string.h>
+
 #include <atomic>
 #include <chrono>
 #include <thread>
@@ -34,6 +36,7 @@
 #include <bb3/trigger.h>
 #include <bb3/module/module.h>
 #include <bb3/module/module-metadata.h>
+#include <bb3/module/module-scpi-client.h>
 #include <bb3/platform/platform.h>
 #include <bb3/scpi/regs.h>
 #include <bb3/scpi/scpi.h>
@@ -78,6 +81,18 @@ uint32_t g_handledSeq;
 Type g_switchingTo = TYPE_NONE;
 // restoreType: called when its coupling is made
 void (*g_onSwitched)() = nullptr;
+
+// Split rails: the outputs are different this long and in this many frames of both
+// modules, so it is not the time between the frame of one module and of the other
+// one after both switched
+const uint32_t OUTPUTS_DIFFERENT_MS = 5;
+const uint32_t OUTPUTS_DIFFERENT_FRAMES = 3;
+// lockSplitRails
+std::recursive_mutex g_splitRailsMutex;
+// control thread
+bool g_areOutputsDifferent;
+uint32_t g_outputsDifferentStartMs;
+uint32_t g_outputsDifferentFrames[NUM_SLOTS];
 
 uint32_t getRequiredFlag(Type type) {
     switch (type) {
@@ -300,6 +315,75 @@ void fail() {
     finish(SCPI_ERROR_HARDWARE_ERROR);
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// Split rails: the outputs are both on or both off
+
+void switchSplitRailsOff(uint32_t channels) {
+    modules::beginSyncGroup();
+    for (int i = 0; i < CH_NUM; i++) {
+        if (channels & (1u << i)) {
+            modules::ScpiClient(power_channels::getChannelAddress(i)).command("OUTP", { false });
+        }
+    }
+    const bool slots[NUM_SLOTS] = {};
+    modules::endSyncGroup(slots);
+}
+
+// An output of split rails that its module switched by itself takes the other one
+// with it. The module field of the output comes in every frame, the status is polled.
+bool isSplitRailsOutputOn(int powerChannelIndex) {
+    Value value = tracking::getRoleFieldValue(powerChannelIndex, BB3_TRACKING_ROLE_OUTPUT_ENABLE);
+    return value.getType() != VALUE_TYPE_UNDEFINED ? value.toBool() : power_channels::isOutputEnabled(powerChannelIndex);
+}
+
+void splitRailsTick() {
+    uint32_t channels = getSplitRailsChannels();
+    if (!channels) {
+        return;
+    }
+
+    bool isAnyOn = false;
+    bool isAnyOff = false;
+    bool areFramesReceived = true;
+    for (int i = 0; i < CH_NUM; i++) {
+        if (channels & (1u << i)) {
+            bool isOn = isSplitRailsOutputOn(i);
+            isAnyOn = isAnyOn || isOn;
+            isAnyOff = isAnyOff || !isOn;
+
+            int slotIndex = power_channels::getChannelAddress(i).slotIndex;
+            if (modules::getModule(slotIndex)->comm.framesReceived - g_outputsDifferentFrames[slotIndex] < OUTPUTS_DIFFERENT_FRAMES) {
+                areFramesReceived = false;
+            }
+        }
+    }
+
+    // while a command switches them they can be different
+    std::unique_lock<std::recursive_mutex> lock(g_splitRailsMutex, std::try_to_lock);
+    bool areDifferent = lock && isAnyOn && isAnyOff;
+
+    if (areDifferent && g_areOutputsDifferent) {
+        if (!areFramesReceived || millis() - g_outputsDifferentStartMs < OUTPUTS_DIFFERENT_MS) {
+            return;
+        }
+        for (int i = 0; i < CH_NUM; i++) {
+            if (channels & (1u << i)) {
+                modules::getModule(power_channels::getChannelAddress(i).slotIndex)->allOutputsOffPending = true;
+            }
+        }
+    }
+
+    // different from now on, after the outputs were switched off here too
+    g_areOutputsDifferent = areDifferent;
+    if (areDifferent) {
+        g_outputsDifferentStartMs = millis();
+        for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+            Module *module = modules::getModule(slotIndex);
+            g_outputsDifferentFrames[slotIndex] = module ? module->comm.framesReceived.load() : 0;
+        }
+    }
+}
+
 } // namespace
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -327,6 +411,64 @@ bool isSlotNeeded(Type type, int slotIndex) {
 
 bool isParallel(Type type) {
     return type == TYPE_PARALLEL || type == TYPE_PARALLEL_1_3;
+}
+
+uint32_t getSplitRailsChannels() {
+    if (getType() != TYPE_SPLIT_RAILS) {
+        return 0;
+    }
+    uint32_t channels = 0;
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        if (isSlotCoupled(slotIndex)) {
+            int powerChannelIndex = power_channels::getFirstPowerChannelIndex(slotIndex);
+            if (powerChannelIndex >= 0) {
+                channels |= 1u << powerChannelIndex;
+            }
+        }
+    }
+    return channels;
+}
+
+// both split rails if the command switches one of them, else 0
+static uint32_t getSwitchedSplitRails(const char *commandPattern, uint32_t powerChannels) {
+    if (strcmp(commandPattern, "OUTPut[:STATe]") != 0) {
+        return 0;
+    }
+    uint32_t channels = getSplitRailsChannels();
+    return powerChannels & channels ? channels : 0;
+}
+
+uint32_t addSplitRailsChannels(const char *commandPattern, uint32_t powerChannels) {
+    return powerChannels | getSwitchedSplitRails(commandPattern, powerChannels);
+}
+
+std::unique_lock<std::recursive_mutex> lockSplitRails() {
+    return std::unique_lock<std::recursive_mutex>(g_splitRailsMutex);
+}
+
+SplitRailsSwitch::SplitRailsSwitch(const char *commandPattern, uint32_t powerChannels)
+    : splitRailsChannels(getSwitchedSplitRails(commandPattern, powerChannels)) {
+    if (splitRailsChannels) {
+        lock = lockSplitRails();
+        modules::beginSyncGroup();
+    }
+}
+
+SplitRailsSwitch::~SplitRailsSwitch() {
+    if (splitRailsChannels) {
+        if (sentChannels && succeededChannels != splitRailsChannels) {
+            switchSplitRailsOff(splitRailsChannels);
+        }
+        const bool slots[NUM_SLOTS] = {};
+        modules::endSyncGroup(slots);
+    }
+}
+
+void SplitRailsSwitch::onSent(uint32_t powerChannels, bool isSucceeded) {
+    sentChannels |= powerChannels & splitRailsChannels;
+    if (isSucceeded) {
+        succeededChannels |= powerChannels & splitRailsChannels;
+    }
 }
 
 int check(Type type) {
@@ -440,6 +582,7 @@ void tick() {
 
         uint32_t seq = g_requestSeq;
         if (seq == g_handledSeq) {
+            splitRailsTick();
             return;
         }
         g_handledSeq = seq;
@@ -558,12 +701,27 @@ int checkCalibration(int slotIndex) {
     return 0;
 }
 
-bool onSetModuleField(Module *module, int fieldIndex) {
-    modules::Metadata *metadata = module->getMetadata();
-    if (!metadata || fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count || getPartnerSlot(module->slotIndex) < 0) {
+bool onSetModuleField(Module *module, int fieldIndex, const Value &value) {
+    bb3_tracking_role_t role = BB3_TRACKING_ROLE_NONE;
+    int powerChannelIndex = tracking::getFieldPowerChannel(module, fieldIndex, role);
+    if (role == BB3_TRACKING_ROLE_OUTPUT_ENABLE && powerChannelIndex >= 0) {
+        uint32_t channels = 1u << powerChannelIndex;
+        if (tracking::isTracked(powerChannelIndex)) {
+            channels |= tracking::getGroup();
+        }
+        if (channels & getSplitRailsChannels()) {
+            int errorPowerChannelIndex = powerChannelIndex;
+            int err = power_channels::outputEnable(powerChannelIndex, value.toBool(), true, &errorPowerChannelIndex);
+            if (err) {
+                gui::scpiErrorMessage((int16_t)err, errorPowerChannelIndex);
+            }
+            return false;
+        }
+    }
+
+    if (getPartnerSlot(module->slotIndex) < 0) {
         return true;
     }
-    uint8_t role = metadata->moduleFields[fieldIndex]->trackingRole;
     if (role == BB3_TRACKING_ROLE_REFUSED || role == BB3_TRACKING_ROLE_REMOTE_PROGRAMMING ||
         (role != BB3_TRACKING_ROLE_NONE && module->couplingRole == BB3_COUPLING_ROLE_FOLLOWER)) {
         gui::scpiErrorMessage(SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED, power_channels::getFirstPowerChannelIndex(module->slotIndex));

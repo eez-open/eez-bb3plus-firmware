@@ -88,5 +88,9 @@ bool onSetModuleField(Module *module, int fieldIndex, const Value &value);
 // has no role or its channel is not a power channel.
 int getFieldPowerChannel(Module *module, int fieldIndex, bb3_tracking_role_t &role);
 
+// The module field with the role of the power channel, an undefined value if its
+// module has none.
+Value getRoleFieldValue(int powerChannelIndex, bb3_tracking_role_t role);
+
 } // namespace tracking
 } // namespace eez

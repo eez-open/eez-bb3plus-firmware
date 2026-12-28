@@ -67,6 +67,13 @@ const int POSITIVE_Y = 72;
 const int NEGATIVE_Y = 140;
 const int MIDDLE_Y = (POSITIVE_Y + NEGATIVE_Y) / 2;
 
+// the label of a terminal: at its left, on the inner side of its wire
+const int LABEL_RIGHT_X = TERMINAL_X - TERMINAL_RADIUS - 2;
+const int LABEL_HEIGHT = 20;
+const int LABEL_DISTANCE = 4;
+// moves a label away from a junction
+const int LABEL_JUNCTION_OFFSET = 4;
+
 // the wires around the card of slot 2
 const int ABOVE_CARDS_Y = 5;
 const int BELOW_CARDS_Y = PICTURE_HEIGHT - 5;
@@ -79,6 +86,7 @@ const float QUARTER_TURN = 1.5707963f;
 
 const uint16_t WIRE_COLOR = COLOR_ID_FG_MUTED;
 const uint16_t COUPLING_COLOR = COLOR_ID_FOCUS;
+const uint16_t LABEL_COLOR = COLOR_ID_FG;
 const uint16_t DISABLED_COLOR = COLOR_ID_FG_DISABLED;
 
 struct Point {
@@ -179,6 +187,12 @@ private:
             { terminalX(SLOT_2) - TERMINAL_RADIUS, POSITIVE_Y }
         });
         drawJunction(stageX(SLOT_2), POSITIVE_Y);
+
+        // the three outputs of the supply, the common one is on two terminals
+        drawTerminalLabel(SLOT_1, POSITIVE_Y, "V+", LABEL_COLOR);
+        drawTerminalLabel(SLOT_1, NEGATIVE_Y, "COM", COUPLING_COLOR);
+        drawTerminalLabel(SLOT_2, POSITIVE_Y, "COM", COUPLING_COLOR, LABEL_JUNCTION_OFFSET);
+        drawTerminalLabel(SLOT_2, NEGATIVE_Y, "V-", LABEL_COLOR);
     }
 
     void drawParallel() {
@@ -375,6 +389,16 @@ private:
         }
     }
 
+    void drawTerminalLabel(Card card, int terminalY, const char *text, uint16_t color, int xOffset = 0) {
+        const int x = left + cardX(card) + LABEL_RIGHT_X + xOffset;
+        const int y = top + (terminalY == POSITIVE_Y ? POSITIVE_Y + LABEL_DISTANCE : NEGATIVE_Y - LABEL_DISTANCE - LABEL_HEIGHT);
+        const Style *style = getStyle(STYLE_ID_UI_LABEL);
+        uint16_t textColor = hasOutput(card) ? color : DISABLED_COLOR;
+        font::Font font = styleGetFont(style);
+        const int textWidth = display::measureStr(text, -1, font);
+        drawText(text, -1, x - textWidth, y, textWidth, LABEL_HEIGHT, style, false, &textColor);
+    }
+
     ////////////////////////////////////////////////////////////////////////////
     // Lines, in the coordinates of the picture
 
@@ -453,7 +477,7 @@ uint32_t getPictureState(Type type) {
 const char *getDescription(Type type) {
     switch (type) {
     case TYPE_COMMON_GROUND: return "Separate outputs with connected negative terminals.";
-    case TYPE_SPLIT_RAILS: return "A positive supply on slot 1 and a negative one on slot 2, with a common point.";
+    case TYPE_SPLIT_RAILS: return "A positive and a negative supply with a common output (COM). Both outputs switch on and off together.";
     case TYPE_PARALLEL: return "Twice the current on the terminals of slot 1. The terminals of slot 2 are disconnected.";
     case TYPE_PARALLEL_1_3: return "Twice the current on the terminals of slot 1. The terminals of slot 4 are disconnected.";
     case TYPE_SERIES: return "Twice the voltage on the terminals of slot 1. Connect nothing to the terminals of slot 2.";
