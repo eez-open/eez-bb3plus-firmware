@@ -28,7 +28,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { assertNear, test } from "../lib/bb3test.mjs";
 import { AXIS_MODE, MAINS_WAVEFORM, WAVEFORM, makeWaveform } from "../lib/dlog.mjs";
 import {
-    KEYPAD, KEYPAD_OK, MENU_RECORDINGS, PAGE, activePage, drag, enterOnKeypad, openHistory, openMainMenu, touch, waitForPage
+    KEYPAD, KEYPAD_OK, MENU_RECORDINGS, PAGE, activePage, drag, enterOnKeypad, openHistory, openMainMenu, pinch, touch, waitForPage
 } from "../lib/gui.mjs";
 import { afterRestart, recordingView, withPictures } from "../lib/saved_view.mjs";
 
@@ -256,6 +256,30 @@ test("view of a recording: the time, the traces, the drawer", { slots, simOnly: 
             assert.ok((await picture()).equals(secondPicture), "the second recording, changed");
         });
     });
+});
+
+test("view of a recording: two fingers zoom it, up to all of it", { slots, simOnly: true }, async bb3 => {
+    const id = await record(bb3, 4);
+    await openRecording(bb3, 0);
+    const isPart = view => Number(view.span) > 0;
+
+    // from all of it, the middle stays
+    const zoom = await pinch(bb3, [[350, 200], [450, 200]], [[200, 200], [600, 200]]);
+    const part = await recordingView(bb3, id, isPart);
+    const span = Number(part.span);
+    assert.ok(4 / span >= zoom.least * 0.98 && 4 / span <= zoom.most * 1.02, `${span} s, ${JSON.stringify(zoom)}`);
+    const middle = Number(part.start) + span / 2;
+    // with both the fingers moved to the left: later
+    await pinch(bb3, [[500, 100], [600, 300]], [[300, 100], [400, 300]]);
+    const moved = await recordingView(bb3, id, view => Number(view.start) > Number(part.start) + span / 8);
+    assertNear(Number(moved.span), span, { rel: 0.1 });
+    assertNear(Number(moved.start) + Number(moved.span) / 2 - middle, span / 4, { abs: span / 20 });
+
+    // all of it again
+    await pinch(bb3, [[50, 200], [750, 200]], [[380, 200], [420, 200]]);
+    const all = await recordingView(bb3, id, view => !isPart(view));
+    assert.ok(!isPart(all), JSON.stringify(all));
+    assert.deepEqual(await bb3.errors(), []);
 });
 
 test("view of a recording: the analysis", { slots, simOnly: true }, async bb3 => {

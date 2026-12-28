@@ -28,7 +28,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
 import { MAINS_WAVEFORM, ROW_TYPE_INTERVAL, ROW_TYPE_POINT, SCALE_TYPE_LOGARITHMIC, WAVEFORM, makeWaveform, readRecording } from "../lib/dlog.mjs";
-import { KEYPAD_OK, KEYPAD, PAGE, activePage, drag, openHistory, touch, waitForGui, waitForNoToast, waitForPage, waitForToast } from "../lib/gui.mjs";
+import {
+    KEYPAD_OK, KEYPAD, PAGE, activePage, drag, openHistory, pinch, touch, waitForGui, waitForNoToast, waitForPage, waitForToast
+} from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
 import { fileEdits } from "../lib/saved_view.mjs";
 
@@ -276,6 +278,43 @@ test("analysis page: the signal, the spectrum and the harmonics of a file, the s
     push.close();
     await touch(bb3, BACK);
     await waitForPage(bb3, isHistory, "the history page");
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("analysis page: two fingers zoom the signal and the spectrum", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
+    await waitForGui(bb3);
+    await openWaveform(bb3);
+    await openAnalysisOfFile(bb3);
+    const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
+    await push.command("SUBS:DISP 30");
+
+    await touch(bb3, SETUP);
+    await choose(bb3, TRACE, 1);
+    // the spectrum: H3 is between the fingers and stays there, H1 and H5 go away from it
+    await touch(bb3, SPECTRUM);
+    let image = await stableDisplayImage(push);
+    const peaks = () => runsInRow(image, 200, 6).map(run => (run.from + run.to) / 2);
+    const [h1, h3, h5] = peaks();
+    assert.ok(h5, `${peaks()}`);
+    const zoom = await pinch(bb3, [[h3 - 50, 200], [h3 + 50, 200]], [[h3 - 100, 200], [h3 + 100, 200]].map(point => point.map(Math.round)));
+    image = await stableDisplayImage(push);
+    const near = peaks();
+    const h3Near = near.find(x => Math.abs(x - h3) <= 8);
+    assert.ok(h3Near, `${near}, H3 was at ${h3}`);
+    const h5Near = near.find(x => x > h3Near + 20);
+    const scale = h5Near ? (h5Near - h3Near) / (h5 - h3) : zoom.least;
+    assert.ok(scale >= zoom.least * 0.95 && scale <= zoom.most * 1.05, `${near}, before ${[h1, h3, h5]}, ${JSON.stringify(zoom)}`);
+
+    // the signal: four periods, how many times it goes through the middle
+    await choose(bb3, TRACE, 0);
+    await touch(bb3, SIGNAL);
+    const crossings = async () => runsInRow(await stableDisplayImage(push), 230, 6).length;
+    assertNear(await crossings(), 8, { abs: 1 });
+    await pinch(bb3, [[210, 200], [310, 200]], [[160, 200], [376, 200]]);
+    assertNear(await crossings(), 4, { abs: 1 });
+    await pinch(bb3, [[60, 200], [460, 200]], [[210, 200], [308, 200]]);
+    assertNear(await crossings(), 16, { abs: 2 });
+    push.close();
     assert.deepEqual(await bb3.errors(), []);
 });
 

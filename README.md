@@ -109,6 +109,8 @@ Then click one of the buttons **#1** to **#5** below the modules on the front pa
 
 The knob of the front panel is the encoder: drag it around or use the mouse wheel over it to turn it, click it to press it.
 
+A chart is zoomed with two fingers. With the mouse, hold Shift and drag on the chart: to the right it zooms in, to the left out, around the place where the drag started. It is the same in the web simulator.
+
 The pictures and the 3D models of the front panels are made from the 3D view of the enclosure by `src/emscripten/tools/make-front-panel.py`. Run it again when the enclosure or the mask of a module changes.
 
 #### Emscripten

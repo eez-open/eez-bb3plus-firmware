@@ -27,8 +27,10 @@
 #include <eez/core/os.h>
 #include <eez/gui/gui.h>
 #include <eez/gui/scrolling.h>
+#include <eez/platform/touch.h>
 
 #include <bb3/platform/touch.h>
+#include <bb3/platform/touch_tracker.h>
 #include <bb3/debug_log.h>
 
 #include "touch-gslX680_311_5_F.h"
@@ -47,11 +49,7 @@
 #define MAX_TOUCHES 10
 #define TOUCH_DATA_SIZE (4 + MAX_TOUCHES * 4)
 
-struct touch_point {
-    unsigned int id;
-    unsigned int x;
-    unsigned int y;
-};
+using eez::platform::touch::TouchTracker;
 
 // set by the "touch" thread
 static std::atomic<bool> g_touch_initialized;
@@ -146,18 +144,17 @@ static int gsl_init() {
     return 0;
 }
 
-static int gsl_read_touch_data(struct touch_point *points, unsigned int *count) {
+static int gsl_read_touch_data(TouchTracker::Point *points, int *count) {
     uint8_t data[TOUCH_DATA_SIZE];
-    unsigned int i;
+    int i;
 
     if (gsl_read(GSL_TOUCH_DATA_REG, data, sizeof(data)) < 0) return -1;
     *count = data[0] & 0x0f;
     if (*count > MAX_TOUCHES) *count = MAX_TOUCHES;
     for (i = 0; i < *count; i++) {
-        unsigned int offset = 4 + i * 4;
-        points[i].id = data[offset + 3] >> 4;
-        points[i].x = (((unsigned int)data[offset + 1] << 8) | data[offset]) & 0x0fff;
-        points[i].y = (((unsigned int)data[offset + 3] << 8) | data[offset + 2]) & 0x0fff;
+        int offset = 4 + i * 4;
+        points[i].x = (((int)data[offset + 1] << 8) | data[offset]) & 0x0fff;
+        points[i].y = (((int)data[offset + 3] << 8) | data[offset + 2]) & 0x0fff;
     }
     return 0;
 }
@@ -181,91 +178,47 @@ static uint8_t gsl1680_touch_init(void) {
     return 0;
 }
 
-// Capacitive controller occasionally reports a frame without touch while
-// the finger is still on the screen. Without debounce that splits one tap
-// into two taps at the same position, and the second one lands on the page
-// opened by the first one.
+// While a list is dragged or the screens of a page swipe follow the finger, the
+// release is not delayed (TouchTracker), otherwise the list or the screens
+// would stop for that time (and the frames until the release is read) after
+// the finger is lifted and then suddenly continue. Splitting the touch is
+// harmless here: touch down catches the list which is still moving, and while
+// the screens still move a touch where the finger was lifted is ignored (as an
+// accidental double tap).
+static bool isReleasedAtOnce() {
+    return eez::gui::isTouchScrollDragging() || eez::gui::isPageSwipeActive();
+}
 
-// Number of consecutive frames with touch required to report the press.
-#define TOUCH_PRESS_DEBOUNCE_FRAMES 2
-// Touch must be absent for this long before release is reported.
-#define TOUCH_RELEASE_DEBOUNCE_MS 50
-// While a list is dragged or the screens of a page swipe follow the finger,
-// release is reported without the debounce delay, otherwise the list or the
-// screens would stop for TOUCH_RELEASE_DEBOUNCE_MS (and the frames until the
-// release is read) after the finger is lifted and then suddenly continue.
-// Splitting the touch is harmless here: touch down catches the list which is
-// still moving, and while the screens still move a touch where the finger was
-// lifted is ignored (as an accidental double tap).
+// read errors that last longer are a release
+#define TOUCH_MAX_READ_ERROR_MS 50
 
-static void gsl1680_touch_tick() {
+void eez::platform::touch::readTouchScreen(TouchState &state) {
+    static TouchTracker g_tracker;
+    static uint32_t g_lastReadOkMs;
+
     if (!g_touch_initialized) {
         return;
     }
 
-    static unsigned int pressedFrames;
-    static uint32_t notPressedSinceMs;
-    static bool notPressedPending;
-
-    struct touch_point points[MAX_TOUCHES];
-    unsigned int count = 0;
-
-    static uint32_t lastReadOkMs;
-
+    TouchTracker::Point points[MAX_TOUCHES];
+    int count = 0;
     uint32_t tick = eez::millis();
-
-    if (gsl_read_touch_data(points, &count) != 0) {
-        // read error, keep the last state unless errors persist
-        if (!g_last_touch_pressed || tick - lastReadOkMs < TOUCH_RELEASE_DEBOUNCE_MS) {
-            return;
-        }
+    bool isRead = gsl_read_touch_data(points, &count) == 0;
+    if (isRead) {
+        g_lastReadOkMs = tick;
+    } else {
         count = 0;
-    } else {
-        lastReadOkMs = tick;
+    }
+    // a read error keeps the last state, unless the errors persist
+    if (isRead || tick - g_lastReadOkMs >= TOUCH_MAX_READ_ERROR_MS) {
+        g_tracker.update(points, count, tick, isReleasedAtOnce());
     }
 
-    if (count > 0) {
-        notPressedPending = false;
-
-        if (g_last_touch_pressed) {
-            g_last_touch_x = points[0].x;
-            g_last_touch_y = points[0].y;
-        } else if (++pressedFrames >= TOUCH_PRESS_DEBOUNCE_FRAMES) {
-            g_last_touch_x = points[0].x;
-            g_last_touch_y = points[0].y;
-            g_last_touch_pressed = 1;
-        }
-    } else {
-        pressedFrames = 0;
-
-        if (g_last_touch_pressed) {
-            if (eez::gui::isTouchScrollDragging() || eez::gui::isPageSwipeActive()) {
-                notPressedPending = false;
-                g_last_touch_x = 0;
-                g_last_touch_y = 0;
-                g_last_touch_pressed = 0;
-            } else if (!notPressedPending) {
-                // keep reporting the last position until the release is confirmed
-                notPressedPending = true;
-                notPressedSinceMs = tick;
-            } else if (tick - notPressedSinceMs >= TOUCH_RELEASE_DEBOUNCE_MS) {
-                notPressedPending = false;
-                g_last_touch_x = 0;
-                g_last_touch_y = 0;
-                g_last_touch_pressed = 0;
-            }
-        }
-    }
-}
-
-extern "C" void eez_custom_touch_measure_callback(int *x, int *y, int *pressed) {
-    if (g_touch_initialized) {
-        gsl1680_touch_tick();
-        add_touch_point();
-    }
-    *x = g_last_touch_x;
-    *y = g_last_touch_y;
-    *pressed = g_last_touch_pressed;
+    state = g_tracker.getState();
+    add_touch_point();
+    g_last_touch_x = state.isPressed ? state.x : 0;
+    g_last_touch_y = state.isPressed ? state.y : 0;
+    g_last_touch_pressed = state.isPressed ? 1 : 0;
 }
 
 bool touch_is_init_done() {

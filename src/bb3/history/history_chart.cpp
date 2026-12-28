@@ -54,11 +54,12 @@ public:
         int themeIndex = gui::g_hooks.getSelectedThemeIndex();
         bool focus = m_widgetCursor.widget && gui::g_deviceAppContext.isFocusWidget(m_widgetCursor);
         if (width != g_chartWidth || height != g_chartHeight || themeIndex != m_themeIndex || focus != m_isFocused) {
-            if (width != g_chartWidth && g_view->isFollowing) {
-                // the newest stays at the right edge
-                g_view->start = std::max(g_view->start + (g_chartWidth - width) * getSecondsPerPixel(), getFirst());
-            }
+            double end = getEnd();
             g_chartWidth = width;
+            if (g_view->isFollowing) {
+                // the newest stays at the right edge
+                g_view->start = std::max(end - getSpan(), getFirst());
+            }
             g_chartHeight = height;
             m_themeIndex = themeIndex;
             m_isFocused = focus;
@@ -76,6 +77,9 @@ public:
     }
 
     void onTouch(const gui::WidgetCursor &widgetCursor, gui::EventType type, int x, int y) override;
+    void startPinch(float x) override;
+    void pinch(float x, float scale) override;
+    void endPinch(int x) override;
 
     // the Chart widget, for the focus
     gui::WidgetCursor m_widgetCursor;
@@ -87,7 +91,8 @@ private:
     bool m_isFocused = false;
 
     // the touch
-    enum { TOUCH_NONE, TOUCH_DOWN, TOUCH_CHART, TOUCH_CURSOR, TOUCH_VALUE_CURSOR } m_touch = TOUCH_NONE;
+    // TOUCH_PINCH_ENDED: one finger is still down
+    enum { TOUCH_NONE, TOUCH_DOWN, TOUCH_CHART, TOUCH_CURSOR, TOUCH_VALUE_CURSOR, TOUCH_PINCH, TOUCH_PINCH_ENDED } m_touch = TOUCH_NONE;
     int m_touchX = 0;
     int m_touchY = 0;
     double m_touchStart = 0;
@@ -95,6 +100,10 @@ private:
     // the one at the touch, -1: none
     int m_touchValueCursor = -1;
     float m_touchValue = 0;
+    // of the start of the pinch: the view, the time between the fingers, how long the chart was
+    uint32_t m_pinchViewId = 0;
+    double m_pinchTime = 0;
+    double m_pinchSpan = 0;
 
     gui::font::Font getFont() const {
         return gui::styleGetFont(getStyle(m_widgetCursor.widget->style));
@@ -418,7 +427,7 @@ void ChartSource::onTouch(const gui::WidgetCursor &widgetCursor, gui::EventType 
             m_touch = TOUCH_VALUE_CURSOR;
             m_touchValue = toLaneValue(*getTrace(getValueCursorTrace()), getValueCursor(m_touchValueCursor));
             gui::g_hooks.setFocusCursor(widgetCursor, widgetCursor.widget->data);
-        } else if (m_touch == TOUCH_DOWN && abs(x - m_touchX) >= DRAG_THRESHOLD) {
+        } else if ((m_touch == TOUCH_DOWN || m_touch == TOUCH_PINCH_ENDED) && abs(x - m_touchX) >= DRAG_THRESHOLD) {
             m_touch = TOUCH_CHART;
         }
         double seconds = (x - m_touchX) * getSecondsPerPixel();
@@ -462,6 +471,33 @@ void ChartSource::onTouch(const gui::WidgetCursor &widgetCursor, gui::EventType 
         }
         m_touch = TOUCH_NONE;
     }
+}
+
+void ChartSource::startPinch(float x) {
+    m_touch = TOUCH_PINCH;
+    m_pinchViewId = getViewId();
+    m_pinchTime = g_view->start + x * getSecondsPerPixel();
+    m_pinchSpan = getSpan();
+}
+
+void ChartSource::pinch(float x, float scale) {
+    // (a recording that starts is shown at once)
+    if (m_touch != TOUCH_PINCH || !g_message.empty() || m_pinchViewId != getViewId()) {
+        return;
+    }
+    bool wasFollowing = g_view->isFollowing;
+    setSpan(m_pinchSpan / scale, m_pinchTime, x);
+    if (wasFollowing) {
+        // It moved with the newest data. If it doesn't follow them any more it goes on from here.
+        m_pinchTime = g_view->start + x * getSecondsPerPixel();
+    }
+}
+
+void ChartSource::endPinch(int x) {
+    m_touch = TOUCH_PINCH_ENDED;
+    m_touchX = x;
+    m_touchStart = g_view->start;
+    m_touchValueCursor = -1;
 }
 
 } // namespace history_view

@@ -117,6 +117,23 @@ export async function drag(bb3, [x1, y1], [x2, y2], durationMs = 300) {
     await sleep(durationMs + 1000);
 }
 
+// Two fingers put on the display at the points of from, moved to the points of to in durationMs and lifted there
+// together (display coordinates). Returns the least and the most it can zoom a chart, how much farther the fingers
+// are from each other: it starts after a few pixels, and the frames can be late.
+export async function pinch(bb3, from, to, durationMs = 1000) {
+    const inWindow = ([x, y]) => `${x + DISPLAY_X},${y + DISPLAY_Y}`;
+    await bb3.write(`SIMU:TOUCH ${inWindow(from[0])},${inWindow(to[0])},${durationMs},${inWindow(from[1])},${inWindow(to[1])}`);
+    await sleep(durationMs + 1000);
+    const distance = ([[x1, y1], [x2, y2]]) => Math.hypot(x2 - x1, y2 - y1);
+    const start = distance(from);
+    const end = distance(to);
+    const step = (end - start) * 0.25;
+    // 8 px and the part of a frame that comes after them
+    const startAfter = start + Math.sign(end - start) * (8 + Math.abs(step));
+    const scales = [(end - step) / startAfter, end / (start + Math.sign(end - start) * 8)];
+    return { least: Math.min(...scales), most: Math.max(...scales) };
+}
+
 // Types the number on the open numeric keypad and takes it. The place of the keys:
 // inKeypadWithRanges for the keypad with ranges.
 export async function enterOnKeypad(bb3, text, place = point => point) {

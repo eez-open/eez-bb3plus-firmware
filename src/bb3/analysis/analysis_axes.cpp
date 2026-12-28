@@ -61,9 +61,12 @@ void AxisRange::moveTo(double newFrom) {
 }
 
 void AxisRange::zoom(double factor, double anchor) {
-    double part = (anchor - from) / (to - from);
-    double span = std::clamp((to - from) * factor, minSpan, max - min);
-    double newFrom = anchor - part * span;
+    setSpan((to - from) * factor, anchor, (anchor - from) / (to - from));
+}
+
+void AxisRange::setSpan(double span, double position, double part) {
+    span = std::clamp(span, minSpan, max - min);
+    double newFrom = position - part * span;
     set(min, max, minSpan, newFrom, newFrom + span);
 }
 

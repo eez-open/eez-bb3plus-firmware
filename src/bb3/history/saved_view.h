@@ -72,6 +72,7 @@ struct SavedView {
     int position = POSITION_ALL;
     // only of POSITION_FIXED
     double start = 0;
+    // of POSITION_FIXED, and of POSITION_NEWEST if two fingers made it (0: it is by perDivision)
     double span = 0;
     double perDivision = 0; // only of POSITION_NEWEST
 

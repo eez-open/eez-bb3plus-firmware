@@ -61,6 +61,8 @@ add_library(bb3 OBJECT
     ${SRC}/bb3/history/saved_view.cpp
     followed_end_test.cpp
     ${SRC}/bb3/history/followed_end.cpp
+    touch_tracker_test.cpp
+    ${SRC}/bb3/platform/touch_tracker.cpp
     set_value_changes_test.cpp
     ${SRC}/bb3/history/set_value_changes.cpp
     ${SRC}/bb3/history/size_estimate.cpp

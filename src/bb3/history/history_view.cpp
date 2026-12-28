@@ -581,6 +581,32 @@ void setTimeStep(int step) {
     save();
 }
 
+static double getSpanOfStep(int step) {
+    return getAxisSteps(g_view->axis.type)[step] * g_chartWidth / PIXELS_PER_DIVISION;
+}
+
+void setSpan(double span, double time, double x) {
+    double end = getEnd();
+    int oldStep = g_view->timeStep;
+    // (a recording that has just started is shorter than the chart that follows it)
+    double longest = std::max(getSpanOfStep(getMaxTimeStep()), getSpan());
+    span = std::clamp(span, getSpanOfStep(getMinTimeStep()), longest);
+    g_view->isWhole = isRecording() && !g_view->isFollowing && span >= (getRecordingEnd() - getFirstTime()) * (1 - 1e-6);
+    g_view->fixedSpan = g_view->isWhole ? 0 : span;
+    g_view->timeStep = g_view->isWhole ? getMaxTimeStep() : std::max(getStepOfSpan(span), getMinTimeStep());
+    if (g_view->isFollowing) {
+        g_view->isFollowing = PIXELS_PER_DIVISION * getSecondsPerPixel() >= MIN_FOLLOW_DIVISION * (1 - 1e-6);
+        g_view->start = end - getSpan();
+    } else {
+        g_view->start = time - x * getSecondsPerPixel();
+    }
+    limitStart();
+    g_isSceneChanged = true;
+    if (g_view->timeStep != oldStep) {
+        save();
+    }
+}
+
 bool canFollow() {
     return !isRecording() || (g_isRecordingLive && g_view->axis.isTime());
 }
@@ -643,15 +669,16 @@ static void updateFollowedTime() {
 }
 
 static void follow() {
-    g_view->fixedSpan = 0;
     if (!canFollow()) {
+        g_view->fixedSpan = 0;
         g_view->isWhole = true;
     } else {
         if (!g_view->isFollowing) {
             g_view->isFollowing = true;
             g_view->followedEnd.reset();
         }
-        if (getTimePerDivision() < MIN_FOLLOW_DIVISION) {
+        if (PIXELS_PER_DIVISION * getSecondsPerPixel() < MIN_FOLLOW_DIVISION * (1 - 1e-6)) {
+            g_view->fixedSpan = 0;
             g_view->timeStep = findTimeStep(MIN_FOLLOW_DIVISION);
             save();
         }
@@ -1171,6 +1198,7 @@ static void setSavedRecordingView(const SavedView &saved) {
         showWholeRecording();
         view.timeStep = saved.position == SavedView::POSITION_NEWEST ? findLongerStep(getAxisSteps(view.axis.type), saved.perDivision)
                                                                      : findTimeStep(DEFAULT_RECORDING_DIVISION);
+        view.fixedSpan = view.isFollowing && saved.position == SavedView::POSITION_NEWEST ? saved.span : 0;
     }
 }
 
@@ -1272,6 +1300,9 @@ static void updateRecordingView() {
         g_liveTimeStep = view.timeStep;
         view.isWhole = view.isWhole || view.isFollowing;
         view.isFollowing = false;
+        if (view.isWhole) {
+            view.fixedSpan = 0;
+        }
         view.grownRanges.clear();
         // also the points: the last ones can be made of only a part of the samples
         reload();
@@ -1321,6 +1352,7 @@ static void setModule(const std::string &sourceKey, const std::string &savedText
             setSavedStart(saved);
         } else {
             view.timeStep = findLongerStep(getAxisSteps(view.axis.type), saved.perDivision);
+            view.fixedSpan = saved.span;
             follow();
         }
     }
@@ -1340,6 +1372,7 @@ static SavedView makeSavedView(const View &view) {
     if (view.isFollowing) {
         result.position = SavedView::POSITION_NEWEST;
         result.perDivision = getAxisSteps(view.axis.type)[view.timeStep];
+        result.span = roundSpan(view.fixedSpan);
     } else if (!view.isWhole) {
         result.position = SavedView::POSITION_FIXED;
         result.span = roundSpan(view.fixedSpan > 0 ? view.fixedSpan : getAxisSteps(view.axis.type)[view.timeStep] * g_chartWidth / PIXELS_PER_DIVISION);

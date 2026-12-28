@@ -30,7 +30,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { assertNear, configValue, test } from "../lib/bb3test.mjs";
 import { readRecording } from "../lib/dlog.mjs";
 import {
-    PAGE, USER_SWITCH_1, USER_SWITCH_2, activePage, drag, openHistory, showAllOnMainPage, touch, touchWindow, waitForGui,
+    PAGE, USER_SWITCH_1, USER_SWITCH_2, activePage, drag, openHistory, pinch, showAllOnMainPage, touch, touchWindow, waitForGui,
     waitForNoToast, waitForPage, waitForToast
 } from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
@@ -446,6 +446,109 @@ test("history page: Live follows down to 50 ms per division, a tap on it stops t
     assert.deepEqual([later.from, later.to], [from, to]);
     await touch(bb3, LIVE);
     assert.ok(await isLive());
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+// How much longer the time before is, by two fingers.
+function assertZoom(before, after, { least, most }, what) {
+    const zoom = (before.to - before.from) / (after.to - after.from);
+    assert.ok(zoom >= least && zoom <= most, `${what}: ${zoom} times, not ${least} - ${most}`);
+}
+
+test("history page: two fingers zoom the time that is between them", {
+    slots: { 1: "dcp405plus" }, simOnly: true,
+    beforeStart: viewConfig("[history_view]\n\ttimePerDivision=2\n\tdrawerIsOpen=1\n\tdrawerTab=2\n")
+}, async bb3 => {
+    await outputOn(bb3);
+    await openHistory(bb3);
+    await sleep(2000);
+    await touch(bb3, LIVE);
+    const start = await menuRange(bb3);
+    assertNear(start.to - start.from, 13, { abs: 0.1 });
+    // beside the drawer
+    const CHART_WIDTH = 520;
+    const timeAt = ({ from, to }, x) => from + (to - from) * x / CHART_WIDTH;
+    const checkMiddle = (before, x, after, x2) =>
+        // the fingers are some pixels before the end in the last frame, their middle moves by 50 or not at all
+        assertNear(timeAt(after, x2), timeAt(before, x), { abs: 20 * (after.to - after.from) / CHART_WIDTH });
+
+    // the fingers move apart, and to the right
+    let range = await pinch(bb3, [[200, 200], [300, 200]], [[100, 200], [500, 200]]);
+    const near = await menuRange(bb3);
+    assertZoom(start, near, range, "apart");
+    checkMiddle(start, 250, near, 300);
+    // the buttons go on from the next longer time per division
+    await timePerDivision(bb3, 1);
+
+    // one above the other, back
+    range = await pinch(bb3, [[260, 60], [260, 360]], [[260, 160], [260, 260]]);
+    const far = await menuRange(bb3);
+    assertZoom(near, far, range, "together");
+    checkMiddle(near, 260, far, 260);
+
+    // no finger was a tap: the time of the menu would be the one between two cursors
+    const stopped = await menuRange(bb3);
+    assertNear(stopped.from, far.from, { abs: 1e-3 });
+    assertNear(stopped.to, far.to, { abs: 1e-3 });
+
+    // two taps are two cursors, as before
+    await touch(bb3, [120, 200]);
+    await touch(bb3, [420, 200]);
+    const cursors = await menuRange(bb3);
+    assertNear(cursors.from, timeAt(far, 120), { abs: 0.1 });
+    assertNear(cursors.to, timeAt(far, 420), { abs: 0.1 });
+    // the zoom buttons go on with the times per division
+    await touch(bb3, ZOOM_OUT);
+    assert.ok([2, 5, 10].includes(Number(await configValue(bb3, "history_view", "timePerDivision", ""))));
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("history page: two fingers zoom a Live chart, it goes on; the zoom of a module is kept", {
+    slots: { 1: "dcp405plus" }, simOnly: true
+}, async bb3 => {
+    await waitForGui(bb3);
+    const mainPage = await activePage(bb3);
+    await bb3.write("OUTP ON,(@101)");
+    await sleep(2000);
+    const openFromSlot = async () => {
+        await touch(bb3, SLOT_HISTORY[0]);
+        await waitForPage(bb3, page => page === PAGE.HISTORY, "the history page");
+        await sleep(1000);
+    };
+    // it follows the newest data
+    const liveRange = async what => {
+        const { to } = await menuRange(bb3);
+        await sleep(1000);
+        const range = await menuRange(bb3);
+        assert.ok(range.to > to + 0.5, `${what}: it is not Live`);
+        assertNear(range.to, Date.now() / 1000, { abs: 4 });
+        return range;
+    };
+
+    await openFromSlot();
+    const start = await liveRange("opened");
+    const range = await pinch(bb3, [[300, 200], [400, 200]], [[200, 200], [500, 200]]);
+    const near = await liveRange("apart");
+    assertZoom(start, near, range, "apart");
+    await touch(bb3, BACK);
+    await waitForPage(bb3, page => page === mainPage, "the main page");
+    await openFromSlot();
+    const again = await liveRange("opened again");
+    assertNear(again.to - again.from, near.to - near.from, { abs: 1e-3 });
+
+    // too close to follow it: it stops
+    await touch(bb3, ZOOM_OUT);
+    for (let i = 0; i < 3; i++) {
+        await pinch(bb3, [[380, 200], [420, 200]], [[40, 200], [760, 200]]);
+    }
+    const stopped = await menuRange(bb3);
+    await sleep(1000);
+    assertNear((await menuRange(bb3)).to, stopped.to, { abs: 1e-3 });
+    assert.ok(stopped.to - stopped.from < 0.5, `${stopped.to - stopped.from} s`);
+    // Live again, with the shortest time it can follow
+    await touch(bb3, LIVE);
+    const live = await liveRange("Live again");
+    assertNear(live.to - live.from, 0.5, { abs: 1e-3 });
     assert.deepEqual(await bb3.errors(), []);
 });
 

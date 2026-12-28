@@ -1322,7 +1322,8 @@ var FrontPanel = (function () {
             this.callbacks.onDisplayPointer(
                 Math.round(((p.x - DISPLAY.x) / DISPLAY.width) * this.displayWidth),
                 Math.round(((DISPLAY.z - p.z) / DISPLAY.height) * this.displayHeight),
-                pressed
+                pressed,
+                !!this.grabbed && this.grabbed.isPinch
             );
         }
     };
@@ -1447,7 +1448,7 @@ var FrontPanel = (function () {
             }
             if (event.button == 0 && self.enabled) {
                 if (picked.what == "display") {
-                    self.grabbed = { what: "display" };
+                    self.grabbed = { what: "display", isPinch: event.shiftKey };
                     self.sendDisplayPointer(event, true);
                 } else if (picked.what == "switch") {
                     self.grabbed = { what: "switch", index: picked.index };

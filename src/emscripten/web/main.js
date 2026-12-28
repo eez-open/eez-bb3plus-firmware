@@ -102,8 +102,8 @@ var frontPanel = null;
 
 try {
     frontPanel = new FrontPanel(canvasElement, {
-        onDisplayPointer: function (x, y, pressed) {
-            Module._onPointerEvent(x, y, pressed ? 1 : 0);
+        onDisplayPointer: function (x, y, pressed, isPinch) {
+            (isPinch ? Module._onShiftPointerEvent : Module._onPointerEvent)(x, y, pressed ? 1 : 0);
         },
         // The mouse wheel over the display is the encoder too, but a list scrolls
         // with it as in other programs.

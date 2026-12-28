@@ -50,6 +50,8 @@ struct AxisRange {
     void moveTo(double newFrom);
     // The span times the factor, the anchor stays where it is.
     void zoom(double factor, double anchor);
+    // So long a part of the axis, with the position at this part of it (0: from, 1: to).
+    void setSpan(double span, double position, double part);
     bool canZoomIn() const;
     bool canZoomOut() const;
 

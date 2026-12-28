@@ -198,6 +198,10 @@ std::string getTimeStepText(int step);
 // Around the cursor, or around the middle if it is not visible. With the longest step of a
 // recording all of it is shown.
 void setTimeStep(int step);
+// So many seconds in the chart, with the time at its pixel x: the zoom by two fingers. It is
+// between the shortest and the longest time step. All of a recording is shown when it is so long.
+// While the chart follows the newest data they stay at its right edge.
+void setSpan(double span, double time, double x);
 // Following: the newest data, or the whole recording if it is finished (or its axis is not the
 // time).
 bool canFollow();

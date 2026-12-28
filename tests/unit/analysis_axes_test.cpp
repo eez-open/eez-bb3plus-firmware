@@ -98,6 +98,20 @@ TEST(analysis_axis_range) {
     range.zoom(1000, 20);
     CHECK(isNear(range.from, 0) && isNear(range.to, 100) && !range.canZoomOut());
 
+    // a position to a part of the axis, as with two fingers
+    range.set(0, 100, 5, 20, 60);
+    range.setSpan(20, 30, 0.25);
+    CHECK(isNear(range.from, 25) && isNear(range.to, 45));
+    range.setSpan(20, 30, 0.75);
+    CHECK(isNear(range.from, 15) && isNear(range.to, 35));
+    // the limits
+    range.setSpan(1, 30, 0.5);
+    CHECK(isNear(range.from, 27.5) && isNear(range.to, 32.5));
+    range.setSpan(40, 10, 0.5);
+    CHECK(isNear(range.from, 0) && isNear(range.to, 40));
+    range.setSpan(300, 10, 0.5);
+    CHECK(isNear(range.from, 0) && isNear(range.to, 100));
+
     // the closest zoom is not wider than the axis
     range.set(0, 1, 5, 0, 1);
     CHECK(!range.canZoomIn() && !range.canZoomOut());

@@ -82515,7 +82515,7 @@
             "objID": "bb8400b0-bf54-44c9-9620-784a1ab936dd",
             "name": "SIMUlator:TOUCH",
             "tags": "simulator",
-            "description": "Touches the simulator window at x, y, for the GUI tests. The display starts at 179, 99 in the window. With the optional end point x2, y2 and duration (ms, default 150) after y, it is a drag. Only in the simulator; on the BB3+ hardware error -113.",
+            "description": "Touches the simulator window at x, y, for the GUI tests. The display starts at 203, 124 in the window. With the optional end point x2, y2 and duration (ms, default 150) after y, it is a drag. With the optional second finger after them, which goes from sx, sy to sx2, sy2 in the same time, it is a pinch. Only in the simulator; on the BB3+ hardware error -113.",
             "usedIn": [
               "simulator"
             ],
@@ -82579,6 +82579,54 @@
                 ],
                 "isOptional": true,
                 "description": "Duration of the drag in ms, default 150."
+              },
+              {
+                "objID": "d0c329b9-394a-4c35-bb3d-efc75386137a",
+                "name": "sx",
+                "type": [
+                  {
+                    "objID": "36687f2e-3dd1-4e83-9c16-023bd4abc019",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true,
+                "description": "X coordinate of a second finger, in pixels."
+              },
+              {
+                "objID": "0ca209e2-0ecf-4238-93dc-4de36d3fafd1",
+                "name": "sy",
+                "type": [
+                  {
+                    "objID": "263cddb8-ca9b-4942-9198-372c2afd754a",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Y coordinate of the second finger, in pixels (with `sx`)."
+              },
+              {
+                "objID": "34d3746b-a7e8-44c8-8103-32e6171d22f3",
+                "name": "sx2",
+                "type": [
+                  {
+                    "objID": "1ea4c7e9-231d-462b-a30b-22b3ae35a63a",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true,
+                "description": "X coordinate of the end of the second finger, in pixels (with `sx`)."
+              },
+              {
+                "objID": "ec9b34d7-6bb6-463c-94f1-d7c569f58509",
+                "name": "sy2",
+                "type": [
+                  {
+                    "objID": "e7971d61-e787-41dc-ac62-6db18ea2e738",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Y coordinate of the end of the second finger, in pixels (with `sx`)."
               }
             ],
             "response": {

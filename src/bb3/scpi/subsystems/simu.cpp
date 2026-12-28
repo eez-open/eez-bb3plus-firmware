@@ -147,7 +147,8 @@ scpi_result_t scpi_cmd_simulatorTouch(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    // optional end point and duration (ms): drag, e.g. SIMU:TOUCH 500,300,200,300,300
+    // optional end point and duration (ms): drag, e.g. SIMU:TOUCH 500,300,200,300,300;
+    // then the start and the end point of a second finger
     int32_t x2 = x;
     int32_t y2 = y;
     int32_t duration = 150;
@@ -155,7 +156,20 @@ scpi_result_t scpi_cmd_simulatorTouch(scpi_t *context) {
         if (!SCPI_ParamInt(context, &y2, true)) {
             return SCPI_RES_ERR;
         }
-        SCPI_ParamInt(context, &duration, false);
+        if (SCPI_ParamInt(context, &duration, false)) {
+            int32_t second[4];
+            if (SCPI_ParamInt(context, &second[0], false)) {
+                for (int i = 1; i < 4; i++) {
+                    if (!SCPI_ParamInt(context, &second[i], true)) {
+                        return SCPI_RES_ERR;
+                    }
+                }
+                eez::platform::simulator::simulateTwoFingers(
+                    { x, y, x2, y2 }, { second[0], second[1], second[2], second[3] }, (uint32_t)duration
+                );
+                return SCPI_RES_OK;
+            }
+        }
     }
 
     eez::platform::simulator::simulateDrag(x, y, x2, y2, (uint32_t)duration);

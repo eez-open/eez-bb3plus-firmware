@@ -46,8 +46,8 @@ struct View {
 
     double start = 0;
     int timeStep = 0;
-    // The time shown is as long as it was in the file, whatever the width of the chart. The time step is then
-    // the distance of the grid lines. 0: the time step sets how long it is.
+    // The time shown is as long as it was in the file, or as two fingers made it, whatever the width of the
+    // chart. The time step is then the distance of the grid lines. 0: the time step sets how long it is.
     double fixedSpan = 0;
     bool isFollowing = false;
     FollowedEnd followedEnd;

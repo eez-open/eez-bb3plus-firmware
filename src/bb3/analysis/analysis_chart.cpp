@@ -72,6 +72,9 @@ public:
     }
 
     void onTouch(const gui::WidgetCursor &widgetCursor, gui::EventType type, int x, int y) override;
+    void startPinch(float x) override;
+    void pinch(float x, float scale) override;
+    void endPinch(int x) override;
 
     int getWidth() const {
         return m_width;
@@ -92,10 +95,15 @@ private:
     float m_lowestHarmonic = NAN;
 
     // the touch
-    enum { TOUCH_NONE, TOUCH_DOWN, TOUCH_CHART, TOUCH_CURSOR_DOWN, TOUCH_CURSOR } m_touch = TOUCH_NONE;
+    // TOUCH_PINCH_ENDED: one finger is still down
+    enum { TOUCH_NONE, TOUCH_DOWN, TOUCH_CHART, TOUCH_CURSOR_DOWN, TOUCH_CURSOR, TOUCH_PINCH, TOUCH_PINCH_ENDED } m_touch = TOUCH_NONE;
     int m_touchX = 0;
     double m_touchFrom = 0;
     double m_touchCursor = NAN;
+    // of the start of the pinch: the view, the position between the fingers, the part of the axis
+    View m_pinchView = VIEW_SIGNAL;
+    double m_pinchPosition = 0;
+    double m_pinchSpan = 0;
 
     int getFontHeight() const {
         gui::font::Font font = gui::styleGetFont(getStyle(m_widgetCursor.widget->style));
@@ -483,7 +491,8 @@ void ChartSource::onTouch(const gui::WidgetCursor &widgetCursor, gui::EventType 
         }
     } else if (type == gui::EVENT_TYPE_TOUCH_MOVE) {
         if (abs(x - m_touchX) >= DRAG_THRESHOLD) {
-            m_touch = m_touch == TOUCH_DOWN ? TOUCH_CHART : m_touch == TOUCH_CURSOR_DOWN ? TOUCH_CURSOR : m_touch;
+            bool isChart = m_touch == TOUCH_DOWN || m_touch == TOUCH_PINCH_ENDED;
+            m_touch = isChart ? TOUCH_CHART : m_touch == TOUCH_CURSOR_DOWN ? TOUCH_CURSOR : m_touch;
         }
         double distance = (x - m_touchX) * pixel;
         if (m_touch == TOUCH_CHART) {
@@ -506,6 +515,32 @@ void ChartSource::onTouch(const gui::WidgetCursor &widgetCursor, gui::EventType 
         }
         m_touch = TOUCH_NONE;
     }
+}
+
+void ChartSource::startPinch(float x) {
+    if (!getResult() || !getMessage().empty()) {
+        m_touch = TOUCH_NONE;
+        return;
+    }
+    const AxisRange &range = getAxisRange();
+    m_touch = TOUCH_PINCH;
+    m_pinchView = getView();
+    m_pinchPosition = range.getPosition(x, m_width);
+    m_pinchSpan = range.to - range.from;
+}
+
+void ChartSource::pinch(float x, float scale) {
+    if (m_touch != TOUCH_PINCH || !getResult() || !getMessage().empty() || m_pinchView != getView()) {
+        return;
+    }
+    getAxisRange().setSpan(m_pinchSpan / scale, m_pinchPosition, x / m_width);
+    onAxisRangeChanged();
+}
+
+void ChartSource::endPinch(int x) {
+    m_touch = TOUCH_PINCH_ENDED;
+    m_touchX = x;
+    m_touchFrom = getAxisRange().from;
 }
 
 } // namespace analysis_view
