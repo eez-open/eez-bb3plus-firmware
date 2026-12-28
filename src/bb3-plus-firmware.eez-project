@@ -2836,6 +2836,24 @@
         "native": true
       },
       {
+        "objID": "9fc9f4fd-a281-4dbb-baf4-d8bba54b7dd0",
+        "name": "coupling_picture",
+        "tags": "coupling",
+        "description": "How the coupling edited on the tracking page connects the outputs (canvas).",
+        "type": "array:any",
+        "defaultValue": "null",
+        "native": true
+      },
+      {
+        "objID": "190924fb-f878-4128-b295-9873c4481c2f",
+        "name": "coupling_description",
+        "tags": "coupling",
+        "description": "What the coupling edited on the tracking page gives, the text next to its picture.",
+        "type": "string",
+        "defaultValue": "\"Twice the current on the terminals of slot 1. The terminals of slot 2 are disconnected.\"",
+        "native": true
+      },
+      {
         "objID": "eccd9abb-b852-46d3-a53d-dcc645f98079",
         "name": "slot_coupled_text",
         "tags": "slots, coupling",
@@ -48540,47 +48558,28 @@
               "style": {
                 "isStateStyle": false,
                 "objID": "304737fa-3db8-4db2-8fc4-b73b62908056",
-                "useStyle": "default",
+                "useStyle": "ui_screen",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "padding": "6 16 12 16"
               },
               "timeline": [],
               "eventHandlers": [],
+              "name": "Content",
               "widgets": [
                 {
-                  "objID": "0491c26b-fbd8-4564-a6da-453cb023073b",
-                  "type": "Text",
-                  "left": 16,
-                  "top": 6,
-                  "width": 768,
-                  "height": 30,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"COUPLING\"",
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "6996cb6e-ebd8-4cef-88cc-f5d1bcea49d9",
-                    "useStyle": "ui_label",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "1f599082-f8ae-478d-8d05-edba8d060812",
+                  "objID": "1ff324e1-ff3d-45c7-b426-d60ace007b9f",
                   "type": "Container",
-                  "left": 16,
-                  "top": 38,
+                  "left": 0,
+                  "top": 0,
                   "width": 768,
-                  "height": 66,
+                  "height": 298,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
                     "isStateStyle": false,
-                    "objID": "4c0e4487-c367-4b93-b029-7ef1189a8eb9",
-                    "useStyle": "ui_group",
+                    "objID": "57b1e183-5d54-48f4-842b-3e0a976ded51",
+                    "useStyle": "ui_text",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -48589,77 +48588,167 @@
                   "name": "Coupling",
                   "widgets": [
                     {
-                      "objID": "8c56b3e8-1ffe-4f55-9e68-31b02794f14a",
-                      "type": "DropDownListWidget",
+                      "objID": "0491c26b-fbd8-4564-a6da-453cb023073b",
+                      "type": "Text",
                       "left": 0,
                       "top": 0,
-                      "width": 766,
-                      "height": 64,
+                      "width": 768,
+                      "height": 30,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "coupling_type",
-                      "preset": "Dropdown row",
+                      "data": "\"COUPLING\"",
                       "style": {
                         "isStateStyle": false,
-                        "objID": "a5809558-6cf8-44e4-a543-e2ec23e41899",
-                        "useStyle": "ui_value",
+                        "objID": "6996cb6e-ebd8-4cef-88cc-f5d1bcea49d9",
+                        "useStyle": "ui_label",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [],
-                      "options": "[\"None\", \"Common ground\", \"Split rails\", \"Parallel, slots 1 and 2\", \"Parallel, slots 1 and 4\", \"Series\"]",
-                      "label": "\"Outputs of slots 1, 2 and 4\"",
-                      "labelStyle": {
+                      "fitToContent": "none"
+                    },
+                    {
+                      "objID": "1f599082-f8ae-478d-8d05-edba8d060812",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 266,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
                         "isStateStyle": false,
-                        "objID": "9dfd26e2-20f8-4b36-a825-087ead07546d",
-                        "useStyle": "ui_row_label",
+                        "objID": "4c0e4487-c367-4b93-b029-7ef1189a8eb9",
+                        "useStyle": "ui_group",
                         "conditionalStyles": [],
-                        "childStyles": [],
-                        "padding": "10 16"
+                        "childStyles": []
                       },
-                      "boxWidth": 330
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Coupling",
+                      "widgets": [
+                        {
+                          "objID": "8c56b3e8-1ffe-4f55-9e68-31b02794f14a",
+                          "type": "DropDownListWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "coupling_type",
+                          "preset": "Dropdown row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "a5809558-6cf8-44e4-a543-e2ec23e41899",
+                            "useStyle": "ui_value",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "options": "[\"None\", \"Common ground\", \"Split rails\", \"Parallel, slots 1 and 2\", \"Parallel, slots 1 and 4\", \"Series\"]",
+                          "label": "\"Outputs of slots 1, 2 and 4\"",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "9dfd26e2-20f8-4b36-a825-087ead07546d",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "10 16"
+                          },
+                          "boxWidth": 330
+                        },
+                        {
+                          "objID": "fd2777bf-1bac-4f73-beb6-9c88731bfac8",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 200,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "e0f9d1ed-c9dd-45d5-9799-177b16788f4d",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Picture",
+                          "widgets": [
+                            {
+                              "objID": "21686930-df93-4bdf-9e3b-b74414e8d8b8",
+                              "type": "Canvas",
+                              "left": 8,
+                              "top": 0,
+                              "width": 472,
+                              "height": 200,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "coupling_picture",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "89a6609d-b26d-4bb4-93ae-2b640a8f3e87",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": []
+                            },
+                            {
+                              "objID": "bcb016e4-4bcb-4169-84d6-dceb2641c627",
+                              "type": "MultilineText",
+                              "left": 492,
+                              "top": 8,
+                              "width": 258,
+                              "height": 184,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "coupling_description",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "c365d064-1a3a-4f0d-ba24-36fca8c857b3",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": []
+                            }
+                          ],
+                          "layout": "static"
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 0,
+                      "alignItems": "stretch",
+                      "fitToContent": "height",
+                      "dividers": true
                     }
                   ],
                   "layout": "vertical",
-                  "gap": 0,
+                  "gap": 2,
                   "alignItems": "stretch",
-                  "dividers": false
+                  "fitToContent": "height"
                 },
                 {
-                  "objID": "c4a0e79a-0e1a-4736-bbd3-8df95b539e66",
-                  "type": "Text",
-                  "left": 16,
-                  "top": 116,
-                  "width": 768,
-                  "height": 30,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"TRACKED CHANNELS\"",
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "61514a50-43b2-4f74-9507-6b963b838a0c",
-                    "useStyle": "ui_label",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "b93cb799-c2e7-4c5f-8344-2778b278b095",
+                  "objID": "30032c44-c761-4eaa-9c12-aac51f45e29f",
                   "type": "Container",
-                  "left": 16,
-                  "top": 148,
+                  "left": 0,
+                  "top": 0,
                   "width": 768,
-                  "height": 197,
+                  "height": 229,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
                     "isStateStyle": false,
-                    "objID": "324ef72e-8420-4cf0-81e3-b66e703176e4",
-                    "useStyle": "ui_group",
+                    "objID": "52c9426f-3d6d-4f37-acb6-bd2b003aac6f",
+                    "useStyle": "ui_text",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -48668,120 +48757,170 @@
                   "name": "Tracked channels",
                   "widgets": [
                     {
-                      "objID": "bd808d46-b670-44b4-8e1c-deab5dd19b58",
-                      "type": "List",
+                      "objID": "c4a0e79a-0e1a-4736-bbd3-8df95b539e66",
+                      "type": "Text",
                       "left": 0,
                       "top": 0,
-                      "width": 766,
-                      "height": 195,
+                      "width": 768,
+                      "height": 30,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "tracking_channels",
+                      "data": "\"TRACKED CHANNELS\"",
                       "style": {
                         "isStateStyle": false,
-                        "objID": "f01218b0-bfd4-4ae2-bb37-bc93e0d30f84",
-                        "useStyle": "ui_text",
+                        "objID": "61514a50-43b2-4f74-9507-6b963b838a0c",
+                        "useStyle": "ui_label",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [],
-                      "itemWidget": {
-                        "objID": "79cff309-2b77-4cce-8edc-65b29efb50f9",
-                        "type": "Container",
-                        "left": 0,
-                        "top": 0,
-                        "width": 766,
-                        "height": 65,
-                        "customInputs": [],
-                        "customOutputs": [],
-                        "style": {
-                          "isStateStyle": false,
-                          "objID": "0d9bc2eb-694e-4795-a2c4-20547da361a9",
-                          "useStyle": "ui_text",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        },
-                        "timeline": [],
-                        "eventHandlers": [],
-                        "widgets": [
-                          {
-                            "objID": "de1afc60-32fe-4866-a994-c090841218ec",
-                            "type": "SwitchWidget",
+                      "fitToContent": "none"
+                    },
+                    {
+                      "objID": "b93cb799-c2e7-4c5f-8344-2778b278b095",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 197,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "324ef72e-8420-4cf0-81e3-b66e703176e4",
+                        "useStyle": "ui_group",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Tracked channels",
+                      "widgets": [
+                        {
+                          "objID": "bd808d46-b670-44b4-8e1c-deab5dd19b58",
+                          "type": "List",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 195,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "tracking_channels",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "f01218b0-bfd4-4ae2-bb37-bc93e0d30f84",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "itemWidget": {
+                            "objID": "79cff309-2b77-4cce-8edc-65b29efb50f9",
+                            "type": "Container",
                             "left": 0,
                             "top": 0,
                             "width": 766,
-                            "height": 64,
+                            "height": 65,
                             "customInputs": [],
                             "customOutputs": [],
-                            "data": "tracking_channel_state",
                             "style": {
                               "isStateStyle": false,
-                              "objID": "86a4d4f3-1a9f-4c06-adff-d8112b804fdb",
-                              "useStyle": "ui_switch_row",
+                              "objID": "0d9bc2eb-694e-4795-a2c4-20547da361a9",
+                              "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": []
                             },
                             "timeline": [],
                             "eventHandlers": [],
-                            "label": "tracking_channel_label",
-                            "labelStyle": {
-                              "isStateStyle": false,
-                              "objID": "0ddbabaa-471a-4e74-aa07-9d206fe25def",
-                              "useStyle": "ui_row_label",
-                              "conditionalStyles": [],
-                              "childStyles": []
-                            },
-                            "showStateText": true,
-                            "stateTextStyle": {
-                              "isStateStyle": false,
-                              "objID": "5f8cea9a-90b2-4d97-9488-05937e543b21",
-                              "useStyle": "ui_switch_state",
-                              "conditionalStyles": [],
-                              "childStyles": []
-                            }
+                            "widgets": [
+                              {
+                                "objID": "de1afc60-32fe-4866-a994-c090841218ec",
+                                "type": "SwitchWidget",
+                                "left": 0,
+                                "top": 0,
+                                "width": 766,
+                                "height": 64,
+                                "customInputs": [],
+                                "customOutputs": [],
+                                "data": "tracking_channel_state",
+                                "style": {
+                                  "isStateStyle": false,
+                                  "objID": "86a4d4f3-1a9f-4c06-adff-d8112b804fdb",
+                                  "useStyle": "ui_switch_row",
+                                  "conditionalStyles": [],
+                                  "childStyles": []
+                                },
+                                "timeline": [],
+                                "eventHandlers": [],
+                                "label": "tracking_channel_label",
+                                "labelStyle": {
+                                  "isStateStyle": false,
+                                  "objID": "0ddbabaa-471a-4e74-aa07-9d206fe25def",
+                                  "useStyle": "ui_row_label",
+                                  "conditionalStyles": [],
+                                  "childStyles": []
+                                },
+                                "showStateText": true,
+                                "stateTextStyle": {
+                                  "isStateStyle": false,
+                                  "objID": "5f8cea9a-90b2-4d97-9488-05937e543b21",
+                                  "useStyle": "ui_switch_state",
+                                  "conditionalStyles": [],
+                                  "childStyles": []
+                                }
+                              },
+                              {
+                                "objID": "c236ccbb-843c-487f-9b88-bb2ba72c8fb4",
+                                "type": "Rectangle",
+                                "left": 0,
+                                "top": 64,
+                                "width": 766,
+                                "height": 1,
+                                "customInputs": [],
+                                "customOutputs": [],
+                                "visible": "$index < tracking_channel_count - 1",
+                                "style": {
+                                  "isStateStyle": false,
+                                  "objID": "63a69a85-4d03-4270-a8da-cf9b70be49fc",
+                                  "useStyle": "ui_divider",
+                                  "conditionalStyles": [],
+                                  "childStyles": []
+                                },
+                                "timeline": [],
+                                "eventHandlers": []
+                              }
+                            ],
+                            "layout": "static"
                           },
-                          {
-                            "objID": "c236ccbb-843c-487f-9b88-bb2ba72c8fb4",
-                            "type": "Rectangle",
-                            "left": 0,
-                            "top": 64,
-                            "width": 766,
-                            "height": 1,
-                            "customInputs": [],
-                            "customOutputs": [],
-                            "visible": "$index < tracking_channel_count - 1",
-                            "style": {
-                              "isStateStyle": false,
-                              "objID": "63a69a85-4d03-4270-a8da-cf9b70be49fc",
-                              "useStyle": "ui_divider",
-                              "conditionalStyles": [],
-                              "childStyles": []
-                            },
-                            "timeline": [],
-                            "eventHandlers": []
-                          }
-                        ],
-                        "layout": "static"
-                      },
-                      "listType": "vertical"
+                          "listType": "vertical",
+                          "gap": 0,
+                          "fitToContent": "height"
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 0,
+                      "alignItems": "stretch",
+                      "fitToContent": "height",
+                      "dividers": false
                     }
                   ],
                   "layout": "vertical",
-                  "gap": 0,
+                  "gap": 2,
                   "alignItems": "stretch",
-                  "dividers": false
+                  "fitToContent": "height"
                 },
                 {
                   "objID": "2e6ff4ca-1b82-4a1f-a0a1-7e898556a7e9",
                   "type": "MultilineText",
-                  "left": 16,
-                  "top": 353,
+                  "left": 0,
+                  "top": 0,
                   "width": 768,
-                  "height": 58,
+                  "height": 30,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"Common ground joins the output negatives, split rails the slot 1 negative and the slot 2 positive. Set switches the outputs off, tracked channels get the lowest settings.\"",
+                  "data": "\"Set switches the outputs off, tracked channels get the lowest settings.\"",
                   "style": {
                     "isStateStyle": false,
                     "objID": "db12cdfc-f55f-4cf0-8e13-567bac0cf84e",
@@ -48793,7 +48932,10 @@
                   "eventHandlers": []
                 }
               ],
-              "layout": "static"
+              "layout": "vertical",
+              "gap": 12,
+              "alignItems": "stretch",
+              "scroll": "vertical"
             },
             {
               "objID": "477cb6f9-e856-4cbd-b097-b31da1667fc3",

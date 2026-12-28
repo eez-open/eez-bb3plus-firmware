@@ -27,6 +27,7 @@
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/tracking/tracking.h>
 #include <bb3/coupling/coupling.h>
+#include <bb3/coupling/coupling_picture.h>
 #include <bb3/tracking/tracking-gui.h>
 
 #include <bb3/gui/document.h>
@@ -170,6 +171,30 @@ void data_coupling_type(DataOperationEnum operation, const WidgetCursor &widgetC
         value = page->couplingType;
     } else if (operation == DATA_OPERATION_SET) {
         page->couplingType = value.toInt32();
+    }
+}
+
+static void drawCouplingPicture(const WidgetCursor &widgetCursor) {
+    if (auto page = getTrackingPage()) {
+        coupling::drawPicture(widgetCursor, (coupling::Type)page->couplingType);
+    }
+}
+
+// the picture of the coupling of the page (canvas)
+void data_coupling_picture(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value((void *)drawCouplingPicture, VALUE_TYPE_POINTER);
+    } else if (operation == DATA_OPERATION_GET_CANVAS_REFRESH_STATE) {
+        if (auto page = getTrackingPage()) {
+            value = Value(coupling::getPictureState((coupling::Type)page->couplingType), VALUE_TYPE_UINT32);
+        }
+    }
+}
+
+void data_coupling_description(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto page = getTrackingPage();
+    if (page && operation == DATA_OPERATION_GET) {
+        value = coupling::getDescription((coupling::Type)page->couplingType);
     }
 }
 

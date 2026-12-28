@@ -318,6 +318,13 @@ bool isSlotCoupled(int slotIndex) {
     return slots[slotIndex];
 }
 
+bool isSlotNeeded(Type type, int slotIndex) {
+    bool required[NUM_SLOTS];
+    bool optional[NUM_SLOTS];
+    getSlots(type, required, optional);
+    return required[slotIndex];
+}
+
 int check(Type type) {
     if (type == TYPE_NONE) {
         return 0;
