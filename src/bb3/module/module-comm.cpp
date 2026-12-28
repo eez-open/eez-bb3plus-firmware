@@ -624,6 +624,14 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
                 // the module puts its sync request before the acknowledgement
                 module->couplingRoleAckSyncSeq = module->syncRequestSeq.load();
                 module->couplingRoleAck = rxFrame[pos];
+                if (rxFrame[pos] != confirmedCouplingRole) {
+                    // the ratings of the module are other ones in the new role
+                    // (e.g. the limits of the function generator)
+                    if (confirmedCouplingRole != 0xFF) {
+                        module->client.requestRefresh();
+                    }
+                    confirmedCouplingRole = rxFrame[pos];
+                }
             }
         } else if (tag >= BB3_RECORD_TAG_MODULE_FIELD_START) {
             module->onModuleFieldReceived(tag, rxFrame + pos, length);

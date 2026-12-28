@@ -22,9 +22,9 @@
 // The function generator page lists the funcgen resources (the resources in
 // the function generator). One item of the list is the current item: the page
 // shows and edits the parameters of its resource, and the preview draws it on
-// top. The select channels page lists all the resources with a check box; Set
-// puts the checked resources in the function generator and takes the others
-// out.
+// top. The select channels page lists all the resources with a check box, the
+// module, the kind and the limits of each one; Set puts the checked resources
+// in the function generator and takes the others out.
 
 #include <eez/conf-internal.h>
 
@@ -32,13 +32,17 @@
 #include <float.h>
 #include <math.h>
 
+#include <string>
+
 #include <bb3-protocol.h>
 #include <bb3-waveform.h>
 
+#include <bb3/coupling/coupling.h>
 #include <bb3/function-generator/function_generator.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 
 #include <bb3/module/module.h>
+#include <bb3/module/module-channel.h>
 #include <bb3/hmi.h>
 #include <eez/core/util.h>
 #include <bb3/system.h>
@@ -170,6 +174,73 @@ static const char *getResourceLabel(const Resource &resource) {
 	}
 
 	return g_label;
+}
+
+// The module of the resource with its slot, e.g. "MIO168+ #2", after the label
+// of the slot if it has one: "Sensors (MIO168+ #2)". A coupled channel belongs
+// to two modules, the second one only with its slot: "DCP405+ #1 + #2".
+static std::string getResourceModule(const Resource &resource) {
+	std::string module = labels_and_colors::getSlotDefaultLabel(resource.slotIndex);
+	const char *label = labels_and_colors::getSlotLabel(resource.slotIndex);
+	if (*label) {
+		module = std::string(label) + " (" + module + ")";
+	}
+	int partnerSlotIndex = coupling::getPartnerSlot(resource.slotIndex);
+	if (partnerSlotIndex != -1) {
+		module += " + #" + std::to_string(partnerSlotIndex + 1);
+	}
+	return module;
+}
+
+// a digital resource that is a switch (a relay channel), not an output pin
+static bool isSwitch(const Resource &resource) {
+	auto module = modules::getModule(resource.slotIndex);
+	auto channel = module ? module->getChannel(resource.channelIndex) : nullptr;
+	return channel && channel->channelType == BB3_CHANNEL_TYPE_RELAY;
+}
+
+static const char *getResourceKind(const Resource &resource) {
+	switch (resource.type) {
+	case RESOURCE_TYPE_U: return "Voltage";
+	case RESOURCE_TYPE_I: return "Current";
+	case RESOURCE_TYPE_U_AND_I: return "Voltage or current";
+	default: return isSwitch(resource) ? "Switch" : "Digital output";
+	}
+}
+
+// The limits are 0 until they are read from the module.
+static bool hasLimits(const Resource &resource) {
+	return resource.frequencyMax > 0;
+}
+
+// The values the waveform can have, in the active type: "-10 to 10 V",
+// "0 to 24 mA", or the two levels of a digital resource. Empty if not known yet.
+static std::string getResourceRange(const Resource &resource) {
+	if (!hasLimits(resource)) {
+		return "";
+	}
+	if (resource.type == RESOURCE_TYPE_DIGITAL) {
+		return isSwitch(resource) ? "Off / on" : "Low / high";
+	}
+	// both limits in the unit of the larger one
+	Unit unit = findDerivedUnit(
+		MAX(fabsf(resource.amplitudeMin), fabsf(resource.amplitudeMax)),
+		resource.activeType == RESOURCE_TYPE_I ? UNIT_AMPER : UNIT_VOLT
+	);
+	float factor = getUnitFactor(unit);
+	char text[48];
+	snprintf(text, sizeof(text), "%g to %g %s", resource.amplitudeMin / factor, resource.amplitudeMax / factor, getUnitName(unit));
+	return text;
+}
+
+// "Up to 200 Hz", empty if not known yet
+static std::string getResourceMaxFrequency(const Resource &resource) {
+	if (!hasLimits(resource)) {
+		return "";
+	}
+	char text[32];
+	Value(resource.frequencyMax, UNIT_HERTZ).toText(text, sizeof(text));
+	return std::string("Up to ") + text;
 }
 
 static void showError(int err) {
@@ -831,6 +902,38 @@ void data_function_generator_item_label(DataOperationEnum operation, const Widge
 		if (getItemResource(widgetCursor.cursor, resource)) {
 			value = getResourceLabel(resource);
 		}
+	}
+}
+
+static Value makeText(const std::string &text, uint32_t id) {
+	return Value::makeStringRef(text.c_str(), (int)text.length(), id);
+}
+
+void data_function_generator_item_module(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+	Resource resource;
+	if (operation == DATA_OPERATION_GET && getItemResource(widgetCursor.cursor, resource)) {
+		value = makeText(getResourceModule(resource), 0x3f9c51a2);
+	}
+}
+
+void data_function_generator_item_kind(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+	Resource resource;
+	if (operation == DATA_OPERATION_GET && getItemResource(widgetCursor.cursor, resource)) {
+		value = getResourceKind(resource);
+	}
+}
+
+void data_function_generator_item_range(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+	Resource resource;
+	if (operation == DATA_OPERATION_GET && getItemResource(widgetCursor.cursor, resource)) {
+		value = makeText(getResourceRange(resource), 0x3f9c51a3);
+	}
+}
+
+void data_function_generator_item_max_frequency(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+	Resource resource;
+	if (operation == DATA_OPERATION_GET && getItemResource(widgetCursor.cursor, resource)) {
+		value = makeText(getResourceMaxFrequency(resource), 0x3f9c51a4);
 	}
 }
 

@@ -95,6 +95,9 @@ struct ModuleComm {
     uint32_t syncSeq = 0;
     bool syncAckReceived = true;
 
+    // the coupling role the module confirmed last, 0xFF none yet
+    uint8_t confirmedCouplingRole = 0xFF;
+
     // Received bytes and field samples (all the sampled fields) since
     // rxRateStartTime, for the rates below (updateRxRates)
     uint32_t rxRateBytes = 0;

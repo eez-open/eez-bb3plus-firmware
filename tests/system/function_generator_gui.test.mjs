@@ -20,7 +20,8 @@
 // (SIMUlator:TOUCH): a channel with only a voltage resource runs, and with a
 // tracking group of different module types a change goes to the whole group,
 // a value outside the range of one of them is refused before anything is
-// changed. The magnifiers over the preview change its period.
+// changed. The magnifiers over the preview change its period. A tap anywhere in
+// a row of the select channels page checks the channel.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -76,6 +77,26 @@ test("function generator: Start runs a channel with only a voltage resource", { 
     }
     assertNear(voltage, 5, { abs: 0.1 });
     assert.equal(await bb3.queryInt("OUTP?"), 1);
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+// The texts of a row (the module, the kind, the range and the highest frequency)
+// are over its check box: a tap on them checks it too.
+test("function generator: a tap anywhere in a row checks the channel", { slots: { 1: "demo-psu" }, simOnly: true }, async bb3 => {
+    const isIn = async () => (await bb3.queryStr("VOLT:MODE?")) === "FUNC";
+    let inFunctionGenerator = await isIn();
+
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_FUNCTION_GENERATOR);
+    for (const x of [300, 600, 780]) {
+        await touch(bb3, SELECT_CHANNELS);
+        await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS_FUNCTION_GENERATOR_SELECT_CHANNELS, "the select channels page");
+        await touch(bb3, [x, SELECT_CHANNELS_FIRST_ROW[1]]);
+        await touch(bb3, SELECT_CHANNELS_SET);
+        await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS_FUNCTION_GENERATOR, "the function generator page");
+        inFunctionGenerator = !inFunctionGenerator;
+        assert.equal(await isIn(), inFunctionGenerator, `a tap at ${x}`);
+    }
     assert.deepEqual(await bb3.errors(), []);
 });
 
