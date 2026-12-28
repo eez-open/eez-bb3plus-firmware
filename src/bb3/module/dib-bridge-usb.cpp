@@ -63,10 +63,9 @@
 
 #define RETRY_INTERVAL_MS 1000U
 
-// The USB CDC device of each slot, by the slot index. Only slot 1 uses the USB
-// link, see getBridge in module.cpp. The device is named by the hub port of the
-// slot (the ttyACM numbers follow the enumeration order): DIB1 is on port 6,
-// DIB2 on 7, DIB3 on 5, DIB4 on 4 and DIB5 on 3.
+// The USB CDC device of each slot, by the slot index. The device is named by the
+// hub port of the slot (the ttyACM numbers follow the enumeration order): DIB1
+// is on port 6, DIB2 on 7, DIB3 on 5, DIB4 on 4 and DIB5 on 3.
 static const struct {
     const char *DEVICE;
 } DIB_RESOURCES[] = {

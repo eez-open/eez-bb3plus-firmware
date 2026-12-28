@@ -150,13 +150,13 @@ static ModuleBridge *getBridge(int slotIndex, const char *&bridgeName) {
     bridgeName = "local";
     return &g_moduleBridgeLocal;
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
-    // Test code: the module in slot 1 is reached over USB CDC. SPI is the
-    // link of the DIB modules ("Links" in docs/module_protocol.md); this stays
-    // until there is a setting for the link of a slot.
-    if (slotIndex == 0) {
-        bridgeName = "USB";
-        return &g_dibBridgeUSB;
-    }
+    // SPI is the link of the DIB modules ("Links" in docs/module_protocol.md).
+    // Test code, disabled: the module in slot 1 is reached over USB CDC. This
+    // stays until there is a setting for the link of a slot.
+    // if (slotIndex == 0) {
+    //     bridgeName = "USB";
+    //     return &g_dibBridgeUSB;
+    // }
     bridgeName = "SPI";
     return &g_dibBridgeSPI;
 #endif
