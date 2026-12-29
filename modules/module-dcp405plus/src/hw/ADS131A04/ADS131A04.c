@@ -19,6 +19,11 @@
 #include "ADS131A04.h"
 #include <string.h>
 
+/* How long ADS131_Init() polls for the READY word: a reset takes up to 4.5 ms.
+ * Two tries (adc_power_up) of a device that doesn't answer must stay below the
+ * 100 ms that BB3+ waits for the module on the SPI link. */
+#define READY_TIMEOUT_MS 40
+
 /* ------------------------------------------------------------------ helpers */
 
 static inline void cs_low(ADS131_Handle *h)
@@ -185,23 +190,21 @@ HAL_StatusTypeDef ADS131_Init(ADS131_Handle *h, ADS131_Sps sps)
     /* CS idle high */
     cs_high(h);
 
-    /* ---- Step 1: Poll for READY (0xFFxx) --------------------------------- */
+    /* ---- Step 1: Poll for READY (0xFF04) --------------------------------- */
     /* After POR the device outputs READY = 0xFF[DD] where DD = channel count.
-       All frames in READY/locked state are 1-word. */
+       All frames in READY/locked state are 1-word. Until then DOUT isn't
+       driven, it reads as 0x0000 or 0xFFFF (the default level of the isolator),
+       so only the whole word means that the device is ready. */
     uint32_t start = HAL_GetTick();
     for (;;) {
         st = xfer_cmd(h, ADS_CMD_NULL, 0, &resp);
         if (st != HAL_OK)
             return st;
-        if ((resp & 0xFF00) == 0xFF00)
+        if (resp == 0xFF04)
             break;
-        if ((HAL_GetTick() - start) > 100)
+        if ((HAL_GetTick() - start) > READY_TIMEOUT_MS)
             return HAL_TIMEOUT;
     }
-
-    /* Verify channel count from READY word */
-    if ((resp & 0xFF) != 0x04)
-        return HAL_ERROR;
 
     /* ---- Step 2: Unlock registers ---------------------------------------- */
     st = xfer_cmd(h, ADS_CMD_UNLOCK, 0, NULL);

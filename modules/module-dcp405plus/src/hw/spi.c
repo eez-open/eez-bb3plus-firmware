@@ -30,8 +30,8 @@
 // build the next one, start the transfer. This one is double-buffered for
 // the throughput of the 128 kSPS streams: the next transfer starts at once
 // with a frame built before the received frame is handled, so its replies
-// come one exchange later. It doesn't check the CSA line before a transfer,
-// as MIO168+ does.
+// come one exchange later. It checks the CSA line only before the first
+// transfer after an error, MIO168+ before every transfer.
 
 typedef enum {
     SPI_STATE_IDLE,     // no transfer started yet
@@ -70,6 +70,46 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
     }
 }
 
+// The HAL gives no callback for an error that comes when both DMA channels are
+// finished already: the SPI is disabled then and the transfer never ends. The
+// state is read last: the interrupt that ends a transfer disables the SPI and
+// changes the state together.
+static bool spi_transfer_lost(void) {
+    return !(hspi1.Instance->CR1 & SPI_CR1_SPE) &&
+        hspi1.hdmarx->State != HAL_DMA_STATE_ABORT &&
+        hspi1.hdmatx->State != HAL_DMA_STATE_ABORT &&
+        spi_state == SPI_STATE_BUSY;
+}
+
+// After an error: the SPI and its DMA channels as after the start. The HAL can
+// leave a DMA channel busy, every next start fails then. HAL_SPI_Abort doesn't
+// help: it aborts the channels only while the DMA requests of the SPI are
+// enabled, and they are disabled after an error.
+static void spi_reset(void) {
+    // an active channel must be suspended before it is reset, this returns an
+    // error if the channel isn't active
+    (void)HAL_DMA_Abort(hspi1.hdmatx);
+    (void)HAL_DMA_Abort(hspi1.hdmarx);
+
+    if (HAL_SPI_DeInit(&hspi1) != HAL_OK || HAL_SPI_Init(&hspi1) != HAL_OK) {
+        Error_Handler();
+    }
+}
+
+// Starts the transfer of the given buffer set, returns false if it didn't
+// start.
+static bool spi_start_transfer(uint8_t idx) {
+    // before the start, the completion callback can fire at once
+    spi_state = SPI_STATE_BUSY;
+    if (HAL_SPI_TransmitReceive_DMA(&hspi1, spi_tx_frame[idx], spi_rx_frame[idx], FRAME_SIZE) != HAL_OK) {
+        spi_state = SPI_STATE_ERROR;
+        HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
+        return false;
+    }
+    HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_RESET);
+    return true;
+}
+
 // Builds a frame into the given tx buffer. The rest of the frame after the
 // records is zero filled (BB3_RECORD_TAG_NONE).
 static void spi_build_tx(uint8_t idx) {
@@ -87,29 +127,40 @@ void spi_init(void) {
 }
 
 void spi_tick(void) {
+    if (spi_transfer_lost()) {
+        HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
+        spi_state = SPI_STATE_ERROR;
+    }
+
     if (spi_state == SPI_STATE_BUSY) {
         return;
+    }
+
+    if (spi_state == SPI_STATE_ERROR) {
+        // BB3+ is still in the middle of the frame, a transfer started now
+        // would be misaligned
+        if (HAL_GPIO_ReadPin(DIB_CSA_GPIO_Port, DIB_CSA_Pin) == GPIO_PIN_RESET) {
+            return;
+        }
+        spi_reset();
     }
 
     uint8_t cur = spi_cur;
     uint8_t prev = cur ^ 1;
     bool prev_received = spi_state == SPI_STATE_RECEIVED;
 
-    // Start the transfer with the frame built on the previous tick. This
-    // must happen before the completion callback can fire, so the state is
-    // set first.
-    spi_state = SPI_STATE_BUSY;
-    if (HAL_SPI_TransmitReceive_DMA(&hspi1, spi_tx_frame[cur], spi_rx_frame[cur], FRAME_SIZE) == HAL_OK) {
-        HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_RESET);
-    } else {
-        spi_state = SPI_STATE_ERROR;
-        HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
-    }
+    // Start the transfer with the frame built on the previous tick.
+    bool started = spi_start_transfer(cur);
 
     // The previous transfer is finished, handle what it received while the
     // new transfer runs on the other buffer set.
     if (prev_received) {
         bb3_link_on_frame_received(&spi_link, spi_rx_frame[prev], FRAME_SIZE);
+    }
+
+    // the same frame goes out at the next tick
+    if (!started) {
+        return;
     }
 
     // Prepare the frame for the transfer after the one just started. The
