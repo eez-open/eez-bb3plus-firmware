@@ -101,11 +101,16 @@ void NMI_Handler(void)
 void HardFault_Handler(void)
 {
   /* USER CODE BEGIN HardFault_IRQn 0 */
+  // The startup code sets a limit of the stack (MSPLIM, the StackSize of the .ioc). After
+  // an overflow the stack pointer is at the limit: without a lower one the next push would
+  // be a fault again and the MCU would lock up, without a record and without a reset.
   __asm volatile(
     "tst lr, #4\n"
     "ite eq\n"
     "mrseq r0, msp\n"
     "mrsne r0, psp\n"
+    "movs r1, #0\n"
+    "msr msplim, r1\n"
     "b fault_on_hard_fault\n");
   /* USER CODE END HardFault_IRQn 0 */
   while (1)
