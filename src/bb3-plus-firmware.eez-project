@@ -53661,9 +53661,9 @@
                     "useStyle": "ui_row_label",
                     "conditionalStyles": [],
                     "childStyles": [],
-                    "padding": "10 16"
+                    "padding": "5 16"
                   },
-                  "boxWidth": 160
+                  "boxWidth": 176
                 },
                 {
                   "objID": "5378f339-5280-4a84-a4ce-34f18d2a6cde",
@@ -53961,7 +53961,7 @@
             "type": "Container",
             "left": 0,
             "top": 0,
-            "width": 51,
+            "width": 61,
             "height": 51,
             "customInputs": [],
             "customOutputs": [],
@@ -53988,7 +53988,7 @@
                 "type": "Select",
                 "left": 3,
                 "top": 3,
-                "width": 45,
+                "width": 55,
                 "height": 45,
                 "customInputs": [],
                 "customOutputs": [],
@@ -54008,7 +54008,7 @@
                     "type": "Text",
                     "left": 0,
                     "top": 0,
-                    "width": 45,
+                    "width": 55,
                     "height": 45,
                     "customInputs": [],
                     "customOutputs": [],
@@ -54029,7 +54029,7 @@
                     "type": "Container",
                     "left": 0,
                     "top": 0,
-                    "width": 45,
+                    "width": 55,
                     "height": 45,
                     "customInputs": [],
                     "customOutputs": [],
@@ -54051,7 +54051,7 @@
                         "type": "Text",
                         "left": 5,
                         "top": 5,
-                        "width": 35,
+                        "width": 45,
                         "height": 35,
                         "customInputs": [],
                         "customOutputs": [],

@@ -48,7 +48,7 @@ const MEASURE_TAB = [749, 24];
 const OVERLAY = [726, 390];
 // the page of a trace: per division, a color, Remove, Close
 const TRACE_PER_DIVISION = [240, 198];
-const traceColor = i => [421 + 51 * (i % 6), 95 + 51 * Math.floor(i / 6)];
+const traceColor = i => [426 + 61 * (i % 5), 95 + 51 * Math.floor(i / 5)];
 const TRACE_CLOSE = [692, 42];
 // the analysis page: the bar, the drawer
 const SPECTRUM = [192, 452];
