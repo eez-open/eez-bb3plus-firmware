@@ -363,6 +363,8 @@ static std::atomic<bool> g_powerOff;
 // the soft start that may be in progress (ac_power.h) and the off sequence
 static const uint32_t AC_POWER_OFF_TIMEOUT_MS = 2000;
 
+static const uint32_t RESET_MODULES_TIMEOUT_MS = 500;
+
 static const uint32_t BACKLIGHT_OFF_TIMEOUT_MS = 500;
 
 // the longest sound and the latency of the audio output
@@ -430,6 +432,13 @@ void shutdown() {
     platform::switchAcPowerOff(AC_POWER_OFF_TIMEOUT_MS);
 
     sleepMs(50);
+
+    // The next BB3+ finds modules that have just started, also in place of one that hangs.
+    // Not when BB3+ only quits: it can be started again at once, before the modules are
+    // ready (systemd waits 2 s before a restart).
+    if (g_restart || g_reboot) {
+        platform::resetModules(RESET_MODULES_TIMEOUT_MS);
+    }
 
     event_queue::shutdownSave();
 

@@ -100,6 +100,13 @@ static std::atomic<int> g_actionState{ACTION_NONE};
 // SYSMCU_ACTION_DIBx_*, written before g_actionState is ACTION_REQUESTED
 static uint32_t g_action;
 
+static const uint32_t ALL_DIB_RESET_LOW = SYSMCU_ACTION_DIB1_RESET_LOW | SYSMCU_ACTION_DIB2_RESET_LOW |
+	SYSMCU_ACTION_DIB3_RESET_LOW | SYSMCU_ACTION_DIB4_RESET_LOW | SYSMCU_ACTION_DIB5_RESET_LOW;
+static const uint32_t ALL_DIB_RESET_HIGH = SYSMCU_ACTION_DIB1_RESET_HIGH | SYSMCU_ACTION_DIB2_RESET_HIGH |
+	SYSMCU_ACTION_DIB3_RESET_HIGH | SYSMCU_ACTION_DIB4_RESET_HIGH | SYSMCU_ACTION_DIB5_RESET_HIGH;
+// as long as the reset that SYSMCU makes itself
+#define DIB_RESET_PULSE_MS 50U
+
 // The buzzer (sysmcu_playBuzzer): the last pattern and its number, sent in
 // every frame; SYSMCU plays a pattern when the number changes.
 static std::mutex g_buzzerMutex;
@@ -420,13 +427,16 @@ void sysmcu_init() {
 	waitForFirstFrame();
 }
 
-bool sysmcu_dibAction(uint32_t action, uint32_t timeoutMs) {
+// inControlThread: the frames are exchanged here while it waits
+static bool sendDibAction(uint32_t action, uint32_t timeoutMs, bool inControlThread) {
 	// one action at a time
 	std::lock_guard<std::mutex> lock(g_actionMutex);
 
 	g_action = action;
 	g_actionState.store(ACTION_REQUESTED, std::memory_order_release);
-	eez::wakeUpControlThread();
+	if (!inControlThread) {
+		eez::wakeUpControlThread();
+	}
 
 	uint64_t deadline = eez::monotonicMilliseconds() + timeoutMs;
 	while (g_actionState.load(std::memory_order_acquire) != ACTION_DONE) {
@@ -434,10 +444,29 @@ bool sysmcu_dibAction(uint32_t action, uint32_t timeoutMs) {
 			g_actionState.store(ACTION_NONE, std::memory_order_release);
 			return false;
 		}
+		if (inControlThread) {
+			sysmcu_tick();
+		}
 		usleep(1000);
 	}
 
 	g_actionState.store(ACTION_NONE, std::memory_order_release);
+	return true;
+}
+
+bool sysmcu_dibAction(uint32_t action, uint32_t timeoutMs) {
+	return sendDibAction(action, timeoutMs, false);
+}
+
+bool sysmcu_resetModules(uint32_t timeoutMs) {
+	bool isReset = sendDibAction(ALL_DIB_RESET_LOW, timeoutMs, true);
+	usleep(DIB_RESET_PULSE_MS * 1000);
+	// also after a timeout: SYSMCU can have got the frame, the modules must not stay in reset
+	bool isStarted = sendDibAction(ALL_DIB_RESET_HIGH, timeoutMs, true);
+	if (!isReset || !isStarted) {
+		eez::debug_log::report("error", "platform", -1, "Reset of the modules: no answer from SYSMCU");
+		return false;
+	}
 	return true;
 }
 

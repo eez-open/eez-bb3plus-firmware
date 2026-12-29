@@ -34,6 +34,10 @@ void sysmcu_tick();
 // thread (it exchanges the frames). False on timeout.
 bool sysmcu_dibAction(uint32_t action, uint32_t timeoutMs);
 
+// Resets the modules in all slots and waits until SYSMCU has started them again.
+// In the control thread. False on timeout.
+bool sysmcu_resetModules(uint32_t timeoutMs);
+
 // Switches the AC power of the modules off (SYSMCU_HOST_AC_POWER cleared) and
 // waits until SYSMCU has switched it off. In the control thread. False on
 // timeout.

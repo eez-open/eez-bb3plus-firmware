@@ -428,6 +428,10 @@ bool switchAcPowerOff(uint32_t timeoutMs) {
     return true;
 }
 
+bool resetModules(uint32_t) {
+    return true;
+}
+
 // the window of the simulator has no backlight
 void setBacklight(bool, uint8_t) {
 }

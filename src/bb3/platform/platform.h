@@ -177,6 +177,11 @@ bool isAcPowerOn();
 // answer from SYSMCU). At the end of shutdown(), when the control thread
 // doesn't exchange the SYSMCU frames any more.
 bool switchAcPowerOff(uint32_t timeoutMs);
+// Resets the MCUs of the modules in all slots, false after timeoutMs (CM5: no
+// answer from SYSMCU). At the end of shutdown(), as switchAcPowerOff: BB3+
+// doesn't communicate with the modules after it. Simulator: nothing, the
+// simulated modules end with the process.
+bool resetModules(uint32_t timeoutMs);
 
 // The backlight of the display: on or off and the brightness in percent
 // (0..100), set by gui/display-hooks.cpp from any thread. CM5: SYSMCU drives
