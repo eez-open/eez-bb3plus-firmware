@@ -70,15 +70,43 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
     }
 }
 
+// for the diagnostics (DIAGnostic:INFOrmation:REGS?)
+static uint32_t spi_num_errors;
+static uint32_t spi_num_lost;
+
 // The HAL gives no callback for an error that comes when both DMA channels are
 // finished already: the SPI is disabled then and the transfer never ends. The
 // state is read last: the interrupt that ends a transfer disables the SPI and
 // changes the state together.
-static bool spi_transfer_lost(void) {
+static bool spi_is_disabled(void) {
     return !(hspi1.Instance->CR1 & SPI_CR1_SPE) &&
         hspi1.hdmarx->State != HAL_DMA_STATE_ABORT &&
         hspi1.hdmatx->State != HAL_DMA_STATE_ABORT &&
         spi_state == SPI_STATE_BUSY;
+}
+
+// The whole frame went over the wire (EOT) and its interrupt doesn't come: DIB_IRQ would
+// stay low for good. The interrupts take much less than SPI_END_MS.
+#define SPI_END_MS 5
+
+static bool spi_end_seen; // of the transfer in flight, since spi_end_tick
+static uint32_t spi_end_tick;
+
+static bool spi_is_end_lost(void) {
+    if (!(hspi1.Instance->SR & SPI_SR_EOT) || spi_state != SPI_STATE_BUSY) {
+        return false;
+    }
+    uint32_t now = HAL_GetTick();
+    if (!spi_end_seen) {
+        spi_end_seen = true;
+        spi_end_tick = now;
+    }
+    return now - spi_end_tick >= SPI_END_MS;
+}
+
+void spi_get_num_errors(uint32_t *errors, uint32_t *lost) {
+    *errors = spi_num_errors;
+    *lost = spi_num_lost;
 }
 
 // After an error: the SPI and its DMA channels as after the start. The HAL can
@@ -99,6 +127,7 @@ static void spi_reset(void) {
 // Starts the transfer of the given buffer set, returns false if it didn't
 // start.
 static bool spi_start_transfer(uint8_t idx) {
+    spi_end_seen = false;
     // before the start, the completion callback can fire at once
     spi_state = SPI_STATE_BUSY;
     if (HAL_SPI_TransmitReceive_DMA(&hspi1, spi_tx_frame[idx], spi_rx_frame[idx], FRAME_SIZE) != HAL_OK) {
@@ -127,9 +156,10 @@ void spi_init(void) {
 }
 
 void spi_tick(void) {
-    if (spi_transfer_lost()) {
+    if (spi_is_disabled() || spi_is_end_lost()) {
         HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
         spi_state = SPI_STATE_ERROR;
+        spi_num_lost++;
     }
 
     if (spi_state == SPI_STATE_BUSY) {
@@ -142,6 +172,7 @@ void spi_tick(void) {
         if (HAL_GPIO_ReadPin(DIB_CSA_GPIO_Port, DIB_CSA_Pin) == GPIO_PIN_RESET) {
             return;
         }
+        spi_num_errors++;
         spi_reset();
     }
 

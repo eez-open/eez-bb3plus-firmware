@@ -146,6 +146,8 @@ void hw_tick(void);
 
 void spi_init(void);
 void spi_tick(void);
+// the transfers that failed, and the ones of them that never ended for the HAL
+void spi_get_num_errors(uint32_t *errors, uint32_t *lost);
 
 ////////////////////////////////////////////////////////////////////////////////
 // usb.c
@@ -260,8 +262,8 @@ void fault_restart_on_clock_lost(void) __attribute__((noreturn));
 // reset by BB3+
 uint32_t fault_get_num_clock_losses(void);
 // From HardFault_Handler (stm32h5xx_it.c), with the registers that the exception put
-// on the stack, and from NMI_Handler: keep them for the report. The module stays
-// stopped until BB3+ resets it.
+// on the stack, and from NMI_Handler: keep them for the report. The MCU is reset, before
+// the main loop starts the module stays stopped until BB3+ resets it.
 void fault_on_hard_fault(const uint32_t *frame) __attribute__((noreturn));
 void fault_on_nmi(void) __attribute__((noreturn));
 // From Error_Handler (main.c), with its return address: kept as the place of a crash.

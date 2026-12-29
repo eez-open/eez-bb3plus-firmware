@@ -407,6 +407,12 @@ void hw_diag_regs_lines(diag_line_t line, void *ctx) {
     snprintf(buffer, sizeof(buffer), "IO_SPI_FAILURES=%lu", (unsigned long)io_spi_get_num_failures());
     line(ctx, buffer);
 
+    // the transfers of the link with BB3+ that failed
+    uint32_t link_errors, link_lost;
+    spi_get_num_errors(&link_errors, &link_lost);
+    snprintf(buffer, sizeof(buffer), "LINK_SPI_ERRORS=%lu LOST=%lu", (unsigned long)link_errors, (unsigned long)link_lost);
+    line(ctx, buffer);
+
     // the power of the isolated side
     analog_diag_line(buffer, sizeof(buffer));
     line(ctx, buffer);

@@ -19,10 +19,10 @@
 #include "board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// Why the MCU was reset. The reset flags don't tell that the firmware had crashed: it
-// stays stopped until BB3+ resets the module. So a crash is kept in the backup
-// registers, which only the loss of power clears (VBAT is on the 3.3 V of BB3+), and
-// diag.c reports it after the start.
+// Why the MCU was reset. The reset flags don't tell that the firmware had crashed, so a
+// crash is kept in the backup registers, which only the loss of power clears (VBAT is on
+// the 3.3 V of BB3+), and diag.c reports it after the start. The next start clears it:
+// it is not there any more after BB3+ is switched off and on.
 
 // TAMP->BKP0R: which record is in the registers after it, 0 - none
 #define RECORD_CRASH 0xDC405001U
@@ -80,26 +80,38 @@ static void __attribute__((noreturn)) stop(uint32_t record, uint32_t pc, uint32_
     }
 }
 
+// not set before the main loop starts
+static volatile bool main_loop_started;
+
+// The MCU is reset: the output goes off, it would stay on without the software
+// protections, and the link with BB3+ works again. A firmware that fails already at its
+// start would be reset again and again, it stays stopped until BB3+ resets the module.
+static void __attribute__((noreturn)) crash(uint32_t pc, uint32_t lr, uint32_t fault) {
+    if (!main_loop_started) {
+        stop(RECORD_CRASH, pc, lr, fault);
+    }
+    keep_record(RECORD_CRASH, pc, lr, fault);
+    NVIC_SystemReset();
+}
+
 void fault_on_hard_fault(const uint32_t *frame) {
-    stop(RECORD_CRASH, frame[FRAME_PC], frame[FRAME_LR], SCB->CFSR);
+    crash(frame[FRAME_PC], frame[FRAME_LR], SCB->CFSR);
 }
 
 // Not the clock: two wrong bits in a word of the flash or of the RAM. A record of a
 // crash with zeros.
 void fault_on_nmi(void) {
-    stop(RECORD_CRASH, 0, 0, 0);
+    crash(0, 0, 0);
 }
 
 void fault_on_error(const void *address) {
-    stop(RECORD_CRASH, (uint32_t)address, 0, 0);
+    crash((uint32_t)address, 0, 0);
 }
 
 // Longer than a pass of the main loop with the start of the ADC, the longest one. BB3+
 // declares the slot in error after 1 s without an answer at the earliest.
 #define HANG_MS 500
 
-// not checked before the main loop starts
-static volatile bool main_loop_started;
 static volatile uint32_t ms_without_main_loop;
 
 void fault_main_loop_runs(void) {
@@ -112,8 +124,7 @@ void fault_on_tick(const uint32_t *frame) {
     HAL_IncTick();
 
     if (main_loop_started && ++ms_without_main_loop >= HANG_MS) {
-        keep_record(RECORD_CRASH, frame[FRAME_PC], frame[FRAME_LR], 0);
-        NVIC_SystemReset();
+        crash(frame[FRAME_PC], frame[FRAME_LR], 0);
     }
 }
 
