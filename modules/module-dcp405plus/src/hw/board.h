@@ -264,6 +264,15 @@ uint32_t fault_get_num_clock_losses(void);
 // stopped until BB3+ resets it.
 void fault_on_hard_fault(const uint32_t *frame) __attribute__((noreturn));
 void fault_on_nmi(void) __attribute__((noreturn));
+// From Error_Handler (main.c), with its return address: kept as the place of a crash.
+void fault_on_error(const void *address) __attribute__((noreturn));
+// From SysTick_Handler (stm32h5xx_it.c), with the registers that the exception put on the
+// stack. If the main loop doesn't run any more, the place where the firmware hangs is kept
+// as the place of a crash (fault is 0) and the MCU is reset: the output goes off and the
+// link with BB3+ works again.
+void fault_on_tick(const uint32_t *frame);
+// The main loop runs, also from the long operations in it.
+void fault_main_loop_runs(void);
 // reset, pc, lr and fault
 void fault_get_diag(hw_diag_t *diag);
 
@@ -289,5 +298,11 @@ void adc_spi_clock_init(void);
 void io_spi_select_ioexp(void);
 void io_spi_select_temp_sensor(void);
 void io_spi_select_dac(void);
+// A write of a few bytes to the selected device, returns false if it didn't end in time
+// (io_spi_restart is called then). Also for interrupts.
+bool io_spi_write(const uint8_t *data, uint32_t size);
+// After a transfer that failed, with the DAC tick held off.
+void io_spi_restart(void);
+uint32_t io_spi_get_num_failures(void);
 
 #endif // BOARD_H

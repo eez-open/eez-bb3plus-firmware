@@ -66,12 +66,16 @@ void fault_init(void) {
     }
 }
 
-static void __attribute__((noreturn)) stop(uint32_t record, uint32_t pc, uint32_t lr, uint32_t fault) {
+static void keep_record(uint32_t record, uint32_t pc, uint32_t lr, uint32_t fault) {
     enable_registers();
     REG_PC = pc;
     REG_LR = lr;
     REG_FAULT = fault;
     REG_RECORD = record;
+}
+
+static void __attribute__((noreturn)) stop(uint32_t record, uint32_t pc, uint32_t lr, uint32_t fault) {
+    keep_record(record, pc, lr, fault);
     for (;;) {
     }
 }
@@ -84,6 +88,33 @@ void fault_on_hard_fault(const uint32_t *frame) {
 // crash with zeros.
 void fault_on_nmi(void) {
     stop(RECORD_CRASH, 0, 0, 0);
+}
+
+void fault_on_error(const void *address) {
+    stop(RECORD_CRASH, (uint32_t)address, 0, 0);
+}
+
+// Longer than a pass of the main loop with the start of the ADC, the longest one. BB3+
+// declares the slot in error after 1 s without an answer at the earliest.
+#define HANG_MS 500
+
+// not checked before the main loop starts
+static volatile bool main_loop_started;
+static volatile uint32_t ms_without_main_loop;
+
+void fault_main_loop_runs(void) {
+    ms_without_main_loop = 0;
+    main_loop_started = true;
+}
+
+// SysTick has the highest priority, it comes also when an interrupt hangs.
+void fault_on_tick(const uint32_t *frame) {
+    HAL_IncTick();
+
+    if (main_loop_started && ++ms_without_main_loop >= HANG_MS) {
+        keep_record(RECORD_CRASH, frame[FRAME_PC], frame[FRAME_LR], 0);
+        NVIC_SystemReset();
+    }
 }
 
 void fault_stop_on_clock_lost(void) {

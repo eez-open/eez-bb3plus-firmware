@@ -99,6 +99,10 @@ static HAL_StatusTypeDef transfer(uint8_t *tx, uint8_t *rx, uint16_t size) {
 
     HAL_GPIO_WritePin(IOEXP_CS_GPIO_Port, IOEXP_CS_Pin, GPIO_PIN_SET);
 
+    if (status != HAL_OK) {
+        io_spi_restart();
+    }
+
     HAL_NVIC_EnableIRQ(TIM6_IRQn);
 
     return status;

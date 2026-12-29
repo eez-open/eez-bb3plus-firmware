@@ -36,6 +36,7 @@ static void count_loop(void) {
     }
     last_cycles = cycles;
     main_loop_count++;
+    fault_main_loop_runs();
 }
 
 // Updates the measured rates (the power channel measurement is in channel.c).

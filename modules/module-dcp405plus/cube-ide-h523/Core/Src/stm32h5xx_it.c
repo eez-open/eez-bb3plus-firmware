@@ -62,6 +62,8 @@ void fault_on_nmi(void);
 // The registers of the interrupted code are on the stack: no code of the compiler
 // before they are taken
 void HardFault_Handler(void) __attribute__((naked));
+// fault_on_tick returns from the exception
+void SysTick_Handler(void) __attribute__((naked));
 /* USER CODE END 0 */
 
 /* External variables --------------------------------------------------------*/
@@ -203,7 +205,9 @@ void PendSV_Handler(void)
 void SysTick_Handler(void)
 {
   /* USER CODE BEGIN SysTick_IRQn 0 */
-
+  __asm volatile(
+    "mov r0, sp\n"
+    "b fault_on_tick\n");
   /* USER CODE END SysTick_IRQn 0 */
   HAL_IncTick();
   /* USER CODE BEGIN SysTick_IRQn 1 */

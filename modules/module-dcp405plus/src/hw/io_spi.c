@@ -23,13 +23,26 @@
 // temperature sensor (hw.c) and the DAC (dac.c). The DAC needs a different clock
 // phase and speed than the other two. The SPI is initialized again when the other
 // setup is used next (changing only the clock phase didn't work reliably).
+//
+// The DAC tick (TIM6) uses it in an interrupt, so it must never wait for the SPI without
+// a limit: that would stop the whole module, also the link with BB3+. After a transfer
+// that didn't end io_spi_restart resets the SPI, the next io_spi_select_... sets it up.
 
 typedef enum {
     IO_SPI_FOR_IOEXP, // as its MX_SPIx_Init sets it up
-    IO_SPI_FOR_DAC
+    IO_SPI_FOR_DAC,
+    IO_SPI_NOT_READY  // after io_spi_restart
 } io_spi_device_t;
 
+// io_spi_write: a write of the DAC takes 2 us, the ADC interrupts can come in between
+#define WRITE_TIMEOUT_US 50
+
+#define ALL_FLAGS (SPI_IFCR_EOTC | SPI_IFCR_TXTFC | SPI_IFCR_UDRC | SPI_IFCR_OVRC | \
+    SPI_IFCR_CRCEC | SPI_IFCR_TIFREC | SPI_IFCR_MODFC | SPI_IFCR_SUSPC)
+
 static io_spi_device_t io_spi_device = IO_SPI_FOR_IOEXP;
+
+static volatile uint32_t num_failures;
 
 static void io_spi_init(uint32_t clock_phase, uint32_t baud_rate_prescaler) {
     HAL_SPI_DeInit(&IO_SPI_HANDLE);
@@ -57,4 +70,43 @@ void io_spi_select_dac(void) {
         io_spi_init(SPI_PHASE_2EDGE, IO_SPI_PRESCALER_DAC);
         io_spi_device = IO_SPI_FOR_DAC;
     }
+}
+
+void io_spi_restart(void) {
+    num_failures++;
+    IO_SPI_FORCE_RESET();
+    IO_SPI_RELEASE_RESET();
+    io_spi_device = IO_SPI_NOT_READY;
+}
+
+uint32_t io_spi_get_num_failures(void) {
+    return num_failures;
+}
+
+// At register level: the time limit of the HAL functions is in ms.
+bool io_spi_write(const uint8_t *data, uint32_t size) {
+    SPI_TypeDef *spi = IO_SPI_HANDLE.Instance;
+
+    SPI_2LINES_TX(&IO_SPI_HANDLE);
+    spi->IFCR = ALL_FLAGS;
+    spi->CR2 = size; // TSIZE
+    spi->CR1 |= SPI_CR1_SPE;
+    // all the bytes fit in the FIFO
+    for (uint32_t i = 0; i < size; i++) {
+        *(__IO uint8_t *)&spi->TXDR = data[i];
+    }
+    spi->CR1 |= SPI_CR1_CSTART;
+
+    uint32_t start = DWT->CYCCNT;
+    uint32_t timeout = WRITE_TIMEOUT_US * (SystemCoreClock / 1000000U);
+    while (!(spi->SR & SPI_SR_EOT)) {
+        if (DWT->CYCCNT - start > timeout) {
+            io_spi_restart();
+            return false;
+        }
+    }
+
+    spi->IFCR = ALL_FLAGS;
+    spi->CR1 &= ~SPI_CR1_SPE;
+    return true;
 }

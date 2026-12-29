@@ -256,6 +256,9 @@ static bool tmp126_read_register(uint8_t reg, uint16_t *value) {
     HAL_GPIO_WritePin(TEMP_CS_GPIO_Port, TEMP_CS_Pin, GPIO_PIN_RESET);
     HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&IO_SPI_HANDLE, tx, rx, sizeof(tx), SPI_TIMEOUT);
     HAL_GPIO_WritePin(TEMP_CS_GPIO_Port, TEMP_CS_Pin, GPIO_PIN_SET);
+    if (status != HAL_OK) {
+        io_spi_restart();
+    }
     HAL_NVIC_EnableIRQ(TIM6_IRQn);
 
     if (status != HAL_OK) {
@@ -400,6 +403,10 @@ void hw_diag_regs_lines(diag_line_t line, void *ctx) {
     ioexp_diag_line(buffer, sizeof(buffer));
     line(ctx, buffer);
 
+    // the transfers of the DAC, the IOEXP and the temperature sensor that failed
+    snprintf(buffer, sizeof(buffer), "IO_SPI_FAILURES=%lu", (unsigned long)io_spi_get_num_failures());
+    line(ctx, buffer);
+
     // the power of the isolated side
     analog_diag_line(buffer, sizeof(buffer));
     line(ctx, buffer);
@@ -446,6 +453,9 @@ bool hw_eeprom_read(uint16_t address, void *data, uint16_t size) {
 
 // Writes within one page, waits for the write cycle to finish.
 static bool eeprom_write_page(uint16_t address, const uint8_t *data, uint16_t size) {
+    // many pages can take longer than a pass of the main loop may
+    fault_main_loop_runs();
+
     bool written = false;
     for (int i = 0; i < EEPROM_NRETRIES && !written; i++) {
         if (HAL_I2C_Mem_Write(&hi2c1, EEPROM_ADDRESS, address, I2C_MEMADD_SIZE_16BIT, (uint8_t *)data, size, HAL_MAX_DELAY) == HAL_OK) {
