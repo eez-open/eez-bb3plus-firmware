@@ -95,6 +95,13 @@ channel_t channel_state;
 #define OE_RAMP_DURATION_US 2000
 #define OE_RAMP_SETTLE_US 2000
 
+// Remote programming: how long before the output enable the DAC of the
+// programmed value goes back to the off value (release_rprog_dac), else the
+// output overshoots. It is the time of the DAC tick (200 us), of the filter of
+// the set voltage (2.2 kohm and 100 nF, 1.2 ms down to 10 mV) and of the
+// control loop, with a margin.
+#define RPROG_DAC_RELEASE_US 3000
+
 // The U ramp of a STEP starts from 0 also when the output is on: the voltage on the
 // output capacitance is then above the DAC and the HW OVP comparator would fire. HW OVP
 // is deactivated before it, and activated this long after the ramp, as after the ramp of
@@ -536,15 +543,18 @@ static uint16_t i_set_dac(void) {
     return to_dac(get_calibrated_current(coupling_set_share_i(channel_state.i_set), channel_state.current_range), channel_i_dac_full_scale(channel_state.current_range));
 }
 
-// the I DAC code while the output is off (the U DAC is 0)
+// the I DAC code while the output is off
 static uint16_t i_off_dac(void) {
     return to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), CH_I_DAC_FULL_SCALE);
 }
 
-// the DACs while the output is off
+// the DACs while the output is off: the U DAC is 0, but the DAC of the value
+// programmed remotely can be held at the set value (rprog_dac_tick)
 static void set_output_off_dacs(void) {
-    hw_set_u_dac(0);
-    hw_set_i_dac(i_off_dac());
+    bool u_held = channel_state.rprog_dac_held && channel_state.rprog == CH_RPROG_VOLTAGE;
+    bool i_held = channel_state.rprog_dac_held && channel_state.rprog == CH_RPROG_CURRENT;
+    hw_set_u_dac(u_held ? u_set_dac() : 0);
+    hw_set_i_dac(i_held ? i_set_dac() : i_off_dac());
 }
 
 void channel_write_dacs(void) {
@@ -559,6 +569,40 @@ void channel_write_dacs(void) {
         set_hw_current_range(channel_state.current_range);
     } else {
         set_output_off_dacs();
+    }
+}
+
+// Remote programming with the output off. The hardware switches the control
+// loop to the input, and lights the LED of the switch, only while the DAC value is
+// above the input. With the off values of the DACs the LED would come on only
+// with the output, so the DAC of the programmed value is held at the set value.
+// Not before the sync pulse latched the output off (both range switches are off
+// then) and the output is discharged: the U DAC at 0 turns the output off at once,
+// also when a protection trips, and holds it down.
+static void rprog_dac_tick(void) {
+    if (channel_state.rprog_dac_held || channel_state.rprog == CH_RPROG_OFF || is_hw_output_on() || hw_range_on) {
+        return;
+    }
+    // the output can stay at about a diode drop, see DP_EXT_VOLTAGE_LEVEL
+    if (!channel_state.u_mon.measured || !(channel_state.u_mon.avg < DP_EXT_VOLTAGE_LEVEL)) {
+        return;
+    }
+    channel_state.rprog_dac_held = true;
+    channel_write_dacs();
+}
+
+// Before the output enable and when the remote programming is turned off: the
+// DACs at the off values, long enough for the control loop to follow. The wait
+// is in the main loop: SYNC_ACK goes to BB3+ after it, so the output still turns
+// on at the same sync pulse as the ones of the other modules.
+static void release_rprog_dac(void) {
+    if (!channel_state.rprog_dac_held) {
+        return;
+    }
+    channel_state.rprog_dac_held = false;
+    set_output_off_dacs();
+    uint32_t start_us = hw_tick_us();
+    while (hw_tick_us() - start_us < RPROG_DAC_RELEASE_US) {
     }
 }
 
@@ -753,6 +797,7 @@ static void set_cc_mode(bool cc) {
 
 static void do_output_enable(bool enable) {
     if (enable) {
+        release_rprog_dac();
         set_hw_ovp_active(false);
         channel_state.output_enabled = true;
         // the range switch is on before the sync pulse latches the output
@@ -776,6 +821,7 @@ static void do_output_enable(bool enable) {
         channel_state.oe_ramp_pending = false;
         channel_state.oe_ramp_settling = false;
         bb3_sync_action_cancel(&oe_ramp_sync);
+        channel_state.rprog_dac_held = false;
         set_output_off_dacs();
         hw_set_output_enable(false);
         // both range switches off once the sync pulse latched the output off
@@ -1241,9 +1287,10 @@ void channel_set_remote_sense(bool enable) {
 
 // What the switches select. Turning it on, the switch goes first, then the
 // DAC goes to the full scale (the loop gets the lower of the two, so the set
-// value is never exceeded). Turning it off, the DAC goes to the min first and
-// the switch follows in channel_tick (rprog_switch), when the DAC tick has written
-// the min (the switch is written at once, the DAC at the next DAC tick).
+// value is never exceeded), with the output off in rprog_dac_tick. Turning it
+// off, the DAC goes to the min first and the switch follows in channel_tick
+// (rprog_switch), when the DAC tick has written the min (the switch is written
+// at once, the DAC at the next DAC tick).
 static uint8_t rprog_hw;
 static uint32_t rprog_off_ms;
 
@@ -1282,6 +1329,9 @@ static bb3_scpi_error_t set_rprog(uint8_t rprog) {
     if (trigger_is_armed_mode() && bb3_trigger_is_locked()) {
         bb3_trigger_abort();
     }
+
+    // the output can be enabled right after it is turned off
+    release_rprog_dac();
 
     channel_state.rprog = rprog;
 
@@ -1515,6 +1565,7 @@ void channel_tick(void) {
 
     measure();
     dp_tick();
+    rprog_dac_tick();
 
     bool rpol = hw_is_rsense_error();
     if (rpol != channel_state.rpol) {

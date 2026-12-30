@@ -232,7 +232,16 @@ static void set_adc_rate(uint32_t rate, uint64_t time_us, uint32_t seq) {
     rate_start_seq = seq;
 }
 
+// How long the U DAC was 0 at the last output enable: the control loop needs the
+// time after a remote programming value (channel.c release_rprog_dac), it is not
+// simulated
+static uint64_t u_dac_above_0_us;
+static uint32_t oe_u_dac_0_us;
+
 void hw_set_output_enable(bool enable) {
+    if (enable) {
+        oe_u_dac_0_us = dac_get_value(CH_RESOURCE_U) == 0 ? (uint32_t)(bb3_sim_time_us() - u_dac_above_0_us) : 0;
+    }
     hw.output_enabled = enable;
 }
 
@@ -442,6 +451,13 @@ void hw_get_unique_id(uint32_t id[3]) {
     bb3_sim_get_unique_id(id);
 }
 
+// The switch of the remote programming gives the control loop the input only while the
+// DAC value is above it (a comparator for each value), its LED is on then: RPV or RPC.
+static bool is_rprog_switch_on(uint8_t rprog) {
+    uint16_t dac = rprog == CH_RPROG_VOLTAGE ? hw.u_dac : hw.i_dac;
+    return hw.rprog == rprog && dac / CH_DAC_MAX > sim_rprog_voltage / RPROG_FULL_SCALE;
+}
+
 void hw_diag_adc_lines(diag_line_t line, void *ctx) {
     char buffer[48];
     snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)adc_nominal_rate);
@@ -449,6 +465,10 @@ void hw_diag_adc_lines(diag_line_t line, void *ctx) {
     snprintf(buffer, sizeof(buffer), "RANGE_SWITCH_I_MAX=%g A", range_switch_i_max);
     line(ctx, buffer);
     range_switch_i_max = 0;
+    snprintf(buffer, sizeof(buffer), "LED_RPV=%d LED_RPC=%d", is_rprog_switch_on(CH_RPROG_VOLTAGE), is_rprog_switch_on(CH_RPROG_CURRENT));
+    line(ctx, buffer);
+    snprintf(buffer, sizeof(buffer), "OE_U_DAC_0=%lu us", (unsigned long)oe_u_dac_0_us);
+    line(ctx, buffer);
 }
 
 // the CPU load is not measured and there are no chips in the simulator
@@ -558,6 +578,12 @@ static void update_power_stage(void) {
         i_set = fminf(i_set, rprog * channel_i_dac_full_scale(hw.current_range));
     }
 
+    // With the output off the down programmer doesn't follow the set voltage: it discharges
+    // the output to 0, also while the U DAC is held up (channel.c rprog_dac_tick).
+    if (!hw.output_enabled) {
+        u_set = 0;
+    }
+
     bb3_sim_power_stage_t stage = {
         .output_enabled = hw.output_enabled,
         .u_set = u_set + u_offset,
@@ -580,10 +606,9 @@ static void update_power_stage(void) {
 
 // The power stage output and, while the output is off, the voltage of the
 // external source on the terminals (SIMUlator:EXTernal:VOLTage). The source
-// is ideal and above the U DAC (0 with the output off), so the down
-// programmer, while it is on, sinks its maximum from it (channel.c turns it
-// off after a few seconds). While the output is on the source is not
-// simulated.
+// is ideal, so the down programmer, while it is on, sinks its maximum from it
+// (channel.c turns it off after a few seconds). While the output is on the
+// source is not simulated.
 static void update_terminals(void) {
     update_power_stage();
     if (!hw.output_enabled && sim_external_voltage > 0) {
@@ -736,6 +761,9 @@ static void update_model(void) {
     for (uint32_t i = 0; i < ticks; i++) {
         dac_compute_values(&hw.u_dac, &hw.i_dac);
         last_update_us += DAC_TICK_PERIOD_US;
+        if (hw.u_dac > 0) {
+            u_dac_above_0_us = last_update_us;
+        }
         update_output();
         take_adc_readings(last_update_us);
     }
@@ -841,8 +869,8 @@ static const bb3_sim_led_t leds[NUM_LEDS] = {
 static void get_leds(uint8_t *states) {
     states[LED_CC] = hw.output_enabled && hw.cc;
     states[LED_CV] = hw.output_enabled && hw.cv;
-    states[LED_RPC] = hw.rprog == CH_RPROG_CURRENT;
-    states[LED_RPV] = hw.rprog == CH_RPROG_VOLTAGE;
+    states[LED_RPC] = is_rprog_switch_on(CH_RPROG_CURRENT);
+    states[LED_RPV] = is_rprog_switch_on(CH_RPROG_VOLTAGE);
     states[LED_SENSE] = hw.remote_sense;
     states[LED_OE] = !hw.output_enabled ? 0 : hw.coupled_led ? 2 : 1;
 }

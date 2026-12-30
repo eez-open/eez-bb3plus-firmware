@@ -161,6 +161,7 @@ const channel_rating_t *channel_rating(void);
 // 2.5 V for 0 to the full scale. The two share the input, so only one of them
 // can be on. The hardware gives the control loop the lower of the DAC value
 // and the input, so the DAC of the programmed value is set to its full scale.
+// The LED of the switch is on only while the DAC value is above the input.
 #define CH_RPROG_OFF 0
 #define CH_RPROG_VOLTAGE 1
 #define CH_RPROG_CURRENT 2
@@ -335,6 +336,9 @@ typedef struct {
     bool oe_ramp_synced;
     bool oe_ramp_settling;
     uint32_t oe_ramp_sync_us;
+    // remote programming with the output off: the DAC of the programmed value
+    // is at the set value, not at the off value (rprog_dac_tick)
+    bool rprog_dac_held;
     // STEP: the U DAC is at 0 or ramps to the trigger level, then the output
     // settles from step_ramp_end_us (HW OVP waits for it)
     bool step_ramp_running;

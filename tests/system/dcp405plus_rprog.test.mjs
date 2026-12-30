@@ -60,6 +60,29 @@ async function setFieldAsPage(bb3, field, value) {
     await sleep(200);
 }
 
+// The LEDs of the remote programming: the hardware lights them while the DAC
+// value is above the input, i.e. the input is the one in use
+async function expectLeds(bb3, expected) {
+    let leds;
+    for (let i = 0; i < 20; i++) {
+        const lines = await bb3.query("DIAG:INFO:ADC? (@101)");
+        leds = lines.match(/LED_RPV=(\d) LED_RPC=(\d)/)?.slice(1).map(Number);
+        if (leds && leds[0] === expected.rpv && leds[1] === expected.rpc) {
+            return;
+        }
+        await sleep(100);
+    }
+    assert.fail(`expected RPV, RPC ${expected.rpv}, ${expected.rpc}, the LEDs are ${leds}`);
+}
+
+// The output turns on without an overshoot only if the U DAC was at 0 before
+// it, long enough for the control loop (3 ms, one DAC tick of tolerance)
+async function expectDacWasZeroAtOutputEnable(bb3) {
+    const lines = await bb3.query("DIAG:INFO:ADC? (@101)");
+    const time = Number(lines.match(/OE_U_DAC_0=(\d+) us/)[1]);
+    assert.ok(time >= 2800, `the U DAC was at 0 for ${time} us`);
+}
+
 function eventTexts(bb3) {
     const dir = path.join(bb3.sim.stateDir, "storage", "Debug");
     const texts = [];
@@ -215,6 +238,103 @@ test("dcp405+ remote current programming in the 50 mA range", options, async bb3
     assertNear(await measure(bb3, "MEAS:CURR?"), 0.005, { abs: 0.0002 });
     await bb3.write("SIMU:VOLT:PROG:EXT 2.5");
     assertNear(await measure(bb3, "MEAS:CURR?"), 0.01, { abs: 0.0002 });
+});
+
+test("dcp405+ remote voltage programming: the LED is on also with the output off", options, async bb3 => {
+    await bb3.write("INST CH1");
+    await bb3.write("SIMU:LOAD 1000");
+    await bb3.write("CURR 1");
+    await bb3.write("SIMU:VOLT:PROG:EXT 1.25");
+    await expectLeds(bb3, { rpv: 0, rpc: 0 });
+
+    await bb3.write("VOLT:PROG EXT");
+    await expectLeds(bb3, { rpv: 1, rpc: 0 });
+    assertNear(await measure(bb3, "MEAS:VOLT?"), 0, { abs: 0.01 });
+
+    // the input above the voltage limit is not the one in use
+    await bb3.write("VOLT:LIM 10");
+    await expectLeds(bb3, { rpv: 0, rpc: 0 });
+    await bb3.write("VOLT:LIM 40");
+    await expectLeds(bb3, { rpv: 1, rpc: 0 });
+
+    // on and off, more than once
+    for (let i = 0; i < 3; i++) {
+        await bb3.write("OUTP ON");
+        assertNear(await measure(bb3, "MEAS:VOLT?"), 1.25 / 2.5 * U_FULL_SCALE, { abs: 0.05 });
+        await expectLeds(bb3, { rpv: 1, rpc: 0 });
+        await expectDacWasZeroAtOutputEnable(bb3);
+        await bb3.write("OUTP OFF");
+        assertNear(await measure(bb3, "MEAS:VOLT?"), 0, { abs: 0.01 });
+        await expectLeds(bb3, { rpv: 1, rpc: 0 });
+    }
+    assert.equal(await bb3.queryInt("VOLT:PROT:TRIP?"), 0);
+
+    // the set voltage as before, the output on right after it is turned off
+    await bb3.write("VOLT:PROG INT;:VOLT 5;:OUTP ON");
+    await expectDacWasZeroAtOutputEnable(bb3);
+    await expectLeds(bb3, { rpv: 0, rpc: 0 });
+    assertNear(await measure(bb3, "MEAS:VOLT?"), 5, { abs: 0.05 });
+
+    // *RST with it on
+    await bb3.write("OUTP OFF");
+    await bb3.write("VOLT:PROG EXT");
+    await expectLeds(bb3, { rpv: 1, rpc: 0 });
+    await bb3.write("*RST");
+    await expectLeds(bb3, { rpv: 0, rpc: 0 });
+});
+
+test("dcp405+ remote current programming: the LED is on also with the output off", options, async bb3 => {
+    await bb3.write("INST CH1");
+    await bb3.write("SIMU:LOAD 1");
+    await bb3.write("VOLT 10");
+    await bb3.write("SIMU:VOLT:PROG:EXT 0.5");
+
+    await bb3.write("CURR:PROG EXT");
+    await expectLeds(bb3, { rpv: 0, rpc: 1 });
+    assertNear(await measure(bb3, "MEAS:VOLT?"), 0, { abs: 0.01 });
+
+    for (let i = 0; i < 2; i++) {
+        await bb3.write("OUTP ON");
+        assertNear(await measure(bb3, "MEAS:CURR?"), 0.5 / 2.5 * I_FULL_SCALE, { abs: 0.01 });
+        await expectLeds(bb3, { rpv: 0, rpc: 1 });
+        await bb3.write("OUTP OFF");
+        assertNear(await measure(bb3, "MEAS:VOLT?"), 0, { abs: 0.01 });
+        await expectLeds(bb3, { rpv: 0, rpc: 1 });
+    }
+
+    // in the 50 mA range
+    await bb3.write("CURR:PROG INT");
+    await expectLeds(bb3, { rpv: 0, rpc: 0 });
+    await bb3.write("SENS:CURR:RANG 0.05");
+    await bb3.write("CURR:PROG EXT");
+    await expectLeds(bb3, { rpv: 0, rpc: 1 });
+    await bb3.write("OUTP ON");
+    assertNear(await measure(bb3, "MEAS:CURR?"), 0.5 / 2.5 * 0.05, { abs: 0.0002 });
+});
+
+test("dcp405+ remote voltage programming: an external source on the output that is off", options, async bb3 => {
+    await bb3.write("INST CH1");
+    await bb3.write("SIMU:VOLT:PROG:EXT 1.25");
+    await bb3.write("SIMU:EXT:VOLT 12");
+    await sleep(500);
+
+    // the DAC stays at 0 while the output is not discharged
+    await bb3.write("VOLT:PROG EXT");
+    await sleep(500);
+    await expectLeds(bb3, { rpv: 0, rpc: 0 });
+    await bb3.write("SIMU:EXT:VOLT 0");
+    await expectLeds(bb3, { rpv: 1, rpc: 0 });
+});
+
+test("dcp405+ remote voltage programming: the down programmer sinks with the output off", options, async bb3 => {
+    await bb3.write("INST CH1");
+    await bb3.write("SIMU:VOLT:PROG:EXT 1.25");
+    await bb3.write("VOLT:PROG EXT");
+    await expectLeds(bb3, { rpv: 1, rpc: 0 });
+
+    // the U DAC is above the voltage of the battery
+    await bb3.write("SIMU:SLOT:LOAD 1,BATT");
+    assertNear(await measure(bb3, "MEAS:CURR?"), -1, { abs: 0.05 });
 });
 
 test("dcp405+ remote programming: INITiate is refused, a run is aborted", options, async bb3 => {
