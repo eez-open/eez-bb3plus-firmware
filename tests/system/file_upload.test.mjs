@@ -17,7 +17,7 @@
  */
 
 // MMEMory:UPLoad? to a client that is slow or goes away (src/bb3/platform/ethernet.cpp
-// write, src/bb3/storage/file_transfer.cpp).
+// write, src/bb3/storage/file_transfer.cpp), and of a file that grows meanwhile.
 
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -149,4 +149,25 @@ test("MMEMory:UPLoad? ends when the client is gone", { slots: {}, simOnly: true 
     assert.match(await bb3.query("*IDN?"), /BB3/);
     const elapsed = Date.now() - closedAt;
     assert.ok(elapsed < 1500, `*IDN? answered ${elapsed} ms after the client closed`);
+});
+
+test("MMEMory:UPLoad? of a file that grows sends it as it was at the start", { slots: {}, simOnly: true }, async bb3 => {
+    const data = writeFile(bb3, "upload.bin");
+
+    // the debug log is written during its download
+    let grown = false;
+    const result = await upload(bb3, "upload.bin", (socket, receivedLength) => {
+        if (!grown && receivedLength > 300 * 1024) {
+            grown = true;
+            fs.appendFileSync(path.join(bb3.sim.stateDir, "storage", "upload.bin"), crypto.randomBytes(1024 * 1024));
+        }
+    });
+
+    assert.ok(grown);
+    assert.ok(result.block.data.equals(data));
+
+    // no error, and nothing after the block
+    result.socket.write("SYST:ERR?\n");
+    assert.equal(await readLine(result.socket), '0,"No error"');
+    result.socket.destroy();
 });

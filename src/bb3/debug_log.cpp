@@ -19,14 +19,18 @@
 #include <eez/conf-internal.h>
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
+#include <filesystem>
 #include <mutex>
+#include <system_error>
 #include <thread>
+#include <tuple>
 #include <vector>
 
 #include <bb3/storage/file.h>
@@ -48,8 +52,23 @@ static const size_t MAX_PENDING_SIZE = 16 * 1024 * 1024;
 static const auto WRITE_PERIOD = std::chrono::milliseconds(200);
 static const size_t WRITE_THRESHOLD = 256 * 1024;
 
-// the next part of the session is started in a new file after this size
+// MAX_FILE_SIZE: the next part of the session is started in a new file after
+// this size
+// MAX_TOTAL_SIZE: of all the files of the debug log, the oldest are deleted
+// when a new one is started
+#if defined(__EMSCRIPTEN__)
+// the web simulator keeps its files in the memory of the page
+static const size_t MAX_FILE_SIZE = 4 * 1024 * 1024;
+static const uint64_t MAX_TOTAL_SIZE = 16 * 1024 * 1024;
+#else
 static const size_t MAX_FILE_SIZE = 64 * 1024 * 1024;
+static const uint64_t MAX_TOTAL_SIZE = 1024 * 1024 * 1024;
+#endif
+
+// Without this much free space on the disk nothing is written. More than the
+// MIN_FREE_SPACE of the history (history_internal.h): the debug log stops
+// before the recordings do.
+static const uint64_t MIN_FREE_SPACE = 512 * 1024 * 1024;
 
 std::atomic<int> g_level(LEVEL_BASIC);
 
@@ -78,6 +97,7 @@ struct State {
     int part = 0;
     size_t fileSize = 0;
     bool fileErrorReported = false;
+    bool diskFullReported = false;
 };
 
 // Created before main, so the records can be logged also before init (they
@@ -458,6 +478,87 @@ static Record makeHeader(int level, int part) {
     return header;
 }
 
+struct LogFile {
+    std::string name;
+    // debug_YYYYMMDD_HHMMSS
+    std::string session;
+    int part = 1;
+    uint64_t size = 0;
+};
+
+// false if it is not a name made by openFile, e.g. of a file the user renamed
+static bool parseFileName(const char *name, LogFile &file) {
+    int date;
+    int time;
+    int length = 0;
+    if (sscanf(name, "debug_%8d_%6d%n", &date, &time, &length) != 2 || length != (int)strlen("debug_YYYYMMDD_HHMMSS")) {
+        return false;
+    }
+
+    file.name = name;
+    file.session = file.name.substr(0, length);
+
+    const char *rest = name + length;
+    if (*rest == '_') {
+        char *end;
+        file.part = (int)strtol(rest + 1, &end, 10);
+        rest = end;
+    }
+    return strcmp(rest, ".jsonl") == 0;
+}
+
+// Deletes the oldest files of the debug log, so there is room for a new one
+// under MAX_TOTAL_SIZE. Not with storage::deleteFile, which tells it to the
+// history and the GUI: the debug log depends on neither.
+static void deleteOldFiles() {
+    std::vector<LogFile> files;
+    int numEntries;
+    storage::catalog(DEBUG_LOGS_DIR, &files, [](void *param, const storage::CatalogEntry &entry) {
+        LogFile file;
+        if (entry.type != FILE_TYPE_DIRECTORY && parseFileName(entry.name, file)) {
+            file.size = entry.size;
+            ((std::vector<LogFile> *)param)->push_back(file);
+        }
+    }, &numEntries, nullptr);
+
+    // the files of this session are the newest ones, also if the clock was set
+    // back
+    std::sort(files.begin(), files.end(), [](const LogFile &a, const LogFile &b) {
+        bool isCurrentA = a.session == g_state->sessionName;
+        bool isCurrentB = b.session == g_state->sessionName;
+        return std::tie(isCurrentA, a.session, a.part) < std::tie(isCurrentB, b.session, b.part);
+    });
+
+    uint64_t totalSize = 0;
+    for (const LogFile &file : files) {
+        totalSize += file.size;
+    }
+
+    for (const LogFile &file : files) {
+        if (totalSize + MAX_FILE_SIZE <= MAX_TOTAL_SIZE) {
+            break;
+        }
+        std::string filePath = std::string(DEBUG_LOGS_DIR) + "/" + file.name;
+        std::error_code ec;
+        // on Windows a file that is open, e.g. during its download, can't be
+        // deleted
+        if (std::filesystem::remove(storage::getRealPath(filePath.c_str()), ec)) {
+            totalSize -= file.size;
+        }
+    }
+}
+
+static bool isDiskFull() {
+    std::error_code ec;
+    std::filesystem::space_info space = std::filesystem::space(storage::getRealPath(DEBUG_LOGS_DIR), ec);
+    bool isFull = !ec && space.available < MIN_FREE_SPACE;
+    if (isFull && !g_state->diskFullReported) {
+        fprintf(stderr, "Debug log: not written, less than %d MB free on the disk\n", (int)(MIN_FREE_SPACE / (1024 * 1024)));
+    }
+    g_state->diskFullReported = isFull;
+    return isFull;
+}
+
 static bool openFile() {
     if (g_state->file.isOpen()) {
         if (g_state->fileSize < MAX_FILE_SIZE) {
@@ -479,6 +580,8 @@ static bool openFile() {
     }
 
     g_state->part++;
+
+    deleteOldFiles();
 
     char filePath[MAX_PATH_LENGTH + 1];
     if (g_state->part == 1) {
@@ -505,6 +608,10 @@ static bool openFile() {
     return true;
 }
 
+static uint32_t countRecords(const std::string &lines) {
+    return (uint32_t)std::count(lines.begin(), lines.end(), '\n');
+}
+
 static void writePending() {
     std::lock_guard<std::mutex> fileLock(g_state->fileMutex);
 
@@ -517,16 +624,24 @@ static void writePending() {
         g_state->numDropped = 0;
     }
 
-    if (numDropped > 0) {
-        // the dropped records were logged after the ones in lines
-        Record record(LEVEL_BASIC, "log");
-        record.severity("warning");
-        record.msg("%u records dropped, the debug log can't write them fast enough", (unsigned)numDropped);
-        lines += record.finish();
+    if (lines.empty() && numDropped == 0) {
+        return;
     }
 
-    if (lines.empty()) {
+    if (isDiskFull()) {
+        // the number of them is logged when there is space again
+        std::lock_guard<std::mutex> lock(g_state->mutex);
+        g_state->numDropped += numDropped + countRecords(lines);
         return;
+    }
+
+    if (numDropped > 0) {
+        // the dropped records were logged after the ones in lines, or before
+        // them if the disk was full
+        Record record(LEVEL_BASIC, "log");
+        record.severity("warning");
+        record.msg("%u records dropped, more than the debug log can write or no free space on the disk", (unsigned)numDropped);
+        lines += record.finish();
     }
 
     if (!openFile()) {
@@ -535,7 +650,7 @@ static void writePending() {
         if (lines.size() + g_state->pending.size() <= MAX_PENDING_SIZE) {
             g_state->pending.insert(0, lines);
         } else {
-            g_state->numDropped += (uint32_t)std::count(lines.begin(), lines.end(), '\n');
+            g_state->numDropped += countRecords(lines);
         }
         return;
     }
@@ -543,8 +658,9 @@ static void writePending() {
     size_t written = g_state->file.write(lines.data(), lines.size());
     g_state->fileSize += written;
     if (written != lines.size() || !g_state->file.sync()) {
-        // opened again next time
+        // the same part is opened again next time
         g_state->file.close();
+        g_state->part--;
     }
 }
 

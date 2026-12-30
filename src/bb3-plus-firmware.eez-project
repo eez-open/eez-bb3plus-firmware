@@ -70309,7 +70309,7 @@
             "objID": "1589ad1a-b88d-854c-acb9-9251b5d2122b",
             "name": "MMEMory:UPLoad?",
             "tags": "file-manager",
-            "description": "The contents of the file. The display shows the progress; when the transfer is aborted there, the query ends with error -259. Error -256 if the file cannot be opened.",
+            "description": "The contents of the file. A file that is still written, e.g. the debug log, is sent as it is at the start of the query. The display shows the progress; when the transfer is aborted there, the query ends with error -259. Error -256 if the file cannot be opened.",
             "helpLink": "EEZ BB3 SCPI reference 5.11 - MMEMory.html#mmem_upl",
             "parameters": [
               {
@@ -83020,7 +83020,7 @@
             "objID": "ed9dec49-ad1c-4791-ab94-75a5d99c510f",
             "name": "DEBUg:LOG:LEVel",
             "tags": "debug",
-            "description": "Sets the level of the debug log file (the /Debug folder of the storage). Saved in the device settings. Default 0.",
+            "description": "Sets the level of the debug log file (the /Debug folder of the storage). Saved in the device settings. Default 0. The files of the debug log have at most about 1 GB together, then the oldest are deleted (a renamed file is kept). Nothing is written while less than 512 MB of the disk is free.",
             "parameters": [
               {
                 "objID": "a8ab8cdd-0e7e-4355-a39e-cd79dd20a29f",

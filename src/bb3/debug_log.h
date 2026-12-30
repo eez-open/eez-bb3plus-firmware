@@ -105,7 +105,12 @@
 // Binary data is a hex string. Session (one run of the firmware) is in the
 // files Debug/debug_YYYYMMDD_HHMMSS.jsonl, with _2, _3, ... before the
 // extension for the next parts when the file grows larger than
-// MAX_FILE_SIZE.
+// MAX_FILE_SIZE. All these files together are at most about MAX_TOTAL_SIZE:
+// when a new one is started the oldest are deleted, also the first parts of the
+// same session. A file with another name (renamed, copied) isn't counted and is
+// never deleted. While the disk has less than MIN_FREE_SPACE free nothing is
+// written, the records are dropped and counted (a "log" record with their
+// number follows).
 //
 // The records can also be sent to the connections of the push port
 // (bb3/push/push.h, SUBScribe:LOG), each with its own level. The level of

@@ -48,6 +48,8 @@ bool upload(const char *filePath, scpi_t *context, int *err) {
 
     bool result = true;
 
+    // The size at the start: a file that grows during the upload (the debug
+    // log) is sent up to it, the header of the block has it.
     size_t totalSize = file.size();
     size_t uploaded = 0;
 
@@ -59,11 +61,12 @@ bool upload(const char *filePath, scpi_t *context, int *err) {
 
     SCPI_ResultArbitraryBlockHeader(context, totalSize);
 
-    const int CHUNK_SIZE = 512;
+    const size_t CHUNK_SIZE = 512;
     uint8_t buffer[CHUNK_SIZE];
 
     while (true) {
-        int size = (int)file.read(buffer, CHUNK_SIZE);
+        size_t chunkSize = MIN(CHUNK_SIZE, totalSize - uploaded);
+        size_t size = file.read(buffer, chunkSize);
 
         SCPI_ResultArbitraryBlockData(context, buffer, size);
 
@@ -89,13 +92,15 @@ bool upload(const char *filePath, scpi_t *context, int *err) {
             break;
         }
 
-        if (size < CHUNK_SIZE) {
-            if (uploaded < totalSize) {
-                if (err) {
-                    *err = SCPI_ERROR_MASS_STORAGE_ERROR;
-                }
-                result = false;
+        if (size < chunkSize) {
+            if (err) {
+                *err = SCPI_ERROR_MASS_STORAGE_ERROR;
             }
+            result = false;
+            break;
+        }
+
+        if (uploaded == totalSize) {
             break;
         }
     }

@@ -267,11 +267,14 @@ bool copyFile(const char *sourcePath, const char *destinationPath, bool showProg
 
     const size_t CHUNK_SIZE = 512;
     uint8_t buffer[CHUNK_SIZE];
+    // the size at the start, also of a file that grows during the copying (the
+    // debug log)
     size_t totalSize = sourceFile.size();
     size_t totalWritten = 0;
 
     while (true) {
-        size_t size = sourceFile.read(buffer, CHUNK_SIZE);
+        size_t chunkSize = std::min(CHUNK_SIZE, totalSize - totalWritten);
+        size_t size = sourceFile.read(buffer, chunkSize);
 
         size_t written = destinationFile.write(buffer, size);
         if (written != size) {
@@ -295,7 +298,7 @@ bool copyFile(const char *sourcePath, const char *destinationPath, bool showProg
             }
         }
 
-        if (size < CHUNK_SIZE) {
+        if (size < chunkSize || totalWritten == totalSize) {
             break;
         }
     }
