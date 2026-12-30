@@ -368,7 +368,14 @@ void HAL_SPI_MspInit(SPI_HandleTypeDef* hspi)
     PA15(JTDI)     ------> SPI1_NSS
     PB3(JTDO/TRACESWO)     ------> SPI1_SCK
     */
-    GPIO_InitStruct.Pin = DIB_MISO_Pin|DIB_MOSI_Pin|DIB_CSA_Pin;
+    GPIO_InitStruct.Pin = DIB_MISO_Pin;
+    GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+    GPIO_InitStruct.Alternate = GPIO_AF5_SPI1;
+    HAL_GPIO_Init(DIB_MISO_GPIO_Port, &GPIO_InitStruct);
+
+    GPIO_InitStruct.Pin = DIB_MOSI_Pin|DIB_CSA_Pin;
     GPIO_InitStruct.Mode = GPIO_MODE_AF_PP;
     GPIO_InitStruct.Pull = GPIO_NOPULL;
     GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;

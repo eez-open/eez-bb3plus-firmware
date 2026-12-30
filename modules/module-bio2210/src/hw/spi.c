@@ -58,6 +58,49 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
     }
 }
 
+// The HAL gives no callback for an error that comes when both DMA channels are
+// finished already: the SPI is disabled then and the transfer never ends. The
+// state is read last: the interrupt that ends a transfer disables the SPI and
+// changes the state together.
+static bool spi_is_disabled(void) {
+    return !(hspi1.Instance->CR1 & SPI_CR1_SPE) &&
+        hspi1.hdmarx->State != HAL_DMA_STATE_ABORT &&
+        hspi1.hdmatx->State != HAL_DMA_STATE_ABORT &&
+        spi_state == SPI_STATE_BUSY;
+}
+
+// The whole frame went over the wire (EOT) and its interrupt doesn't come: DIB_IRQ would
+// stay low for good. The interrupts take much less than SPI_END_MS.
+#define SPI_END_MS 5
+
+static bool spi_end_seen; // of the transfer in flight, since spi_end_tick
+static uint32_t spi_end_tick;
+
+static bool spi_is_end_lost(void) {
+    if (!(hspi1.Instance->SR & SPI_SR_EOT) || spi_state != SPI_STATE_BUSY) {
+        return false;
+    }
+    uint32_t now = HAL_GetTick();
+    if (!spi_end_seen) {
+        spi_end_seen = true;
+        spi_end_tick = now;
+    }
+    return now - spi_end_tick >= SPI_END_MS;
+}
+
+// After an error: the SPI and its DMA channels as after the start, returns false if
+// that failed. The HAL can leave a DMA channel busy, every next start fails then.
+// HAL_SPI_Abort doesn't help: it aborts the channels only while the DMA requests of
+// the SPI are enabled, and they are disabled after an error.
+static bool spi_reset(void) {
+    // an active channel must be suspended before it is reset, this returns an
+    // error if the channel isn't active
+    (void)HAL_DMA_Abort(hspi1.hdmatx);
+    (void)HAL_DMA_Abort(hspi1.hdmarx);
+
+    return HAL_SPI_DeInit(&hspi1) == HAL_OK && HAL_SPI_Init(&hspi1) == HAL_OK;
+}
+
 // Starts the next transfer, returns false if it can't be started now.
 static bool spi_start_transfer(void) {
     // The SPI master (BB3+) is in the middle of a transfer (e.g. the previous
@@ -67,6 +110,7 @@ static bool spi_start_transfer(void) {
         return false;
     }
 
+    spi_end_seen = false;
     spi_state = SPI_STATE_BUSY;
     if (HAL_SPI_TransmitReceive_DMA(&hspi1, spi_tx_frame, spi_rx_frame, FRAME_SIZE) != HAL_OK) {
         spi_state = SPI_STATE_ERROR;
@@ -87,6 +131,20 @@ void spi_init(void) {
 
 void spi_tick(void) {
     static bool frame_ready;
+
+    if (spi_is_disabled() || spi_is_end_lost()) {
+        HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
+        spi_state = SPI_STATE_ERROR;
+    }
+
+    if (spi_state == SPI_STATE_ERROR) {
+        // not while BB3+ is still in the middle of the frame; a failed reset is
+        // repeated at the next tick
+        if (HAL_GPIO_ReadPin(DIB_CSA_GPIO_Port, DIB_CSA_Pin) == GPIO_PIN_RESET || !spi_reset()) {
+            return;
+        }
+        spi_state = SPI_STATE_IDLE;
+    }
 
     if (spi_state != SPI_STATE_BUSY) {
         if (spi_state == SPI_STATE_RECEIVED) {
