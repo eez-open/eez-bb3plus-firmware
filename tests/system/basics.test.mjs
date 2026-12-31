@@ -17,7 +17,8 @@
  */
 
 // Basic checks of BB3+ with two DCP405+ modules, the layout of the coupling
-// tests: identification, slots, the power channels and SCPI errors.
+// tests: identification, the time of the answers, slots, the power channels and
+// SCPI errors.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -50,6 +51,22 @@ test("identification", { slots }, async bb3 => {
     const [manufacturer, model] = (await bb3.query("*IDN?")).split(",");
     assert.equal(manufacturer, "Envox");
     assert.match(model, /^EEZ BB3\+/);
+});
+
+// The answer of the second query must not wait until the client acknowledges the
+// first one: a client delays that by about 40 ms (TCP_NODELAY of the SCPI port).
+test("two queries sent together are answered without a delay", { slots }, async (bb3, t) => {
+    const times = [];
+    for (let i = 0; i < 40; i++) {
+        const start = performance.now();
+        // the client sends *OPC? together with the query
+        await bb3.query("*IDN?");
+        times.push(performance.now() - start);
+    }
+    times.sort((a, b) => a - b);
+    const median = times[times.length / 2];
+    t.diagnostic(`median ${median.toFixed(1)} ms, max ${times.at(-1).toFixed(1)} ms`);
+    assert.ok(median < 25, `median ${median.toFixed(1)} ms`);
 });
 
 test("slot models", { slots }, async bb3 => {

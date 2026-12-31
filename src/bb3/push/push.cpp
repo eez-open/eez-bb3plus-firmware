@@ -53,7 +53,6 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <netinet/in.h>
-#include <netinet/tcp.h>
 #include <sys/select.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -1599,9 +1598,7 @@ static void acceptClient(SocketHandle listenSocket) {
 
     setNonBlocking(s);
     disableInheritance(s);
-    int noDelay = 1;
-    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char *)&noDelay, sizeof(noDelay));
-    platform::ethernet::enableKeepAlive((intptr_t)s);
+    platform::ethernet::setConnectionOptions((intptr_t)s);
     client->socket = s;
 
     // the SCPI context is initialized before the input of the connection

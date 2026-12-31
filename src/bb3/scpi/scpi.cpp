@@ -337,19 +337,12 @@ OutputBufferWriter::OutputBufferWriter(char *buffer, size_t maxBufferSize, ScpiW
 size_t OutputBufferWriter::write(const char *data, size_t len) {
     const char *end = data + len;
     while (data < end) {
-        // up to the end of the line or until the buffer is full
         size_t n = MIN((size_t)(end - data), m_maxBufferSize - m_bufferSize);
-        const char *lineEnd = (const char *)memchr(data, '\n', n);
-        if (lineEnd) {
-            n = lineEnd - data + 1;
-        }
-
         memcpy(m_buffer + m_bufferSize, data, n);
         m_bufferSize += n;
         data += n;
 
-        bool isLineEnd = m_bufferSize >= 2 && m_buffer[m_bufferSize - 2] == '\r' && m_buffer[m_bufferSize - 1] == '\n';
-        if (isLineEnd || m_bufferSize == m_maxBufferSize) {
+        if (m_bufferSize == m_maxBufferSize) {
             flush();
         }
     }
@@ -392,6 +385,12 @@ static scpi_result_t channelFlush(scpi_t *context) {
 // "**ERROR" line
 static thread_local const char *g_pushedErrorInfo;
 
+// an "**ERROR" or "**SRQ" line, sent at once
+static void writeNotice(scpi_t *context, const char *text) {
+    getChannel(context)->write(text, strlen(text));
+    getChannel(context)->flush();
+}
+
 static int channelError(scpi_t *context, int_fast16_t err) {
     if (err != 0) {
         sound::playBeep();
@@ -410,7 +409,7 @@ static int channelError(scpi_t *context, int_fast16_t err) {
         } else {
             snprintf(text, sizeof(text), "**ERROR: %d,\"%s\"\r\n", (int16_t)err, description);
         }
-        getChannel(context)->write(text, strlen(text));
+        writeNotice(context, text);
 
         if (err == SCPI_ERROR_INPUT_BUFFER_OVERRUN) {
             onBufferOverrun(*context);
@@ -427,7 +426,7 @@ static scpi_result_t channelControl(scpi_t *context, scpi_ctrl_name_t ctrl, scpi
     } else {
         snprintf(text, sizeof(text), "**CTRL %02x: 0x%X (%d)\r\n", (unsigned)ctrl, (unsigned)val, (int)val);
     }
-    getChannel(context)->write(text, strlen(text));
+    writeNotice(context, text);
     return SCPI_RES_OK;
 }
 

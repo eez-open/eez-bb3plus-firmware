@@ -191,10 +191,12 @@ static const int KEEPALIVE_COUNT = (GONE_CLIENT_TIMEOUT_S - KEEPALIVE_IDLE_S) / 
 #define TCP_KEEPIDLE TCP_KEEPALIVE
 #endif
 
-void enableKeepAlive(intptr_t socket) {
+void setConnectionOptions(intptr_t socket) {
     SocketType s = (SocketType)socket;
 
     int on = 1;
+    setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char *)&on, sizeof(on));
+
     setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, (const char *)&on, sizeof(on));
     int idle = KEEPALIVE_IDLE_S;
     setsockopt(s, IPPROTO_TCP, TCP_KEEPIDLE, (const char *)&idle, sizeof(idle));
@@ -367,7 +369,7 @@ bool client_available(SocketType &listenSocket, SocketType &clientSocket) {
     }
 
     disableInheritance(clientSocket);
-    enableKeepAlive(clientSocket);
+    setConnectionOptions(clientSocket);
 
     return true;
 #else
@@ -393,7 +395,7 @@ bool client_available(SocketType &listenSocket, SocketType &clientSocket) {
     }
 
     disableInheritance(clientSocket);
-    enableKeepAlive(clientSocket);
+    setConnectionOptions(clientSocket);
 
     if (!enable_non_blocking(clientSocket)) {
         DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "ioctl on client socket failed with error %d", errno);

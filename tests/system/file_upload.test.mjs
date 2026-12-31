@@ -17,7 +17,8 @@
  */
 
 // MMEMory:UPLoad? to a client that is slow or goes away (src/bb3/platform/ethernet.cpp
-// write, src/bb3/storage/file_transfer.cpp), and of a file that grows meanwhile.
+// write, src/bb3/storage/file_transfer.cpp), of a file that grows meanwhile and of a
+// text file.
 
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
@@ -26,6 +27,7 @@ import net from "node:net";
 import path from "node:path";
 
 import { test } from "../lib/bb3test.mjs";
+import { FRAME_SCPI_OUTPUT, PushClient } from "../lib/push.mjs";
 
 // a few seconds of upload: more than the socket buffers hold
 const FILE_SIZE = 6 * 1024 * 1024;
@@ -170,4 +172,22 @@ test("MMEMory:UPLoad? of a file that grows sends it as it was at the start", { s
     result.socket.write("SYST:ERR?\n");
     assert.equal(await readLine(result.socket), '0,"No error"');
     result.socket.destroy();
+});
+
+test("MMEMory:UPLoad? sends a text file in full pieces, not line by line", { slots: {}, simOnly: true }, async bb3 => {
+    const text = "0.123456,1.234567\r\n".repeat(5000);
+    fs.writeFileSync(path.join(bb3.sim.stateDir, "storage", "lines.csv"), text);
+
+    // the push port gives each piece of the output as a frame
+    const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
+    try {
+        assert.deepEqual(await push.command('MMEM:UPL? "/lines.csv"'), []);
+        const pieces = push.frames.filter(([type]) => type === FRAME_SCPI_OUTPUT).map(([, payload]) => payload);
+        const header = `#${String(text.length).length}${text.length}`;
+        assert.equal(Buffer.concat(pieces).toString("latin1"), header + text + "\r\n");
+        // 1024 bytes each (OUTPUT_BUFFER_SIZE of push.cpp), then the rest and the line end
+        assert.equal(pieces.length, Math.ceil((header.length + text.length) / 1024) + 1);
+    } finally {
+        push.close();
+    }
 });

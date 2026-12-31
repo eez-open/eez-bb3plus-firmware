@@ -101,11 +101,23 @@ function getKeepaliveDue(serverPort, clientPort) {
     return (Number(minutes) * 60 + Number(seconds)) * 1000 + Number(ms);
 }
 
-function connectSocket(host, port, localAddress) {
-    return new Promise((resolve, reject) => {
-        const socket = net.connect({ host, port, localAddress }, () => resolve(socket));
-        socket.once("error", reject);
-    });
+// BB3+ opens the push port a bit after the SCPI port: until then a connection is
+// refused, tried again for 5 s.
+async function connectSocket(host, port, localAddress) {
+    const deadline = performance.now() + 5000;
+    for (;;) {
+        try {
+            return await new Promise((resolve, reject) => {
+                const socket = net.connect({ host, port, localAddress }, () => resolve(socket));
+                socket.once("error", reject);
+            });
+        } catch (error) {
+            if (error.code !== "ECONNREFUSED" || performance.now() >= deadline) {
+                throw error;
+            }
+        }
+        await sleep(20);
+    }
 }
 
 // The keepalive timer of the connection, as soon as BB3+ has accepted it.

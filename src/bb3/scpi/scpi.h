@@ -100,8 +100,9 @@ void resultChoiceName(scpi_t *context, const scpi_choice_def_t *choice, int tag)
 typedef size_t (*ScpiWriteFunc)(void *writeContext, const char *data, size_t len);
 
 /// Output of a remote interface context: it is passed on to the write
-/// function of the interface line by line (a line ends with "\r\n"), or when
-/// the buffer is full.
+/// function of the interface by flush (libscpi calls it at the end of an
+/// answer), or when the buffer is full. A line end in the data, e.g. of a text
+/// file, doesn't matter.
 struct OutputBufferWriter {
 public:
     OutputBufferWriter(char *buffer, size_t maxBufferSize, ScpiWriteFunc writeFunc, void *writeContext);

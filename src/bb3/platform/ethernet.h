@@ -90,12 +90,15 @@ int writeDebuggerBuffer(const char *buffer, uint32_t length);
 
 void disconnectClients();
 
-// For a connection BB3+ accepted (SCPI port, debugger, push port): it is closed
-// in about 30 s once its client is gone without closing it (no FIN, no RST: e.g.
-// the DHCP server took the address of the client away), so its place is free
-// again. TCP keepalive while nothing is sent, and a limit on how long sent data
-// may stay unacknowledged. socket: the socket of the OS.
-void enableKeepAlive(intptr_t socket);
+// For a connection BB3+ accepted (SCPI port, debugger, push port). socket: the
+// socket of the OS.
+// - Data is sent at once (TCP_NODELAY). Otherwise an answer waits until the client
+//   acknowledges the one before, and a client delays that by about 40 ms.
+// - The connection is closed in about 30 s once its client is gone without closing
+//   it (no FIN, no RST: e.g. the DHCP server took the address of the client away),
+//   so its place is free again. TCP keepalive while nothing is sent, and a limit on
+//   how long sent data may stay unacknowledged.
+void setConnectionOptions(intptr_t socket);
 
 void pushEvent(int16_t eventId, const char *text);
 
