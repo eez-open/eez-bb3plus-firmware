@@ -91,8 +91,12 @@ static void get_chips(hw_diag_t *diag) {
     }
 }
 
+// board_io_reset initialized the chips again: what was read before it is over
+static bool chips_changed;
+
 void hw_get_diag(hw_diag_t *diag) {
-    if (adc_get_rate() == AIN_READINGS_PER_SECOND) {
+    if (adc_get_rate() == AIN_READINGS_PER_SECOND || chips_changed) {
+        chips_changed = false;
         get_chips(diag);
     }
     adc_get_diag(diag);
@@ -158,6 +162,8 @@ void board_io_reset(void) {
 
     ain_restore();
     adc_restart();
+
+    chips_changed = true;
 }
 
 // EXTI9_5: AFE_DRDY (falling edge), DIB_OE_SYNC (rising edge), the same

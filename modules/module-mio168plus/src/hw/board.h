@@ -147,12 +147,13 @@ bool tle7500x_write_outputs(uint8_t cs_code, uint8_t outputs);
 // Initializes the ADC and starts the conversion at the rate set last
 // (AIN_READINGS_PER_SECOND at the start), read in the DRDY interrupt and put to
 // readings.c. Returns when the ADC converts, after about 230 ms, false if the ADC
-// registers couldn't be written.
+// registers couldn't be written (adc_tick tries again).
 bool adc_init(void);
 // The same without waiting (board_io_reset), adc_tick makes the steps. The gains
 // and the rate set meanwhile are written before the ADC converts.
 void adc_restart(void);
-// the conversion is started (adc_init), until the ADC stops converting
+// the conversion is started (adc_init), until adc_tick starts the ADC again or a
+// register couldn't be written
 bool adc_is_started(void);
 // the rate it is set to
 uint32_t adc_get_rate(void);
@@ -165,8 +166,8 @@ bool adc_is_din_paused(void);
 // Waits for tSCCS after the last SCLK of the ADC reading, before another
 // device is selected (cs_set_code).
 void adc_wait_cs_hold(void);
-// Initializes the ADC again (IO reset) if it stopped converting, and the steps of
-// that start.
+// Initializes the ADC again (IO reset) if it stopped converting or a register
+// couldn't be written, and the steps of that start.
 void adc_tick(void);
 // Interrupts: DRDY falling edge, SPI3 DMA transfer complete or error.
 void adc_on_drdy(void);

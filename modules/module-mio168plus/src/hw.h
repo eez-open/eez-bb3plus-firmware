@@ -77,17 +77,17 @@ void hw_io_unlock(void);
 // continues, the conversions in between are invalid readings), the IO stays
 // locked and DRDY masked until end, so readings.c and the streams can take
 // the new rate before the next reading. begin false: no switch, the rate
-// stays and the readings go on, end is not called. While the ADC starts again
-// (adc_restart), it starts at the new rate. The same contract as
-// hw_mon_rate_switch_begin/_end of DCP405+.
+// stays and the readings go on, end is not called. If the ADC has stopped or
+// starts again (adc_restart), begin is true and it starts at the new rate. The
+// same contract as hw_mon_rate_switch_begin/_end of DCP405+.
 bool hw_adc_rate_switch_begin(uint32_t rate, uint32_t *reading);
 void hw_adc_rate_switch_end(void);
 // the format of the readings at the rate: 24 bits at AIN_READINGS_PER_SECOND,
 // 16 bits at the faster rates
 bb3_sample_format_t hw_adc_get_raw_format(uint32_t rate);
-// Sets the PGA gain (1, 2, 4, 8 or 12) of the channel (0 .. 3). Gains set
-// while the ADC isn't started are written at its start. Returns false if
-// invalid or the register couldn't be written.
+// Sets the PGA gain (1, 2, 4, 8 or 12) of the channel (0 .. 3). A gain set
+// while the ADC isn't started, or that couldn't be written, is written at its
+// (next) start, no readings until then. Returns false if invalid.
 bool hw_adc_set_gain(uint8_t channel, uint8_t gain);
 // Number of the ADC conversions so far (the reading numbers of readings.c).
 uint32_t hw_adc_get_conversion_count(void);
@@ -250,7 +250,7 @@ typedef enum {
 typedef struct {
     // The chips on SPI4, up to amplifier_faults. They are read only at
     // AIN_READINGS_PER_SECOND and stay as they were at the faster rates, where a
-    // transfer costs ADC readings.
+    // transfer costs ADC readings. After an IO reset they are read once at any rate.
 
     // IOEXP1: its configuration reads back as written; din_conf is what was read,
     // port 0 in the high byte, port 1 has 6 pins

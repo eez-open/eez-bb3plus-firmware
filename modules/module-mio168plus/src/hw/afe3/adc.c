@@ -147,10 +147,6 @@ static bool rdatac;
 // PGA gain of each channel, CHnSET GAIN bits
 static uint8_t channel_gain[AIN_NUM_CHANNELS] = { 1, 1, 1, 1 };
 
-// channel_gain after a failed write: the gain in the ADC is not known, the
-// next hw_adc_set_gain writes it (write_config writes gain 1)
-#define GAIN_NOT_KNOWN 0
-
 // The start of the ADC, in steps with a wait after each one (start_tick): the main
 // loop goes on while the ADC starts again, BB3+ waits only 100 ms for a frame.
 typedef enum {
@@ -159,7 +155,8 @@ typedef enum {
     ADC_STATE_RESET,        // after the RESET command
     ADC_STATE_WAKEUP,       // after the WAKEUP command
     ADC_STATE_CALIBRATION,  // the registers are written, the offset calibration
-    ADC_STATE_STARTED       // the ADC converts, the registers can be written
+    ADC_STATE_STARTED,      // the ADC converts, the registers can be written
+    ADC_STATE_STOPPED       // a register couldn't be written, adc_tick starts it again
 } adc_state_t;
 
 static volatile adc_state_t adc_state;
@@ -200,11 +197,11 @@ bool hw_adc_set_gain(uint8_t channel, uint8_t gain) {
     channel_gain[channel] = gain;
     if (adc_state != ADC_STATE_STARTED) {
         config_changed = true;
-        return true;
-    }
-    if (!write_reg(REG_CH1SET + channel, get_chnset(channel))) {
-        channel_gain[channel] = GAIN_NOT_KNOWN;
-        return false;
+    } else if (!write_reg(REG_CH1SET + channel, get_chnset(channel))) {
+        // The ADC was reset (it takes no registers then) and adc_tick doesn't
+        // know it yet. The gain is written when it starts again, no readings
+        // until then.
+        adc_state = ADC_STATE_STOPPED;
     }
     return true;
 }
@@ -349,7 +346,7 @@ static bool read_data_unlocked(int32_t raw[AIN_NUM_CHANNELS], uint32_t *end_cycl
 // Reading the conversions
 
 // time without new data after which the ADC is considered stuck (DRDY stays
-// high) and is initialized again
+// high) and is initialized again, also between two tries if it doesn't start
 #define DATA_TIMEOUT_MS 1000
 
 static volatile uint32_t read_data_time;
@@ -876,6 +873,7 @@ static void start_tick(void) {
     switch (adc_state) {
     case ADC_STATE_OFF:
     case ADC_STATE_STARTED:
+    case ADC_STATE_STOPPED:
         return;
 
     case ADC_STATE_POWER_ON:
@@ -904,6 +902,12 @@ static void start_tick(void) {
     }
 
     adc_failed = !write_config();
+    if (adc_failed) {
+        // the readings would be at another gain or rate
+        read_data_time = HAL_GetTick();
+        adc_state = ADC_STATE_STOPPED;
+        return;
+    }
     send_command(CMD_OFFSETCAL);
     set_state(ADC_STATE_CALIBRATION, CALIBRATION_TIME_MS);
 }
@@ -936,43 +940,31 @@ bool hw_adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
 
     if (adc_state != ADC_STATE_STARTED) {
         // the ADC starts at the new rate
-        rate_def = def;
-        adc_rate = def->rate;
         config_changed = true;
-        *reading = conversion_count;
-        readings_publish(conversion_count);
-        return true;
-    }
-
-    const rate_def_t *old_def = rate_def;
-    if (rdatac) {
-        stop_continuous();
-    }
-    drdy_grid_known = false;
-
-    // A new CONFIG1 value resets the digital filter: the next DRDY is at the
-    // new rate, after the settling time (74 us at 64 kSPS, 285 us at 16 kSPS).
-    if (!write_reg_verified(REG_CONFIG1, config1_value(def))) {
-        // the old rate again
-        write_reg_verified(REG_CONFIG1, config1_value(old_def));
-        if (old_def->rdatac) {
-            start_continuous(false);
+    } else {
+        if (rdatac) {
+            stop_continuous();
         }
-        __HAL_GPIO_EXTI_CLEAR_IT(AFE_DRDY_Pin);
-        HAL_NVIC_EnableIRQ(AFE_DRDY_EXTI_IRQn);
-        hw_io_unlock();
-        return false;
+        drdy_grid_known = false;
+
+        // A new CONFIG1 value resets the digital filter: the next DRDY is at the
+        // new rate, after the settling time (74 us at 64 kSPS, 285 us at 16 kSPS).
+        if (write_reg_verified(REG_CONFIG1, config1_value(def))) {
+            // the same clock error at the new rate
+            drdy_period_q8 = (uint32_t)((uint64_t)drdy_period_q8 * rate_def->rate / def->rate);
+            set_drdy_rate(def->rate);
+            if (def->rdatac) {
+                // no DRDY while the filter settles
+                start_continuous(false);
+            }
+        } else {
+            // it starts again at the new rate, as in hw_adc_set_gain
+            adc_state = ADC_STATE_STOPPED;
+        }
     }
 
     rate_def = def;
     adc_rate = def->rate;
-    // the same clock error at the new rate
-    drdy_period_q8 = (uint32_t)((uint64_t)drdy_period_q8 * old_def->rate / def->rate);
-    set_drdy_rate(def->rate);
-    if (def->rdatac) {
-        // no DRDY while the filter settles
-        start_continuous(false);
-    }
 
     // The readings below seq are final. The time from the last DRDY at the
     // old rate to the first one at the new rate is lost readings at the new
@@ -1036,10 +1028,10 @@ void adc_restart(void) {
 
 bool adc_init(void) {
     adc_restart();
-    while (!adc_is_started()) {
+    while (adc_state != ADC_STATE_STARTED && adc_state != ADC_STATE_STOPPED) {
         start_tick();
     }
-    return !adc_failed;
+    return adc_is_started();
 }
 
 // Milliseconds since the time the interrupt stored. It is read before the
@@ -1076,13 +1068,14 @@ void adc_tick(void) {
         abort_transfer();
     }
 
-    if (!adc_is_started()) {
+    if (adc_state != ADC_STATE_STARTED && adc_state != ADC_STATE_STOPPED) {
         start_tick();
     } else if (ms_since(&read_data_time) > DATA_TIMEOUT_MS) {
         // ADC stopped converting (reset by a glitch, lost configuration,
         // ...): reset all the IO devices and initialize them again, the ADC
         // included. Only once per timeout: START command restarts the
-        // conversion, so sending it repeatedly would keep DRDY high forever.
+        // conversion, so sending it repeatedly would keep DRDY high forever,
+        // and the cause (e.g. the AC power was switched on) is over by then.
         adc_diag.resets++;
         board_io_reset();
     }
