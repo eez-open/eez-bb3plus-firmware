@@ -65,7 +65,7 @@ const channel_params_t channel_params = {
     .P_RESOLUTION = 0.001f,
 
     .VOLTAGE_GND_OFFSET = 0.8267f,
-    .CURRENT_GND_OFFSET = 0.1042f,
+    .CURRENT_GND_OFFSET = CH_I_GND_OFFSET,
 
     .CALIBRATION_DATA_TOLERANCE_PERCENT = 15.0f,
 

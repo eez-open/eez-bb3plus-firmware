@@ -106,14 +106,26 @@ typedef struct {
 const channel_rating_t *channel_rating(void);
 
 // Full scale of the DAC (set) and of the ADC (mon) values, both with the
-// 2.5 V reference, from the post-regulator: U 2.5 V * 124K / 7.5K, I_mon
-// 2.5 V / (0R010 * 36K / 750R), measured U_mon 41.37 V and I_mon 5.204 A, the
-// GND offsets (channel_params) apply to both. The current values are of the high
-// range, see channel_i_dac_full_scale and channel_i_mon_full_scale.
+// 2.5 V reference, from the post-regulator. The GND offsets (channel_params)
+// apply to both.
+// U: 2.5 V * 124K / 7.5K, U_mon measured 41.37 V.
 #define CH_U_DAC_FULL_SCALE 41.333f
-#define CH_I_DAC_FULL_SCALE 5.0f
 #define CH_U_MON_FULL_SCALE 41.333f
+// I: of the high range, see channel_i_dac_full_scale and
+// channel_i_mon_full_scale. A calibration is valid only with the scales it was
+// made with.
+#if BB3_MODULE_REVISION >= 0x0405
+// r4B5: 2.5 V / (0R010 * 39K / 820R), the DAC goes to the current amplifier
+// without a divider
+#define CH_I_DAC_FULL_SCALE 5.256f
+#define CH_I_MON_FULL_SCALE 5.256f
+#define CH_I_GND_OFFSET 0.1131f
+#else
+// I_mon: 2.5 V / (0R010 * 36K / 750R), measured 5.204 A
+#define CH_I_DAC_FULL_SCALE 5.0f
 #define CH_I_MON_FULL_SCALE 5.208f
+#define CH_I_GND_OFFSET 0.1042f
+#endif
 
 // the low current range is the high range divided by this (1R shunt), also
 // its GND offset
