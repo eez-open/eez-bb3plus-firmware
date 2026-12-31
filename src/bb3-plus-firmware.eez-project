@@ -69771,7 +69771,7 @@
             "objID": "e16e440c-07b7-7b96-58cc-6b9865a5c79a",
             "name": "MMEMory:DOWNload:DATA",
             "tags": "file-manager",
-            "description": "Writes a block of the file set with `MMEMory:DOWNload:FNAMe`. The first block creates the file (an existing file is overwritten), the next blocks are appended. The download ends with the next `MMEMory:DOWNload:FNAMe`. On a write error the file is deleted. Error -257 without a file name, -259 after `MMEMory:DOWNload:ABORt`. Error -258 while the storage is locked (`MMEMory:LOCK`).",
+            "description": "Writes a block of the file set with `MMEMory:DOWNload:FNAMe`. The first block creates the file (an existing file is overwritten), the next blocks are appended. The download ends with the next `MMEMory:DOWNload:FNAMe`. On a write error the file is deleted, also when the client that sent the first block closes its connection before the end. Error -257 without a file name, -259 after `MMEMory:DOWNload:ABORt` or a closed connection. Error -258 while the storage is locked (`MMEMory:LOCK`).",
             "helpLink": "EEZ BB3 SCPI reference 5.11 - MMEMory.html#mmem_down_data",
             "parameters": [
               {

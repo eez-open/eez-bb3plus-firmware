@@ -155,7 +155,8 @@ DeviceAppContext::DeviceAppContext() {
     app_context_id = APP_CONTEXT_ID_DEVICE;
 
     m_pushProgressPage = false;
-    m_popProgressPage = false;
+    m_isPushingProgressPage = false;
+    m_numProgressPagesToPop = 0;
 
     m_inputReady = false;
     m_inputPageId = PAGE_ID_NONE;
@@ -222,9 +223,7 @@ void DeviceAppContext::stateManagment() {
         playPowerUp(sound::PLAY_POWER_UP_CONDITION_WELCOME_PAGE_IS_ACTIVE);
     }
 
-    if (m_popProgressPage) {
-        doHideProgressPage();
-    }
+    doHideProgressPage();
 
     removeTextMessagePage();
 
@@ -262,9 +261,7 @@ void DeviceAppContext::stateManagment() {
     }
     onEncoder(counter, clicked);
 
-    if (m_pushProgressPage) {
-        doShowProgressPage();
-    }
+    doShowProgressPage();
 
     showTextMessagePage();
 
@@ -582,33 +579,48 @@ bool DeviceAppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {
 }
 
 void DeviceAppContext::doShowProgressPage() {
-    set(WidgetCursor(), DATA_ID_ALERT_MESSAGE, Value(m_progressMessage));
-    m_dialogCancelCallback = m_progressAbortCallback;
-    gui::pushPage(m_progressWithoutAbort ? PAGE_ID_PROGRESS_WITHOUT_ABORT : PAGE_ID_PROGRESS);
-    m_pushProgressPage = false;
+    int pageId;
+    {
+        std::lock_guard<std::mutex> lock(m_progressPageMutex);
+        if (!m_pushProgressPage) {
+            return;
+        }
+        // from now on hideProgressPage has a page to close
+        m_pushProgressPage = false;
+        m_isPushingProgressPage = true;
+
+        set(WidgetCursor(), DATA_ID_ALERT_MESSAGE, Value(m_progressMessage));
+        m_dialogCancelCallback = m_progressAbortCallback;
+        pageId = m_progressWithoutAbort ? PAGE_ID_PROGRESS_WITHOUT_ABORT : PAGE_ID_PROGRESS;
+    }
+
+    gui::pushPage(pageId);
+
+    std::lock_guard<std::mutex> lock(m_progressPageMutex);
+    m_isPushingProgressPage = false;
+}
+
+void DeviceAppContext::requestProgressPage(const char *message, bool withoutAbort, void (*abortCallback)()) {
+    {
+        std::lock_guard<std::mutex> lock(m_progressPageMutex);
+        m_progressMessage = message;
+        m_progressWithoutAbort = withoutAbort;
+        m_progressAbortCallback = abortCallback;
+        m_pushProgressPage = true;
+        g_progress = Value();
+    }
+
+    if (isGuiThread()) {
+        doShowProgressPage();
+    }
 }
 
 void DeviceAppContext::showProgressPage(const char *message, void (*abortCallback)()) {
-    m_progressMessage = message;
-    m_progressWithoutAbort = false;
-    m_progressAbortCallback = abortCallback;
-    m_pushProgressPage = true;
-    g_progress = Value();
-
-    if (isGuiThread()) {
-    	doShowProgressPage();
-    }
+    requestProgressPage(message, false, abortCallback);
 }
 
 void DeviceAppContext::showProgressPageWithoutAbort(const char *message) {
-    m_progressMessage = message;
-    m_progressWithoutAbort = true;
-    m_pushProgressPage = true;
-    g_progress = Value();
-
-    if (isGuiThread()) {
-    	doShowProgressPage();
-    }
+    requestProgressPage(message, true, nullptr);
 }
 
 bool DeviceAppContext::updateProgressPage(size_t processedSoFar, size_t totalSize) {
@@ -620,27 +632,42 @@ bool DeviceAppContext::updateProgressPage(size_t processedSoFar, size_t totalSiz
         g_progress = Value((uint32_t)processedSoFar, VALUE_TYPE_UINT32);
     }
 
-    if (m_pushProgressPage) {
-        return true;
+    {
+        std::lock_guard<std::mutex> lock(m_progressPageMutex);
+        if (m_pushProgressPage || m_isPushingProgressPage) {
+            return true;
+        }
     }
 
     return isPageOnStack(m_progressWithoutAbort ? PAGE_ID_PROGRESS_WITHOUT_ABORT : PAGE_ID_PROGRESS);
 }
 
 void DeviceAppContext::doHideProgressPage() {
-    removePageFromStack(m_progressWithoutAbort ? PAGE_ID_PROGRESS_WITHOUT_ABORT : PAGE_ID_PROGRESS);
-    m_popProgressPage = false;
+    int numPages;
+    {
+        std::lock_guard<std::mutex> lock(m_progressPageMutex);
+        numPages = m_numProgressPagesToPop;
+        m_numProgressPagesToPop = 0;
+    }
+
+    for (; numPages > 0; numPages--) {
+        // an operation without Abort ends before the one it was started in
+        removePageFromStack(isPageOnStack(PAGE_ID_PROGRESS_WITHOUT_ABORT) ? PAGE_ID_PROGRESS_WITHOUT_ABORT : PAGE_ID_PROGRESS);
+    }
 }
 
 void DeviceAppContext::hideProgressPage() {
-    if (m_pushProgressPage) {
-        m_pushProgressPage = false;
-    } else {
-        m_popProgressPage = true;
+    {
+        std::lock_guard<std::mutex> lock(m_progressPageMutex);
+        if (m_pushProgressPage) {
+            m_pushProgressPage = false;
+        } else {
+            m_numProgressPagesToPop++;
+        }
     }
 
     if (isGuiThread()) {
-    	doHideProgressPage();
+        doHideProgressPage();
     }
 }
 

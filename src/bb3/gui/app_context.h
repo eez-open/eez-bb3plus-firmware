@@ -19,6 +19,7 @@
 #pragma once
 
 #include <atomic>
+#include <mutex>
 #include <string>
 
 #include <eez/gui/gui.h>
@@ -166,8 +167,13 @@ public:
     bool isPageClosedWhenHidden(const PageStack &stack, int index) override;
     PageStack *getPageSwipeStack(SwipeDirection direction, const WidgetCursor &foundWidget, int x, int y) override;
 
+    // The progress page, from any thread: outside of the GUI thread it is opened
+    // and closed in the next frame. An operation can show it during another one
+    // (MMEMory:COPY between the blocks of a download), its page is then above the
+    // page of the other one. Each show needs its hide.
     void showProgressPage(const char *message, void (*abortCallback)() = 0);
     void showProgressPageWithoutAbort(const char *message);
+    // false if the page was closed (Abort)
     bool updateProgressPage(size_t processedSoFar, size_t totalSize);
     void hideProgressPage();
 
@@ -207,11 +213,16 @@ public:
     int getExternalAssetsMainPageId() { return getExternalAssetsPageId(g_scriptExternalAssets, 1); }
 
 protected:
+    std::mutex m_progressPageMutex;
+    // to be opened in the next frame
     bool m_pushProgressPage;
+    // it is being opened (GUI thread), not on the page stack yet
+    bool m_isPushingProgressPage;
     const char *m_progressMessage;
     bool m_progressWithoutAbort;
     void (*m_progressAbortCallback)();
-    bool m_popProgressPage;
+    // the number of pages to close in the next frame
+    int m_numProgressPagesToPop;
 
     char m_textMessage[MAX_TEXT_MESSAGE_LEN + 1];
     bool m_showTextMessage;
@@ -264,6 +275,7 @@ private:
     void tickFocus();
     void tickInput();
 
+    void requestProgressPage(const char *message, bool withoutAbort, void (*abortCallback)());
     void doShowProgressPage();
     void doHideProgressPage();
 

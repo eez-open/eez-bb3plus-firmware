@@ -76,6 +76,7 @@
 #include <bb3/gui/remote_input.h>
 #include <bb3/platform/ethernet.h>
 #include <bb3/platform/platform.h>
+#include <bb3/storage/file_transfer.h>
 
 namespace eez {
 namespace push {
@@ -672,6 +673,7 @@ void onClientConnected(int clientIndex) {
 void onClientDisconnected(int clientIndex) {
     // the input of the client sent before this message is done
     gui::remote_input::onConnectionClosed(&g_clients[clientIndex]->context);
+    file_transfer::onClientDisconnected(&g_clients[clientIndex]->context);
 
     std::lock_guard<std::mutex> lock(g_mutex);
     g_clients[clientIndex]->state = CLIENT_FREE;

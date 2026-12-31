@@ -247,7 +247,7 @@ scpi_result_t scpi_cmd_mmemoryDownloadData(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (!file_transfer::downloadData(buffer, size, &err)) {
+    if (!file_transfer::downloadData(context, buffer, size, &err)) {
         return fileError(context, err);
     }
 

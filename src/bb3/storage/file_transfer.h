@@ -37,7 +37,8 @@ bool upload(const char *filePath, scpi_t *context, int *err);
 
 // A download is MMEMory:DOWNload:FNAMe, SIZE, one DATA for each block and
 // FNAMe again, which finishes it. ABORt or the progress page abort it, and a
-// failed or aborted download deletes the file.
+// failed or aborted download deletes the file. It fails when its client, the
+// one that sent the first block, disconnects.
 
 // FNAMe: finishes the running download, or sets the file of the next one.
 void setDownloadFileName(const char *filePath);
@@ -48,9 +49,11 @@ bool setDownloadSize(uint32_t size);
 int checkDownloadData();
 // DATA: writes the block, the first one creates the file. An error ends the
 // download.
-bool downloadData(const void *buffer, size_t size, int *err);
+bool downloadData(scpi_t *context, const void *buffer, size_t size, int *err);
 // ABORt, also the abort button of the progress page (any thread).
 void abortDownload();
+// The connection of the context is closed (SCPI thread).
+void onClientDisconnected(scpi_t *context);
 
 } // namespace file_transfer
 } // namespace eez

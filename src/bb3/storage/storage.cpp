@@ -293,7 +293,6 @@ bool copyFile(const char *sourcePath, const char *destinationPath, bool showProg
                 destinationFile.close();
                 deleteFile(destinationPath, nullptr);
                 setError(err, SCPI_ERROR_MASS_STORAGE_ERROR);
-                gui::hideProgressPage();
                 return false;
             }
         }

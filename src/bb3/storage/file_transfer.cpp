@@ -18,6 +18,8 @@
 
 #include <eez/conf-internal.h>
 
+#include <atomic>
+
 #include <eez/core/util.h>
 
 #include <bb3/event_queue.h>
@@ -25,6 +27,7 @@
 #include <bb3/tasks.h>
 
 #include <bb3/scpi/scpi.h>
+#include <bb3/scpi/sequencing.h>
 
 #include <bb3/storage/file.h>
 #include <bb3/storage/file_transfer.h>
@@ -83,7 +86,6 @@ bool upload(const char *filePath, scpi_t *context, int *err) {
         }
 
         if (!gui::updateProgressPage(uploaded, totalSize)) {
-            gui::hideProgressPage();
             event_queue::pushEvent(event_queue::EVENT_WARNING_FILE_UPLOAD_ABORTED);
             if (err) {
                 *err = SCPI_ERROR_FILE_TRANSFER_ABORTED;
@@ -131,8 +133,12 @@ static uint32_t g_downloaded;
 
 static storage::File g_downloadFile;
 
-static void startDownload() {
+// the client of the download in progress
+static std::atomic<scpi_t *> g_downloadClient;
+
+static void startDownload(scpi_t *context) {
     g_downloading = true;
+    g_downloadClient = context;
     g_downloaded = 0;
     gui::showProgressPage("Downloading...", abortDownload);
 }
@@ -147,6 +153,7 @@ static void finishDownload(int16_t eventId) {
     event_queue::pushEvent(eventId);
     gui::hideProgressPage();
     g_downloading = false;
+    g_downloadClient = nullptr;
     g_downloadFilePath[0] = 0;
 }
 
@@ -226,10 +233,10 @@ int checkDownloadData() {
     return SCPI_ERROR_NO_ERROR;
 }
 
-bool downloadData(const void *buffer, size_t size, int *err) {
+bool downloadData(scpi_t *context, const void *buffer, size_t size, int *err) {
     bool create = !g_downloading;
     if (create) {
-        startDownload();
+        startDownload(context);
     }
 
     if (!writeBlock(create, buffer, size, err)) {
@@ -252,6 +259,22 @@ void abortDownload() {
         finishDownload(event_queue::EVENT_WARNING_FILE_DOWNLOAD_ABORTED);
         g_aborted = true;
     }
+}
+
+void onClientDisconnected(scpi_t *context) {
+    if (g_downloadClient != context) {
+        return;
+    }
+
+    // in the background thread, like the commands of the download
+    scpi::runBuiltin(context, [](scpi_t *context) {
+        // it can be aborted on the display meanwhile
+        if (g_downloadClient == context) {
+            finishDownload(event_queue::EVENT_ERROR_FILE_DOWNLOAD_FAILED);
+            g_aborted = true;
+        }
+        return SCPI_RES_OK;
+    });
 }
 
 } // namespace file_transfer
