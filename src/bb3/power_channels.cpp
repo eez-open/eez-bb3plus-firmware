@@ -35,6 +35,7 @@
 #include <bb3/firmware.h>
 #include <bb3/system.h>
 #include <bb3/event_queue.h>
+#include <bb3/calibration/module_calibration.h>
 #include <bb3/history/history.h>
 #include <bb3/list/list_program.h>
 #include <bb3/list/list_feeder.h>
@@ -93,6 +94,10 @@ static std::atomic<float> g_temperature[CH_MAX];
 static std::atomic<uint32_t> g_temperatureTime[CH_MAX];
 static std::atomic<bool> g_hasTemperature[CH_MAX];
 
+// checkCalibration, the module thread
+static const uint32_t CALIBRATION_POLL_PERIOD_MS = 1000;
+static std::atomic<bool> g_highCurrentCalibrated[CH_MAX];
+
 // the output in the last status (addToHistory)
 static bool g_outputOn[CH_MAX];
 
@@ -120,6 +125,7 @@ static uint32_t g_acPowerOnTime;
 static std::atomic<bool> g_acPowerSettled{false};
 
 static void checkTemperature(int slotIndex);
+static void checkCalibration(int slotIndex);
 static void feedLists(int slotIndex);
 
 static ModuleChannel *get(int powerChannelIndex) {
@@ -140,6 +146,7 @@ static void moveChannel(int from, int to) {
     g_temperature[to] = g_temperature[from].load();
     g_temperatureTime[to] = g_temperatureTime[from].load();
     g_hasTemperature[to] = g_hasTemperature[from].load();
+    g_highCurrentCalibrated[to] = g_highCurrentCalibrated[from].load();
     g_outputOn[to] = g_outputOn[from];
     g_listExitStandby[to] = g_listExitStandby[from];
     list::moveChannelList(from, to);
@@ -180,6 +187,7 @@ bool onChannelCreated(ModuleChannel *channel) {
     g_highTemperature[powerChannelIndex] = {};
     g_temperature[powerChannelIndex] = NAN;
     g_hasTemperature[powerChannelIndex] = false;
+    g_highCurrentCalibrated[powerChannelIndex] = false;
     g_outputOn[powerChannelIndex] = false;
     g_listExitStandby[powerChannelIndex] = false;
     CH_NUM = oldNum + 1;
@@ -198,6 +206,7 @@ bool onChannelCreated(ModuleChannel *channel) {
         Module *module = getModule(slotIndex);
         if (module) {
             module->client.addPeriodicJob(TEMPERATURE_POLL_PERIOD_MS, [slotIndex] { checkTemperature(slotIndex); });
+            module->client.addPeriodicJob(CALIBRATION_POLL_PERIOD_MS, [slotIndex] { checkCalibration(slotIndex); });
             module->client.addPeriodicJob(list::ListFeeder::POLL_PERIOD_MS, [slotIndex] { feedLists(slotIndex); });
         }
     }
@@ -405,6 +414,29 @@ static void checkTemperature(int slotIndex) {
     }
 }
 
+static bool isCalibrating(const ModuleChannel *channel) {
+    return (channel->operCondition & BB3_OPER_CALI) != 0;
+}
+
+static bool readHighCurrentCalibrated(const ModuleChannel *channel) {
+    calibration::CalibratedValue value;
+    value.channelAddress = channel->channelAddress;
+    if (calibration::readSelectedIndex(value.channelAddress, value.index) || value.index == calibration::NO_VALUE) {
+        return false;
+    }
+    calibration::ValueInfo info;
+    return calibration::readInfo(value, info) == 0 && info.unit == UNIT_AMPER && info.max >= FAN_CALIBRATION_CURRENT;
+}
+
+static void checkCalibration(int slotIndex) {
+    for (int i = 0; i < CH_NUM; i++) {
+        ModuleChannel *channel = g_powerChannels[i];
+        if (channel->channelAddress.slotIndex == slotIndex) {
+            g_highCurrentCalibrated[i] = isCalibrating(channel) && readHighCurrentCalibrated(channel);
+        }
+    }
+}
+
 void tick() {
     acPowerTick();
 
@@ -429,6 +461,11 @@ float getTemperature(int powerChannelIndex) {
 
 bool hasTemperature(int powerChannelIndex) {
     return powerChannelIndex >= 0 && powerChannelIndex < CH_NUM && g_hasTemperature[powerChannelIndex];
+}
+
+// isOk: the flag stays set when the module stops answering
+bool isHighCurrentCalibrated(int powerChannelIndex) {
+    return isOk(powerChannelIndex) && g_highCurrentCalibrated[powerChannelIndex] && isCalibrating(g_powerChannels[powerChannelIndex]);
 }
 
 int startLists(int slotIndex, int &errorPowerChannelIndex) {

@@ -103,6 +103,11 @@
 #define FAN_LEVEL_RAMP_DOWN 2
 /// The default level of the Manual mode (in %).
 #define FAN_DEFAULT_MANUAL_LEVEL 50
+/// While a current range of a power channel that goes up to this current (in A) or
+/// more is calibrated, the fan runs at FAN_CALIBRATION_LEVEL (in %) in both modes:
+/// the 5 A range of the DCP405+, not its 50 mA range.
+#define FAN_CALIBRATION_CURRENT 1.0f
+#define FAN_CALIBRATION_LEVEL 100
 /// The fan test at boot: the fan runs at this level for this long, it fails
 /// if it doesn't turn (SYSMCU waits 4 s for the spin up).
 #define FAN_TEST_LEVEL 30

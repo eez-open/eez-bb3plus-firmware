@@ -28,6 +28,9 @@
 //   a curve per source (FAN_..._TEMP_START/FULL in conf_advanced.h), the
 //   highest level wins.
 // - Manual mode: the level set by the user.
+// - In both modes: FAN_CALIBRATION_LEVEL while a high current range of a power
+//   channel is calibrated (power_channels::isHighCurrentCalibrated). The mode
+//   doesn't change, its level is used again after it.
 // The mode and the manual level are in /config.txt (persist_conf).
 //
 // At boot the fan runs FAN_TEST_DURATION_MS at FAN_TEST_LEVEL, the test fails

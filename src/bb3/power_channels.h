@@ -115,6 +115,12 @@ float getTemperature(int powerChannelIndex);
 /// The module of the power channel has the temperature sensor (any thread).
 bool hasTemperature(int powerChannelIndex);
 
+/// A high current range of the power channel is calibrated now: its value is
+/// selected (CALibration:VALue, from the calibration pages or over SCPI), so the
+/// output is on, and its levels go up to FAN_CALIBRATION_CURRENT or more. Read
+/// every second while the channel is calibrated. Any thread.
+bool isHighCurrentCalibrated(int powerChannelIndex);
+
 ////////////////////////////////////////////////////////////////////////////////
 // The power channels
 

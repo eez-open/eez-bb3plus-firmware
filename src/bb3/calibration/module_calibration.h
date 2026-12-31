@@ -43,6 +43,8 @@ namespace eez {
 namespace calibration {
 
 static const int NUM_POINTS = 2;
+// CALibration:VALue with it: no value is selected
+static const int NO_VALUE = -1;
 static const int REMARK_MAX_LENGTH = 32;
 
 // CALibration:VALue:STATe?
@@ -116,6 +118,9 @@ int select(const CalibratedValue &value);
 /// Its output is safe again.
 int deselect(const CalibratedValue &value);
 int readIsSelected(const CalibratedValue &value, bool &isSelected);
+/// The value of the channel that is calibrated now, whoever selected it (the calibration
+/// pages, SCPI): its index in the channel, NO_VALUE if none is.
+int readSelectedIndex(ChannelAddress channelAddress, int &index);
 
 /// The point (0, 1) of the selected value: the level is set, or it is the one applied.
 int setLevel(const CalibratedValue &value, int point, float level);

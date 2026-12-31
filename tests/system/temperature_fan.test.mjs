@@ -210,3 +210,48 @@ test("the fan: Manual mode, a stalled fan fails and recovers", { slots: mio, sim
     await bb3.write("SYST:FAN:MODE AUTO");
     await waitFor(bb3, "SYST:FAN:LEV:ACT?", v => v === 0);
 });
+
+test("the fan: 100 % while the 5 A range is calibrated, in both modes", { slots: dcp, simOnly: true }, async bb3 => {
+    const level = expected => waitFor(bb3, "SYST:FAN:LEV:ACT?", v => v === expected);
+    const VOLTAGE = 0;
+    const CURRENT_5A = 1;
+    const CURRENT_50MA = 2;
+    const NONE = -1;
+
+    await waitFor(bb3, "SYST:FAN:STAT?", v => v === 1, 10000);
+    await level(0);
+
+    // Auto: only while the value is selected
+    await bb3.write('CAL ON,"eezbb3"');
+    await bb3.write(`CAL:VAL ${CURRENT_5A}`);
+    await level(100);
+    assert.equal(await bb3.query("SYST:FAN:MODE?"), "AUTO");
+    await bb3.write(`CAL:VAL ${NONE}`);
+    await level(0);
+
+    // the other values don't need it: the level stays for longer than the polls take
+    for (const value of [VOLTAGE, CURRENT_50MA]) {
+        await bb3.write(`CAL:VAL ${value}`);
+        await sleep(4000);
+        assert.equal(await bb3.queryInt("SYST:FAN:LEV:ACT?"), 0, `value ${value}`);
+    }
+
+    // Manual: the mode and its level stay
+    await bb3.write("SYST:FAN:LEV 40");
+    await bb3.write("SYST:FAN:MODE MAN");
+    await level(40);
+    await bb3.write(`CAL:VAL ${CURRENT_5A}`);
+    await level(100);
+    assert.equal(await bb3.query("SYST:FAN:MODE?"), "MAN");
+    assert.equal(await bb3.queryInt("SYST:FAN:LEV?"), 40);
+
+    // the output is turned off: nothing is calibrated
+    await bb3.write("OUTP OFF");
+    await level(40);
+
+    // the calibration is ended while the value is selected
+    await bb3.write(`CAL:VAL ${CURRENT_5A}`);
+    await level(100);
+    await bb3.write('CAL OFF,"eezbb3"');
+    await level(40);
+});

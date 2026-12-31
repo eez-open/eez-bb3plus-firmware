@@ -126,6 +126,15 @@ static void updateAutoLevel(float dt) {
     }
 }
 
+static bool isHighCurrentCalibrated() {
+    for (int i = 0; i < CH_NUM; i++) {
+        if (power_channels::isHighCurrentCalibrated(i)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 static void checkFan(const platform::FanState &state, uint32_t now) {
     if (!state.installed) {
         // no fan controller: SYSMCU firmware without the fan control, or
@@ -209,7 +218,9 @@ void tick() {
     updateAutoLevel(elapsedMs / 1000.0f);
 
     int level;
-    if (g_testResult == TEST_NONE) {
+    if (isHighCurrentCalibrated()) {
+        level = FAN_CALIBRATION_LEVEL;
+    } else if (g_testResult == TEST_NONE) {
         level = FAN_TEST_LEVEL;
     } else if (persist_conf::devConf.fanMode == FAN_MODE_MANUAL) {
         level = persist_conf::devConf.fanManualLevel;

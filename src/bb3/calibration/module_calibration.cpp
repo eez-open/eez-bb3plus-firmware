@@ -31,9 +31,6 @@ namespace calibration {
 using modules::ScpiClient;
 using modules::ScpiResult;
 
-// CALibration:VALue with it: no value is selected
-static const int NO_VALUE = -1;
-
 // CALibration:VALue:INFO?: unit, min, max, resolution, source, mode
 static const size_t NUM_INFO_ITEMS = 6;
 static const int SOURCE_MODULE = 1;
@@ -186,9 +183,14 @@ int deselect(const CalibratedValue &value) {
 
 int readIsSelected(const CalibratedValue &value, bool &isSelected) {
     int index;
-    int err = getClient(value).queryInt("CAL:VAL?", index);
+    int err = readSelectedIndex(value.channelAddress, index);
     isSelected = !err && index == value.index;
     return err;
+}
+
+int readSelectedIndex(ChannelAddress channelAddress, int &index) {
+    index = NO_VALUE;
+    return ScpiClient(channelAddress).queryInt("CAL:VAL?", index);
 }
 
 int setLevel(const CalibratedValue &value, int point, float level) {
