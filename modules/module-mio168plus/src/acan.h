@@ -31,7 +31,9 @@
 #define ACAN_PAIR_P2 1 // AIN3 voltage, AIN4 current
 
 typedef struct {
-    bool valid; // false until the first window is measured
+    // false until the first window is measured, also after an input of the pair
+    // had no value
+    bool valid;
     float voltage_rms;
     float current_rms;
     float active_power;   // W
@@ -55,6 +57,9 @@ void acan_reset(void);
 // Called with each AIN sample: calibrated instantaneous values of all the
 // inputs, NAN if not valid (range not set or switching).
 void acan_on_sample(const float instant[AIN_NUM_CHANNELS]);
+// The input has no value (ain_get_value): no results until the next window is
+// measured, the charge, energy and running time go on then.
+void acan_on_no_value(uint8_t ain);
 // Returns false if the results are not valid yet.
 bool acan_get_results(acan_results_t *results);
 

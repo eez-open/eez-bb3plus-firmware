@@ -18,7 +18,8 @@
 
 // SCPI commands of the MIO168+ (module-mio168plus scpi.c, cal.c): the trigger
 // modes of the analog outputs, their output state and the calibration while
-// the trigger is initiated. AOUT1 is (@307), AOUT3 (@309).
+// the trigger is initiated, the analog inputs while the ADC doesn't convert.
+// AIN3 is (@305), AOUT1 (@307), AOUT3 (@309).
 
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -146,4 +147,52 @@ test("mio168+ DIAG:INFO:AFE? and DIAG:INFO:AOUT:ALARm?, the INFOrmation node is 
     const alarm = await bb3.query("DIAG:INFO:AOUT:ALAR?");
     assert.match(alarm, /^[01]$/);
     assert.equal(await bb3.query("DIAG:AOUT:ALAR?"), alarm);
+});
+
+// The ADC of the simulator converts for 2 s, then it stops for 2 s, and so on.
+test("mio168+ analog inputs have no value while the ADC doesn't convert", { slots, simOnly: true, env: { MIO168PLUS_ADC_STOP_S: "2" } }, async (bb3, t) => {
+    const getField = async name => Number.parseFloat(await bb3.query(`DEBU:MOD:FIEL? 3,"${name}"`));
+    // AIN3 measures AOUT3
+    const getAin3 = async () => Number.parseFloat(await bb3.query("MEAS:VOLT? (@305)"));
+    const waitFor = async (get, condition, what, timeoutMs = 6000) => {
+        for (const start = performance.now(); ; ) {
+            const value = await get();
+            if (condition(value)) {
+                return value;
+            }
+            assert.ok(performance.now() - start < timeoutMs, `${what}, now ${value}`);
+            await sleep(2);
+        }
+    };
+
+    await waitConnected(bb3);
+    await bb3.write("SENS:ACAN ON");
+    await bb3.write("INST:SEL (@309)");
+    await bb3.write("VOLT 3");
+    await waitFor(getAin3, value => Math.abs(value - 3) < 0.05, "3 V on AIN3");
+    await waitFor(() => getField("acan.valid"), valid => valid === 1, "results of the AC analysis");
+
+    await waitFor(getAin3, Number.isNaN, "no value of AIN3 after the ADC stopped");
+    const stopped = performance.now();
+    await sleep(50);
+    assert.ok(Number.isNaN(await getField("ain[2].value")));
+    assert.equal(await getField("acan.valid"), 0);
+    await bb3.expectError("MEAS:ACAN?", -200);
+
+    // the first value after the start: nothing measured before the stop is in it
+    await bb3.write("VOLT 9");
+    const value = await waitFor(getAin3, volts => !Number.isNaN(volts), "a value of AIN3 after the ADC started");
+    const ms = performance.now() - stopped;
+    t.diagnostic(`no value for ${ms.toFixed(0)} ms, then ${value} V`);
+    assert.ok(ms > 1500 && ms < 2600, `no value for ${ms} ms`);
+    assert.ok(Math.abs(value - 9) < 0.05, `${value} V`);
+    assert.equal(await getField("acan.valid"), 0);
+    await waitFor(() => getField("acan.valid"), valid => valid === 1, "results of the AC analysis", 1200);
+
+    // the last value stays while the range switches (to 240 V)
+    await bb3.write("SENS:VOLT:RANG 3,(@305)");
+    for (let i = 0; i < 20; i++) {
+        const volts = await getAin3();
+        assert.ok(Math.abs(volts - 9) < 0.1, `${volts} V`);
+    }
 });

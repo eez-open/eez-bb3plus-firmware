@@ -62,6 +62,7 @@ bool module_init(void) {
 void module_tick(void) {
     // the AIN samples and the field sample streams from the ADC readings
     readings_tick();
+    ain_tick();
 
     // trigger start after sync pulse (funcgen.c) and pending SCPI command
     bb3_tick();

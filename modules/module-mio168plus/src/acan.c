@@ -131,6 +131,19 @@ void acan_get_pair_channels(uint8_t pair, uint8_t *voltage_ain, uint8_t *current
     *current_ain = pair == ACAN_PAIR_P1 ? 1 : 3;
 }
 
+void acan_on_no_value(uint8_t ain) {
+    if (!acan.enabled) {
+        return;
+    }
+    uint8_t voltage_ain, current_ain;
+    acan_get_pair_channels(acan.pair, &voltage_ain, &current_ain);
+    if (ain == voltage_ain || ain == current_ain) {
+        reset_window();
+        acan.voltage_history_count = 0;
+        acan.results.valid = false;
+    }
+}
+
 // voltage delayed by delay samples (fractional, linear interpolation)
 static float get_delayed_voltage(float delay) {
     uint32_t whole = (uint32_t)delay;

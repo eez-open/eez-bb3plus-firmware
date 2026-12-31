@@ -89,7 +89,12 @@ void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NU
 // Returns false if the range is not set.
 bool ain_get_transform(uint8_t channel, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end);
 
-// Measured value of the channel (V or A), NAN if the range is not set.
+// Main loop, after the samples: a channel that gets no valid samples has no
+// value.
+void ain_tick(void);
+
+// Measured value of the channel (V or A), NAN if the range is not set or there
+// is no measurement now (e.g. the ADC doesn't convert).
 float ain_get_value(uint8_t channel);
 
 // Sets the range of the channel (0 .. ain_get_num_ranges() - 1, see the

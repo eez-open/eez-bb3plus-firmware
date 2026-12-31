@@ -74,6 +74,8 @@ response to the assets request frame.
 //                        at the half of it), default 0 - off
 //   <NAME>_FRAME_LIMIT   at most this many bytes of each frame are used
 //                        (a slower link than the real one), default 0 - all
+//   <NAME>_ADC_STOP_S    the ADC converts for this many seconds, then it stops
+//                        for as long, and so on, default 0 - it never stops
 //
 // The faults on the Diagnostics page, default 0 - off. They change only what the
 // diagnostics see (hw_get_diag), the EEPROM and the alarms:
@@ -95,6 +97,7 @@ response to the assets request frame.
 static double adc_ppm;
 static double test_sine_hz;
 static double test_din_hz;
+static double adc_stop_s;
 
 static struct {
     bool no_afe;
@@ -400,6 +403,8 @@ static double adc_rate;
 static uint64_t rate_start_us;
 static uint32_t rate_start_seq;
 static uint32_t reading_seq;
+// <NAME>_ADC_STOP_S
+static bool adc_stopped;
 static float sync_pulse_fraction;
 static uint64_t funcgen_samples;
 
@@ -454,9 +459,26 @@ bb3_sample_format_t hw_adc_get_raw_format(uint32_t rate) {
     return rate > AIN_READINGS_PER_SECOND ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24;
 }
 
+static bool is_adc_stopped(uint64_t time_us) {
+    return adc_stop_s > 0 && fmod((double)(time_us - adc_start_us) / 1e6, 2 * adc_stop_s) >= adc_stop_s;
+}
+
 // Takes the ADC readings (and the DIN state at the end of each window) up to
 // the time, as the ADC interrupt (afe3/adc.c).
 static void take_readings(uint64_t time_us) {
+    if (is_adc_stopped(time_us)) {
+        adc_stopped = true;
+        return;
+    }
+    if (adc_stopped) {
+        // started again as by board_io_reset, the reading numbers go on
+        adc_stopped = false;
+        ain_restore();
+        rate_start_us = time_us;
+        rate_start_seq = reading_seq;
+        readings_on_adc_start();
+    }
+
     uint64_t readings = readings_since_rate_start(time_us);
     uint32_t seq_end = rate_start_seq + (uint32_t)readings;
 
@@ -587,6 +609,7 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     adc_ppm = bb3_sim_get_env_number("_ADC_PPM");
     test_sine_hz = bb3_sim_get_env_number("_TEST_SINE_HZ");
     test_din_hz = bb3_sim_get_env_number("_TEST_DIN_HZ");
+    adc_stop_s = bb3_sim_get_env_number("_ADC_STOP_S");
     read_faults();
     double frame_limit = bb3_sim_get_env_number("_FRAME_LIMIT");
     if (frame_limit > 0) {
@@ -605,6 +628,7 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     rate_start_us = adc_start_us;
     rate_start_seq = 0;
     reading_seq = 0;
+    adc_stopped = false;
     funcgen_samples = 0;
     memset(&loop, 0, sizeof(loop));
     loop.last_us = adc_start_us;

@@ -32,8 +32,14 @@
 // moving average and auto range. The AIN samples come from readings.c
 // (readings_tick) through ain_on_samples().
 
-// the measured values (ain_get_value)
+// the measured values (ain_get_value) and the time of their last sample
 static float ain_values[AIN_NUM_CHANNELS] = { NAN, NAN, NAN, NAN };
+static uint32_t ain_value_ticks[AIN_NUM_CHANNELS];
+
+// A channel without a valid sample for this long has no value: the ADC doesn't
+// convert (reset by a glitch, it starts again), or it can't be read. Longer than
+// a range switch (about 15 ms), the last value stays while it lasts.
+#define VALUE_TIMEOUT_MS 100
 
 static uint8_t afe_id = AFE_ID_UNKNOWN;
 
@@ -222,6 +228,15 @@ typedef struct {
 } ain_t;
 
 static ain_t ain[AIN_NUM_CHANNELS];
+
+// The channel has no value until its next sample, its average starts again.
+static void clear_value(uint8_t channel) {
+    ain_values[channel] = NAN;
+    moving_average_reset(&ain[channel].average);
+    ain[channel].auto_up_count = 0;
+    ain[channel].auto_down_count = 0;
+    acan_on_no_value(channel);
+}
 
 // measured full scale of the range
 static float get_full_scale(uint8_t channel, uint8_t range) {
@@ -488,7 +503,7 @@ void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NU
         instant[i] = NAN;
 
         if (a->range == AIN_RANGE_NOT_SET) {
-            ain_values[i] = NAN;
+            clear_value(i);
             continue;
         }
 
@@ -503,9 +518,18 @@ void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NU
 
         instant[i] = cal_ain_value(i, a->range, raw_to_value(i, raw[i]));
         ain_values[i] = cal_ain_value(i, a->range, raw_to_value(i, moving_average_add(&a->average, raw[i])));
+        ain_value_ticks[i] = hw_tick_ms();
     }
 
     acan_on_sample(instant);
+}
+
+void ain_tick(void) {
+    for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
+        if (!isnan(ain_values[i]) && hw_tick_ms() - ain_value_ticks[i] > VALUE_TIMEOUT_MS) {
+            clear_value(i);
+        }
+    }
 }
 
 float ain_get_value(uint8_t channel) {
