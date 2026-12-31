@@ -148,11 +148,24 @@ static bool rdatac;
 static uint8_t channel_gain[AIN_NUM_CHANNELS] = { 1, 1, 1, 1 };
 
 // channel_gain after a failed write: the gain in the ADC is not known, the
-// next hw_adc_set_gain writes it (adc_start writes gain 1)
+// next hw_adc_set_gain writes it (write_config writes gain 1)
 #define GAIN_NOT_KNOWN 0
 
-// registers can be written after the power-on reset, adc_start()
-static volatile bool adc_started;
+// The start of the ADC, in steps with a wait after each one (start_tick): the main
+// loop goes on while the ADC starts again, BB3+ waits only 100 ms for a frame.
+typedef enum {
+    ADC_STATE_OFF,          // no adc_init (the AFE is missing)
+    ADC_STATE_POWER_ON,     // the power-on reset
+    ADC_STATE_RESET,        // after the RESET command
+    ADC_STATE_WAKEUP,       // after the WAKEUP command
+    ADC_STATE_CALIBRATION,  // the registers are written, the offset calibration
+    ADC_STATE_STARTED       // the ADC converts, the registers can be written
+} adc_state_t;
+
+static volatile adc_state_t adc_state;
+// a gain or the rate was set since the registers were written, before the ADC is
+// started: they are written again
+static bool config_changed;
 // the registers couldn't be written at the last start
 static bool adc_failed;
 
@@ -185,7 +198,11 @@ bool hw_adc_set_gain(uint8_t channel, uint8_t gain) {
         return true;
     }
     channel_gain[channel] = gain;
-    if (adc_started && !write_reg(REG_CH1SET + channel, get_chnset(channel))) {
+    if (adc_state != ADC_STATE_STARTED) {
+        config_changed = true;
+        return true;
+    }
+    if (!write_reg(REG_CH1SET + channel, get_chnset(channel))) {
         channel_gain[channel] = GAIN_NOT_KNOWN;
         return false;
     }
@@ -391,7 +408,7 @@ static uint32_t late_drdy_min;
 // taken in.
 #define T_UPDATE_US 3
 
-// DRDY_ON_TIME_NS, T_UPDATE_US and T_SCCS_US in cycles, set by adc_init (the
+// DRDY_ON_TIME_NS, T_UPDATE_US and T_SCCS_US in cycles, set by adc_restart (the
 // interrupts don't compute them)
 static uint32_t drdy_on_time_cycles;
 static uint32_t t_update_cycles;
@@ -635,7 +652,7 @@ static bool count_conversion(uint32_t cycles) {
 }
 
 void adc_on_drdy(void) {
-    if (!adc_started) {
+    if (adc_state != ADC_STATE_STARTED) {
         return;
     }
     uint32_t tick = HAL_GetTick();
@@ -798,19 +815,28 @@ static bool write_reg(uint8_t reg, uint8_t value) {
     return ok;
 }
 
-// Resets and configures the ADC (at the current rate) and starts the
-// continuous conversion, returns false if the registers couldn't be written.
-static bool adc_start(void) {
-    bool ok = true;
+// The power-on reset of the ADC (tPOR = 2^18 tCLK, 128 ms with 2.048 MHz clock)
+#define POWER_ON_TIME_MS 150
+// after the RESET and the WAKEUP command
+#define COMMAND_TIME_MS 1
+// the offset calibration, 77 = 19 * 4 + 1
+#define CALIBRATION_TIME_MS 77
 
-    send_command(CMD_RESET);
-    HAL_Delay(1);
-    send_command(CMD_WAKEUP);
-    HAL_Delay(1);
-    // stop read data continuous mode (on after the reset), registers can be
-    // accessed only in this mode
-    send_command(CMD_SDATAC);
-    rdatac = false;
+static uint32_t state_time;
+static uint32_t state_wait_ms;
+
+// the next step of the start comes after wait_ms
+static void set_state(adc_state_t state, uint32_t wait_ms) {
+    state_time = HAL_GetTick();
+    state_wait_ms = wait_ms;
+    adc_state = state;
+}
+
+// Writes the registers, at the current rate and gains, returns false if they
+// couldn't be written.
+static bool write_config(void) {
+    bool ok = true;
+    config_changed = false;
 
     ok &= write_reg(REG_CONFIG1, config1_value(rate_def));
     ok &= write_reg(REG_CONFIG2, 0b11110010);
@@ -821,9 +847,10 @@ static bool adc_start(void) {
         ok &= write_reg(REG_CH1SET + i, get_chnset(i));
     }
 
-    send_command(CMD_OFFSETCAL);
-    HAL_Delay(77); // 77 = 19 * 4 + 1
+    return ok;
+}
 
+static void start_conversions(void) {
     // the conversions are read in RDATAC mode at 64 kSPS, it can be entered
     // before they start
     if (rate_def->rdatac) {
@@ -837,10 +864,48 @@ static bool adc_start(void) {
     conversion_cycles_known = false;
 
     read_data_time = HAL_GetTick();
-    adc_started = true;
-    adc_failed = !ok;
+    adc_state = ADC_STATE_STARTED;
+}
 
-    return ok;
+// The next step of the start, if the wait after the last one is over.
+static void start_tick(void) {
+    if (HAL_GetTick() - state_time <= state_wait_ms) {
+        return;
+    }
+
+    switch (adc_state) {
+    case ADC_STATE_OFF:
+    case ADC_STATE_STARTED:
+        return;
+
+    case ADC_STATE_POWER_ON:
+        send_command(CMD_RESET);
+        set_state(ADC_STATE_RESET, COMMAND_TIME_MS);
+        return;
+
+    case ADC_STATE_RESET:
+        send_command(CMD_WAKEUP);
+        set_state(ADC_STATE_WAKEUP, COMMAND_TIME_MS);
+        return;
+
+    case ADC_STATE_WAKEUP:
+        // stop read data continuous mode (on after the reset), registers can be
+        // accessed only in this mode
+        send_command(CMD_SDATAC);
+        rdatac = false;
+        break;
+
+    case ADC_STATE_CALIBRATION:
+        if (!config_changed) {
+            start_conversions();
+            return;
+        }
+        break;
+    }
+
+    adc_failed = !write_config();
+    send_command(CMD_OFFSETCAL);
+    set_state(ADC_STATE_CALIBRATION, CALIBRATION_TIME_MS);
 }
 
 static const rate_def_t *find_rate(uint32_t rate) {
@@ -854,7 +919,7 @@ static const rate_def_t *find_rate(uint32_t rate) {
 
 bool hw_adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
     const rate_def_t *def = find_rate(rate);
-    if (!def || !adc_started) {
+    if (!def || adc_state == ADC_STATE_OFF) {
         return false;
     }
 
@@ -868,6 +933,16 @@ bool hw_adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
     // the conversion and the DIN state left for the unlock are not read
     pending = false;
     din_pending = false;
+
+    if (adc_state != ADC_STATE_STARTED) {
+        // the ADC starts at the new rate
+        rate_def = def;
+        adc_rate = def->rate;
+        config_changed = true;
+        *reading = conversion_count;
+        readings_publish(conversion_count);
+        return true;
+    }
 
     const rate_def_t *old_def = rate_def;
     if (rdatac) {
@@ -916,7 +991,7 @@ void hw_adc_rate_switch_end(void) {
 }
 
 bool adc_is_started(void) {
-    return adc_started;
+    return adc_state == ADC_STATE_STARTED;
 }
 
 uint32_t adc_get_rate(void) {
@@ -948,8 +1023,8 @@ void adc_wait_cs_hold(void) {
     }
 }
 
-bool adc_init(void) {
-    adc_started = false;
+void adc_restart(void) {
+    set_state(ADC_STATE_POWER_ON, POWER_ON_TIME_MS);
 
     uint32_t cycles_per_us = SystemCoreClock / 1000000U;
     drdy_on_time_cycles = DRDY_ON_TIME_NS * cycles_per_us / 1000U;
@@ -957,14 +1032,14 @@ bool adc_init(void) {
     t_sccs_cycles = T_SCCS_US * cycles_per_us;
 
     dma_init();
+}
 
-    // wait for the ADC power-on reset (tPOR = 2^18 tCLK, 128 ms with 2.048 MHz
-    // clock), the main initialization before this is much shorter
-    uint32_t start_time = HAL_GetTick();
-    while ((HAL_GetTick() - start_time) < 150) {
+bool adc_init(void) {
+    adc_restart();
+    while (!adc_is_started()) {
+        start_tick();
     }
-
-    return adc_start();
+    return !adc_failed;
 }
 
 // Milliseconds since the time the interrupt stored. It is read before the
@@ -1001,7 +1076,9 @@ void adc_tick(void) {
         abort_transfer();
     }
 
-    if (adc_started && ms_since(&read_data_time) > DATA_TIMEOUT_MS) {
+    if (!adc_is_started()) {
+        start_tick();
+    } else if (ms_since(&read_data_time) > DATA_TIMEOUT_MS) {
         // ADC stopped converting (reset by a glitch, lost configuration,
         // ...): reset all the IO devices and initialize them again, the ADC
         // included. Only once per timeout: START command restarts the

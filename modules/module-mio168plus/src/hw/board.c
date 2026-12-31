@@ -157,7 +157,7 @@ void board_io_reset(void) {
     aout_restore();
 
     ain_restore();
-    adc_init();
+    adc_restart();
 }
 
 // EXTI9_5: AFE_DRDY (falling edge), DIB_OE_SYNC (rising edge), the same

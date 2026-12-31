@@ -77,7 +77,8 @@ void hw_io_unlock(void);
 // continues, the conversions in between are invalid readings), the IO stays
 // locked and DRDY masked until end, so readings.c and the streams can take
 // the new rate before the next reading. begin false: no switch, the rate
-// stays and the readings go on, end is not called. The same contract as
+// stays and the readings go on, end is not called. While the ADC starts again
+// (adc_restart), it starts at the new rate. The same contract as
 // hw_mon_rate_switch_begin/_end of DCP405+.
 bool hw_adc_rate_switch_begin(uint32_t rate, uint32_t *reading);
 void hw_adc_rate_switch_end(void);
@@ -85,8 +86,8 @@ void hw_adc_rate_switch_end(void);
 // 16 bits at the faster rates
 bb3_sample_format_t hw_adc_get_raw_format(uint32_t rate);
 // Sets the PGA gain (1, 2, 4, 8 or 12) of the channel (0 .. 3). Gains set
-// before adc_init() are written by adc_init(). Returns false if invalid or
-// the register couldn't be written.
+// while the ADC isn't started are written at its start. Returns false if
+// invalid or the register couldn't be written.
 bool hw_adc_set_gain(uint8_t channel, uint8_t gain);
 // Number of the ADC conversions so far (the reading numbers of readings.c).
 uint32_t hw_adc_get_conversion_count(void);
