@@ -9,16 +9,21 @@
 # The mesh is the module in 3D, the file front.mesh in the folder of the module
 # (tools/make-front-panel.py makes it). A module without it has a plain mask.
 #
-# BB3_WEB_MODULES is the list of the folders. Without it, all the modules of this
-# repository: every modules/*/simulator with a CMakeLists.txt. To build other
-# modules:
+# BB3_WEB_MODULES is the list of the folders. Without it, the modules of this
+# repository (every modules/*/simulator with a CMakeLists.txt) except the examples
+# for module developers, BB3_WEB_EXCLUDED_MODULES. To build other modules:
 #
 #   emcmake cmake -S . -B build "-DBB3_WEB_MODULES=<folder>;<folder>"
+
+set(BB3_WEB_EXCLUDED_MODULES module-basic module-demo-psu module-demo-scope)
 
 if(NOT BB3_WEB_MODULES)
     file(GLOB BB3_WEB_MODULES CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_LIST_DIR}/../../modules/*/simulator/CMakeLists.txt")
     list(TRANSFORM BB3_WEB_MODULES REPLACE "/CMakeLists\\.txt$" "")
+    foreach(name ${BB3_WEB_EXCLUDED_MODULES})
+        list(FILTER BB3_WEB_MODULES EXCLUDE REGEX "/${name}/simulator$")
+    endforeach()
 endif()
 
 # The CMakeLists.txt of a module makes a shared library (add_library(module-<name>
