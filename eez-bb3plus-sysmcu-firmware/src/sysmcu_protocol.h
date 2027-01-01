@@ -116,8 +116,9 @@ typedef struct {
 	// (SYSMCU_HOST_WATCHDOG), since power up
 	uint32_t host_lost_count;
 	// input: SYSMCU_BACKLIGHT_ON | the brightness of the display in percent
-	// (0..100), in every frame. Off without SYSMCU_BACKLIGHT_ON. SYSMCU maps
-	// the brightness to the PWM range it allows (backlight.h).
+	// (0..100), in every frame. Off without SYSMCU_BACKLIGHT_ON, not changed
+	// with SYSMCU_BACKLIGHT_KEEP. SYSMCU maps the brightness to the PWM range
+	// it allows (backlight.h).
 	uint32_t backlight;
 	// input: the buzzer (buzzer.h), in every frame. SYSMCU plays buzzer_pattern
 	// when buzzer_seq differs from the one of the previous data frame: BB3+
@@ -145,6 +146,7 @@ typedef struct {
 
 // SYSMCU_Data backlight
 #define SYSMCU_BACKLIGHT_ON         (1UL << 31)
+#define SYSMCU_BACKLIGHT_KEEP       (1UL << 30) // the other bits are ignored
 #define SYSMCU_BACKLIGHT_BRIGHTNESS 0xFFUL // mask of the brightness
 
 // SYSMCU_Data fan_request

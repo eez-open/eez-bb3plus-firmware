@@ -832,7 +832,9 @@ void spi_init(void) {
 static void handle_data_frame(SYSMCU_Data *rx) {
 	coupling_on_request(rx->coupling_relays_request);
 	ac_power_request(&ac_power, (rx->host_flags & SYSMCU_HOST_AC_POWER) != 0);
-	backlight_on_request((rx->backlight & SYSMCU_BACKLIGHT_ON) != 0, rx->backlight & SYSMCU_BACKLIGHT_BRIGHTNESS);
+	if ((rx->backlight & SYSMCU_BACKLIGHT_KEEP) == 0) {
+		backlight_on_request((rx->backlight & SYSMCU_BACKLIGHT_ON) != 0, rx->backlight & SYSMCU_BACKLIGHT_BRIGHTNESS);
+	}
 	buzzer_request(&buzzer, rx->buzzer_seq, rx->buzzer_pattern, HAL_GetTick());
 
 	if ((rx->fan_request & SYSMCU_FAN_REQUEST_SET) != 0) {

@@ -186,9 +186,9 @@ bool resetModules(uint32_t timeoutMs);
 // The backlight of the display: on or off and the brightness in percent
 // (0..100), set by gui/display-hooks.cpp from any thread. CM5: SYSMCU drives
 // it (backlight.h in eez-bb3plus-sysmcu-firmware/src) and keeps a minimum
-// backlight at the brightness 0; the request goes in every frame, so it is lit
-// from the first frame of the control thread, when the welcome page is shown;
-// SYSMCU keeps it as it is when the frames stop. Simulator: nothing.
+// backlight at the brightness 0; the request goes in every frame. SYSMCU
+// keeps the backlight as it is before the first call and when the frames stop.
+// Simulator: nothing.
 void setBacklight(bool on, uint8_t brightness);
 // Waits until SYSMCU has the last setBacklight, false after timeoutMs (no
 // answer from SYSMCU). At the end of shutdown(), BB3+ quits then.

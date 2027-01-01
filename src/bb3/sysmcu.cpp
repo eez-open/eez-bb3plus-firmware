@@ -19,6 +19,7 @@
 #include <stdint.h>
 
 #include <bb3/sysmcu.h>
+#include <eez-bb3plus-sysmcu-firmware/src/sysmcu_protocol.h>
 
 uint32_t g_emptyDibSlots;
 
@@ -28,7 +29,7 @@ uint32_t g_sysmcuCouplingStatus;
 
 bool g_sysmcuAcPowerRequest;
 
-std::atomic<uint32_t> g_sysmcuBacklight;
+std::atomic<uint32_t> g_sysmcuBacklight{SYSMCU_BACKLIGHT_KEEP};
 
 int32_t g_sysmcuFanRequest = -1;
 uint32_t g_sysmcuStatus;

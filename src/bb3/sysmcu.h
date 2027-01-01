@@ -43,7 +43,8 @@ extern uint32_t g_sysmcuCouplingStatus;
 extern bool g_sysmcuAcPowerRequest;
 
 // the backlight of the display (platform.h, the CM5 implementation), sent in
-// every frame: SYSMCU_BACKLIGHT_ON | the brightness in percent
+// every frame: SYSMCU_BACKLIGHT_ON | the brightness in percent, 0 is off,
+// SYSMCU_BACKLIGHT_KEEP until setBacklight is called
 extern std::atomic<uint32_t> g_sysmcuBacklight;
 
 // the fan and the temperature (platform.h, the CM5 implementation): the fan

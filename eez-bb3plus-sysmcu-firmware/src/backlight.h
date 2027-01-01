@@ -20,10 +20,12 @@
  * The backlight of the TFT display, PWM on TFT_BRIGHTNESS (PC9, TIM1 CH2).
  *
  * The BB3+ application sends in every data frame (SYSMCU_Data backlight)
- * whether the backlight is on and the brightness, 0..100 percent: off while the
- * display is off and when BB3+ quits and Linux keeps running. The brightness is
- * a percent of the range from BACKLIGHT_MIN_PWM to the full PWM, so the display
- * can be read at any brightness. The backlight is fully on at the start, and
+ * to keep the backlight as it is (until it has set it, and when it only tells
+ * SYSMCU about the power off, bb3-plus --tell-power-off), or whether it is on
+ * and the brightness, 0..100 percent: off while the display is off and when
+ * BB3+ quits and Linux keeps running. The brightness is a percent of the range
+ * from BACKLIGHT_MIN_PWM to the full PWM, so the display can be read at any
+ * brightness. The backlight is fully on at the start, and
  * stays as it is when the frames stop: the display shows the boot screen of
  * Linux at the power on, and at a power off and a reboot, after BB3+ has ended.
  * It is off in the standby.
