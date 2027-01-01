@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=BB3+
-Description=EEZ BB3+ boot screen: the logo, pulsating
+Description=EEZ BB3+ boot screen: the animated logo
 ModuleName=script
 
 [script]

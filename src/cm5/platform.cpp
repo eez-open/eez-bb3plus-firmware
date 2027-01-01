@@ -153,8 +153,8 @@ void setBacklight(bool on, uint8_t brightness) {
     g_sysmcuBacklight = on ? SYSMCU_BACKLIGHT_ON | brightness : 0;
 }
 
-bool switchBacklightOff(uint32_t timeoutMs) {
-    return sysmcu_switchBacklightOff(timeoutMs);
+bool flushBacklight(uint32_t timeoutMs) {
+    return sysmcu_flushBacklight(timeoutMs);
 }
 
 // SYSMCU plays it (sysmcu.cpp sends the pattern in every frame)

@@ -83,27 +83,30 @@ int tellPowerOff() {
     return sysmcu_sendPowerOff(TELL_POWER_OFF_TIMEOUT_MS) ? 0 : 1;
 }
 
-void powerOff() {
+bool powerOff() {
     // with the power switch SYSMCU cuts the power in any case
     bool requested = isPowerOffRequested();
     if (!requested && !getCommandLine().powerOff) {
-        return;
+        return false;
     }
 
-    if (runSystemctl("poweroff") || requested) {
+    bool started = runSystemctl("poweroff") || requested;
+    if (started) {
         sysmcu_sendPowerOff(SYSMCU_POWER_OFF_TIMEOUT_MS);
     }
     debug_log::flush();
+    return started;
 }
 
 // SYSMCU isn't told: the power stays on, and the new BB3+ connects to it after
 // the reboot (bb3-plus-power-off.service runs only at a power off).
-void reboot() {
+bool reboot() {
     if (!getCommandLine().powerOff) {
-        return;
+        return false;
     }
-    runSystemctl("reboot");
+    bool started = runSystemctl("reboot");
     debug_log::flush();
+    return started;
 }
 
 } // namespace platform

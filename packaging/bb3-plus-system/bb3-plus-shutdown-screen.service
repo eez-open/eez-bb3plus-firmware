@@ -1,0 +1,19 @@
+[Unit]
+Description=BB3+ shutdown screen (waits for the end of the animation)
+# Plymouth shows the animation of the theme bb3-plus at a power off and a
+# restart (shutdown/ in the theme, 38 frames, 1.5 s). Without this service
+# Linux is down about 0.4 s after its start.
+DefaultDependencies=no
+After=plymouth-poweroff.service plymouth-reboot.service
+Before=systemd-poweroff.service systemd-reboot.service
+ConditionKernelCommandLine=plymouth.splash=bb3-plus
+
+[Service]
+Type=oneshot
+# not if Plymouth doesn't run
+ExecCondition=/usr/bin/plymouth --ping
+ExecStart=/usr/bin/sleep 2
+TimeoutStartSec=5
+
+[Install]
+WantedBy=poweroff.target reboot.target

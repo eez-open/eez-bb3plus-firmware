@@ -155,10 +155,12 @@ void init() {
 void tick() {
 }
 
-void powerOff() {
+bool powerOff() {
+    return false;
 }
 
-void reboot() {
+bool reboot() {
+    return false;
 }
 
 const char *getBoardRevision() {
@@ -436,7 +438,7 @@ bool resetModules(uint32_t) {
 void setBacklight(bool, uint8_t) {
 }
 
-bool switchBacklightOff(uint32_t) {
+bool flushBacklight(uint32_t) {
     return true;
 }
 

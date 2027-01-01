@@ -365,7 +365,7 @@ static const uint32_t AC_POWER_OFF_TIMEOUT_MS = 2000;
 
 static const uint32_t RESET_MODULES_TIMEOUT_MS = 500;
 
-static const uint32_t BACKLIGHT_OFF_TIMEOUT_MS = 500;
+static const uint32_t BACKLIGHT_TIMEOUT_MS = 500;
 
 // the longest sound and the latency of the audio output
 static const uint32_t SOUND_FINISH_TIMEOUT_MS = 2000;
@@ -464,23 +464,34 @@ void shutdown() {
     // the power down sound of changePowerState above, before Linux and BB3+ end
     sound::finish(SOUND_FINISH_TIMEOUT_MS);
 
+    if (g_powerOff || g_reboot) {
+        // The display shows the boot screen of Linux from now on, also when it was off.
+        // Before Linux is told to stop: it ends BB3+ too.
+        platform::setBacklight(true, persist_conf::devConf.displayBrightness);
+    }
+
+    bool linuxStops = false;
+
     if (g_restart) {
         sleepMs(800);
         gui::showShutdownPage();
     } else if (g_reboot) {
         // the saving page stays until Linux stops
-        platform::reboot();
+        linuxStops = platform::reboot();
     } else {
         gui::showShutdownPage();
         sleepMs(100);
     }
 
     if (g_powerOff) {
-        platform::powerOff();
+        linuxStops = platform::powerOff();
     }
 
     // BB3+ quits
-    platform::switchBacklightOff(BACKLIGHT_OFF_TIMEOUT_MS);
+    if (!linuxStops) {
+        platform::setBacklight(false, 0);
+    }
+    platform::flushBacklight(BACKLIGHT_TIMEOUT_MS);
 
     g_shutdown = true;
 

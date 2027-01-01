@@ -43,9 +43,9 @@ bool sysmcu_resetModules(uint32_t timeoutMs);
 // timeout.
 bool sysmcu_switchAcPowerOff(uint32_t timeoutMs);
 
-// Switches the backlight of the display off (no SYSMCU_BACKLIGHT_ON) and
-// waits until SYSMCU has got it. In the control thread. False on timeout.
-bool sysmcu_switchBacklightOff(uint32_t timeoutMs);
+// Waits until SYSMCU has got the last g_sysmcuBacklight. In the control thread.
+// False on timeout.
+bool sysmcu_flushBacklight(uint32_t timeoutMs);
 
 // Plays the pattern on the buzzer (buzzer.h of SYSMCU): sent in the next
 // frames with a new buzzer_seq. From any thread.

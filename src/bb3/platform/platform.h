@@ -45,14 +45,14 @@ void tick();
 
 // At the end of shutdown() when the instrument must be powered off (powerOff()
 // in firmware.h), just before the process ends. CM5 (src/cm5/power.cpp): starts
-// the power off of Linux, SYSMCU cuts the power when the CM5 is off. Nothing in
-// the simulator.
-void powerOff();
+// the power off of Linux, SYSMCU cuts the power when the CM5 is off. False if
+// Linux keeps running, as in the simulator.
+bool powerOff();
 
 // At the end of shutdown() after reboot() in firmware.h, just before the process
-// ends. CM5 (src/cm5/power.cpp): starts the reboot of Linux. Nothing in the
-// simulator.
-void reboot();
+// ends. CM5 (src/cm5/power.cpp): starts the reboot of Linux. False if Linux
+// keeps running, as in the simulator.
+bool reboot();
 
 // The revision of the mainboard, e.g. "r1B3", "" if not known (and in the
 // simulator). CM5: from SYSMCU, known after init().
@@ -188,12 +188,11 @@ bool resetModules(uint32_t timeoutMs);
 // it (backlight.h in eez-bb3plus-sysmcu-firmware/src) and keeps a minimum
 // backlight at the brightness 0; the request goes in every frame, so it is lit
 // from the first frame of the control thread, when the welcome page is shown;
-// SYSMCU switches it off when the frames stop. Simulator: nothing.
+// SYSMCU keeps it as it is when the frames stop. Simulator: nothing.
 void setBacklight(bool on, uint8_t brightness);
-// Switches it off and waits until SYSMCU has it, false after timeoutMs (no
-// answer from SYSMCU). At the end of shutdown(), BB3+ quits then: nothing
-// lights it again.
-bool switchBacklightOff(uint32_t timeoutMs);
+// Waits until SYSMCU has the last setBacklight, false after timeoutMs (no
+// answer from SYSMCU). At the end of shutdown(), BB3+ quits then.
+bool flushBacklight(uint32_t timeoutMs);
 
 // The buzzer of the mainboard (buzzer.h in eez-bb3plus-sysmcu-firmware/src):
 // one tone (2.7 kHz), only on or off, so a sound is a pattern of durations in

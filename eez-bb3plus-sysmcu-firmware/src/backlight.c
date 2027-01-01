@@ -26,8 +26,6 @@ extern TIM_HandleTypeDef htim1;
 
 // the PWM duty cycle in 0.01 percent, what the timer is set to
 static uint32_t duty;
-static uint32_t frame_tick;
-static bool frame_received;
 
 static void write_duty(uint32_t new_duty) {
 	if (new_duty == duty) {
@@ -44,11 +42,6 @@ void backlight_init(void) {
 	HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2);
 }
 
-void backlight_on_frame(void) {
-	frame_tick = HAL_GetTick();
-	frame_received = true;
-}
-
 void backlight_on_request(bool on, uint32_t brightness) {
 	if (!on) {
 		write_duty(0);
@@ -58,11 +51,4 @@ void backlight_on_request(bool on, uint32_t brightness) {
 		brightness = 100;
 	}
 	write_duty(BACKLIGHT_MIN_PWM * 100 + (100 - BACKLIGHT_MIN_PWM) * brightness);
-}
-
-void backlight_tick(void) {
-	if (frame_received && HAL_GetTick() - frame_tick >= BACKLIGHT_LINK_LOST_TIMEOUT_MS) {
-		frame_received = false;
-		write_duty(0);
-	}
 }

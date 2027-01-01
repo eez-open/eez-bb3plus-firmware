@@ -510,14 +510,13 @@ bool sysmcu_switchAcPowerOff(uint32_t timeoutMs) {
 	return true;
 }
 
-bool sysmcu_switchBacklightOff(uint32_t timeoutMs) {
-	g_sysmcuBacklight = 0;
+bool sysmcu_flushBacklight(uint32_t timeoutMs) {
 	uint32_t frames = g_debugSysmcuSpiSuccess;
 	uint64_t deadline = eez::monotonicMilliseconds() + timeoutMs;
 	// SYSMCU has processed a frame when the next one is exchanged
 	while (g_debugSysmcuSpiSuccess - frames < 2) {
 		if (eez::monotonicMilliseconds() >= deadline) {
-			eez::debug_log::report("error", "platform", -1, "Backlight off: no answer from SYSMCU");
+			eez::debug_log::report("error", "platform", -1, "Backlight: no answer from SYSMCU");
 			return false;
 		}
 		sysmcu_tick();

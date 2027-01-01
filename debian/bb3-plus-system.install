@@ -1,5 +1,6 @@
 packaging/bb3-plus-system/bb3-plus-setup usr/sbin
 packaging/bb3-plus-system/bb3-plus-setup-confirm.service usr/lib/systemd/system
+packaging/bb3-plus-system/bb3-plus-shutdown-screen.service usr/lib/systemd/system
 packaging/bb3-plus-system/boot/config.txt usr/share/bb3-plus/boot
 packaging/bb3-plus-system/boot/cmdline.txt usr/share/bb3-plus/boot
 debian/bb3-touch-i2c.dtbo usr/share/bb3-plus/boot
@@ -16,5 +17,6 @@ packaging/bb3-plus-system/journald.conf.d usr/lib/systemd
 packaging/bb3-plus-system/modules-load.d usr/lib
 packaging/bb3-plus-system/plymouth/bb3-plus.plymouth usr/share/plymouth/themes/bb3-plus
 packaging/bb3-plus-system/plymouth/bb3-plus.script usr/share/plymouth/themes/bb3-plus
-images/logo.png usr/share/plymouth/themes/bb3-plus
+packaging/bb3-plus-system/plymouth/boot usr/share/plymouth/themes/bb3-plus
+packaging/bb3-plus-system/plymouth/shutdown usr/share/plymouth/themes/bb3-plus
 packaging/bb3-plus-system/initramfs-tools usr/share

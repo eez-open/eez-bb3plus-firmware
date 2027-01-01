@@ -727,6 +727,7 @@ static supervisor_inputs_t supervisor_inputs(void) {
 static void standby(void) {
 	ac_power_request(&ac_power, false);
 	coupling_on_request(0);
+	backlight_on_request(false, 0);
 	// the CM5 is off: the power goes off as soon as the switch is OFF (the
 	// button is released), the restart sets it again (bootloader)
 	soft_pwr_off();
@@ -915,7 +916,6 @@ void spi_tick(void) {
 			if (is_data_frame || sysmcu_data_rx.fw.tag == SYSMCU_FW_TAG) {
 				supervisor_inputs_t inputs = supervisor_inputs();
 				supervisor_on_frame(&supervisor, is_data_frame, sysmcu_data_rx.data.host_flags, &inputs, HAL_GetTick());
-				backlight_on_frame();
 			}
 
 			if (is_data_frame) {
@@ -988,7 +988,7 @@ void app_init(void) {
     HAL_GPIO_WritePin(R1B2_HUB_VBUS_EN_GPIO_Port, R1B2_HUB_VBUS_EN_Pin, GPIO_PIN_SET);
   }
 
-  // the backlight stays off until BB3+ asks for it
+  // on for the boot screen of Linux
   backlight_init();
 
   buzzer_init(&buzzer);
@@ -1036,8 +1036,6 @@ void app_tick(void) {
   coupling_tick();
 
   fan_tick();
-
-  backlight_tick();
 
   mcu_temp_tick();
 

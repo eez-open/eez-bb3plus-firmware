@@ -17,9 +17,10 @@
  */
 
 /*
- * The boot screen of BB3+ (Plymouth script theme): the logo in the middle,
- * pulsating, on the background of the BB3+ welcome page, until the desktop
- * session starts. The same at shutdown and restart.
+ * The boot screen of BB3+ (Plymouth script theme): the animated logo in the
+ * middle, on the background of the BB3+ welcome page. At boot the logo comes in
+ * and stays until the desktop session starts, at shutdown and restart it goes
+ * out.
  */
 
 /* the background of the welcome page, #080C10 */
@@ -27,15 +28,37 @@ Window.SetBackgroundTopColor(8 / 255, 12 / 255, 16 / 255);
 Window.SetBackgroundBottomColor(8 / 255, 12 / 255, 16 / 255);
 
 /*
+ * The frames are boot/boot_000.png, boot_001.png, ... and
+ * shutdown/shutdown_000.png, ..., as many as there are. Every frame has the same
+ * size and is square. A frame is loaded when it is shown: all of them at the
+ * start would delay the animation.
+ */
+mode = Plymouth.GetMode();
+if (mode == "shutdown" || mode == "reboot") {
+    frames_prefix = "shutdown/shutdown_";
+} else {
+    frames_prefix = "boot/boot_";
+}
+
+fun load_frame(frame) {
+    number = frame;
+    if (frame < 10) {
+        number = "00" + frame;
+    } else if (frame < 100) {
+        number = "0" + frame;
+    }
+    return Image(frames_prefix + number + ".png");
+}
+
+/*
  * Every display shows the middle of one area, the size of the largest display
  * (Window without an index). The logo is in its middle, as large as the
- * smallest display allows (the TFT, 800x480), and is placed again when a
- * display comes later.
+ * smallest display allows (192 px on the TFT, 800x480, the size of the frames),
+ * and is placed again when a display comes later.
  */
-logo_image = Image("logo.png");
 logo = Sprite();
-logo.SetOpacity(0);
 logo_size = 0;
+logo_image = load_frame(0);
 
 fun smallest_side() {
     side = Math.Min(Window.GetWidth(0), Window.GetHeight(0));
@@ -49,34 +72,36 @@ fun place_logo() {
     size = Math.Int(smallest_side() * 0.4);
     if (size != logo_size) {
         logo_size = size;
-        logo.SetImage(logo_image.Scale(logo_size, logo_size));
+        if (logo_image.GetWidth() == size) {
+            logo.SetImage(logo_image);
+        } else {
+            logo.SetImage(logo_image.Scale(size, size));
+        }
     }
-    logo.SetX(Math.Int((Window.GetWidth() - logo_size) / 2));
-    logo.SetY(Math.Int((Window.GetHeight() - logo_size) / 2));
+    logo.SetX(Math.Int((Window.GetWidth() - size) / 2));
+    logo.SetY(Math.Int((Window.GetHeight() - size) / 2));
 }
 
-place_logo();
-
 /*
- * The refresh function is called 50 times per second. The logo fades in during
- * the first half of a period, then its opacity goes down to MIN_OPACITY and up
- * again, once per period.
+ * The refresh function is called 50 times per second, the animation has 25
+ * frames per second. It is played once and its last frame stays.
  */
-PERIOD = 2.4 * 50;
-MIN_OPACITY = 0.3;
-frame = 0;
+REFRESHES_PER_FRAME = 2;
+refresh = 0;
+playing = 1;
 
 fun refresh_callback() {
-    if (frame < PERIOD / 2) {
-        opacity = (1 - Math.Cos(2 * Math.Pi * frame / PERIOD)) / 2;
-    } else {
-        phase = 2 * Math.Pi * (frame - PERIOD / 2) / PERIOD;
-        opacity = MIN_OPACITY + (1 - MIN_OPACITY) * (1 + Math.Cos(phase)) / 2;
-    }
-    logo.SetOpacity(opacity);
-    frame++;
-    if (frame >= PERIOD * 3 / 2) {
-        frame -= PERIOD;
+    if (playing) {
+        if (refresh > 0 && refresh % REFRESHES_PER_FRAME == 0) {
+            image = load_frame(refresh / REFRESHES_PER_FRAME);
+            if (image) {
+                logo_image = image;
+                logo_size = 0;
+            } else {
+                playing = 0;
+            }
+        }
+        refresh++;
     }
     place_logo();
     place_message();
